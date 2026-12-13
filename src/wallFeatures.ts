@@ -1,0 +1,346 @@
+import {
+  boxSettings, defaultBottomRecess, gridPitch, type Partition, patternSizes, round, stackingLipHeight, type Params, type Pt, type Side, type WallFeature,
+} from "./model";
+import type { PresetKernel } from "./presetSolid";
+
+export const defaultWallThickness = 1.25;
+export const minWallThickness = 0.65;
+const crownThickness = 0.6;
+export const shoulderZ = 4.75;
+export const seatInset = 2.6;
+export const labelReach = 11;
+export const shelfTipThickness = 0.65;
+// Keep the wall within the standard stacking seat and above the 0.6 mm crown.
+export const wallWidth = (p: Params) => Math.min(seatInset, Math.max(minWallThickness, p.wallThickness ?? defaultWallThickness));
+
+// A legacy preset stores a single divider directly on the box. New dividers
+// live on their timeline entries, including the ones temporarily suppressed.
+export function activePartitions(p: Params): Partition[] {
+  const entries = p.boxFeatures?.filter((f) => f.partition);
+  if (!entries?.length) return p.partition?.enabled ? [p.partition] : [];
+  return entries.flatMap((f) => (f.partition?.enabled ? [f.partition] : []));
+}
+
+export function partitionSpan(p: Params, direction: Partition["direction"]) {
+  const cells = direction === "front-back" ? p.cols : p.rows;
+  return cells * gridPitch - 0.5 - 3 * wallWidth(p);
+}
+
+export function nextPartitionPosition(
+  p: Params,
+  direction: Partition["direction"],
+  ignore?: Partition,
+) {
+  const positions = activePartitions(p)
+    .filter((f) => f !== ignore && f.direction === direction)
+    .map((f) => f.position)
+    .sort((a, b) => a - b);
+  const span = partitionSpan(p, direction);
+  const separation = (wallWidth(p) / span) * 100;
+  const edges = [0, ...positions, 100];
+  let largest = 0,
+    best: number | undefined;
+  for (let i = 1; i < edges.length; i++) {
+    const start = edges[i - 1],
+      end = edges[i];
+    const mid = round(Math.min(90, Math.max(10, (start + end) / 2)));
+    if (
+      end - start > largest &&
+      mid - start > separation &&
+      end - mid > separation
+    ) {
+      best = mid;
+      largest = end - start;
+    }
+  }
+  return best;
+}
+
+export function partitionOverlap(p: Params, divider: Partition) {
+  const span = partitionSpan(p, divider.direction);
+  return activePartitions(p).some(
+    (other) =>
+      other !== divider &&
+      other.direction === divider.direction &&
+      (Math.abs(other.position - divider.position) * span) / 100 <=
+        wallWidth(p),
+  );
+}
+
+export function dividerHeight(
+  partition: Partition | undefined,
+  surfaceOffset: number,
+  surfaceZ: number,
+  tabUnderside?: number,
+) {
+  if (partition?.heightMode === "custom")
+    return Math.min(
+      surfaceOffset,
+      Math.max(0, partition.height ?? surfaceOffset),
+    );
+  if (partition?.heightMode === "tab" && tabUnderside !== undefined)
+    return Math.max(0, tabUnderside - surfaceZ);
+  return surfaceOffset;
+}
+
+// Both the editor and the two geometry kernels use the same vertical references.
+export function boxInterior(p: Params, mode: "box" | "custom") {
+  const settings = boxSettings(p, mode);
+  const wallThickness = wallWidth(p);
+  const maxRecessSize = round(35.6 - 2 * wallThickness);
+  const support = p.bottomRecess?.support ?? (p.bottomRecess?.crossSupport ? "cross" : "none");
+  const vertical = support === "cross" || support === "vertical";
+  const horizontal = support === "cross" || support === "horizontal";
+  // Keep at least 1 mm of opening on each side of a support.
+  const minWidth = vertical ? round(wallThickness + 2) : 1;
+  const minLength = horizontal ? round(wallThickness + 2) : 1;
+  const { surfaceOffset, surfaceZ, topEdge } = settings;
+  const top = 7 * p.units;
+  const lettering = p.label && p.lettering?.text.trim() ? p.lettering : undefined;
+  const shelfDrop = topEdge === "stackable" && lettering?.style === "raised" ? lettering.height : 0;
+  const ledge = top - 0.1 - shelfDrop;
+  const baseZ = p.screws ? 6.1 : shoulderZ;
+  // The relief exposes the label even on a flush insert.
+  const cavityFloor = p.label
+    ? Math.min(surfaceZ, Math.max(shelfDrop ? baseZ : 6.8, top - 2 - shelfDrop))
+    : surfaceZ;
+  const textBottom = ledge - (lettering && lettering.style !== "raised" ? lettering.height : 0);
+  const underside = ledge - (p.centerRib ? wallThickness : shelfTipThickness);
+  const tabUnderside = p.label ? underside : undefined;
+  const partitionHeight = dividerHeight(p.partition, surfaceOffset, surfaceZ, tabUnderside);
+
+  const ceilingZ = p.label ? Math.min(cavityFloor, textBottom) : surfaceZ;
+  const maxDepth = ceilingZ - wallThickness;
+  const transparent = p.bottomRecess?.material === "transparent";
+  const ceilingOverlap = transparent ? wallThickness : 0;
+  const depth = transparent
+    ? maxDepth
+    : Math.min(maxDepth, Math.max(0.1, p.bottomRecess?.depth ?? maxDepth));
+  return {
+    ...settings, ledge, baseZ, lettering, textBottom, cavityFloor, partitionHeight, tabUnderside,
+    ceilingZ, ceilingOverlap, maxDepth, depth, wallThickness, maxRecessSize, minWidth, minLength,
+    support, vertical, horizontal, recessLayout: bottomRecessLayout(p, mode, maxRecessSize),
+  };
+}
+export const scoopRadius = (surfaceOffset: number) => Math.min(14, surfaceOffset * 0.72);
+export const glassClearance = 0.2;
+export const defaultGlassThickness = 1;
+export const guideSkin = 0.65;
+const guideOverlap = 1;
+const rotation = { left: 0, front: 90, right: 180, back: -90 };
+
+// Inner face of a straight wall, in (inset from outside, height) coordinates.
+// The cavity loft and window cuts share these cross sections.
+export function wallProfile(floor: number, top: number, stackable: boolean, wallThickness = defaultWallThickness): Pt[] {
+  if (!stackable) return [[wallThickness, floor], [wallThickness, top]];
+  const sections: Pt[] = [];
+  if (floor < top) {
+    const supportStart = top - (seatInset - wallThickness);
+    sections.push([Math.max(wallThickness, seatInset - (top - floor)), floor]);
+    if (supportStart < top && floor < supportStart - 1e-7) sections.push([wallThickness, supportStart]);
+  }
+  return [...sections, [seatInset, top], [1.9, top + 0.7], [1.9, top + 2.5], [crownThickness, top + stackingLipHeight]];
+}
+
+export function wallArea(p: Params, mode: "box" | "custom", side: Side) {
+  const wallThickness = wallWidth(p);
+  const { surfaceZ, surfaceOffset, topEdge } = boxSettings(p, mode);
+  const stackable = topEdge === "stackable";
+  const nominal = p.units * 7;
+  const top = nominal + (stackable ? stackingLipHeight : 0);
+  const endWall = side === "front" || side === "back";
+  const length = (endWall ? p.cols : p.rows) * 42 - 0.5;
+  const outer = -((endWall ? p.rows : p.cols) * 42 - 0.5) / 2;
+  const scoop = mode === "box" && p.scoop ? scoopRadius(surfaceOffset) : 0;
+  let left = -length / 2 + 5, right = -left;
+  if (!endWall) {
+    const frontMargin = Math.max(0, scoop + wallThickness + 1 - 5);
+    const backMargin = p.label ? labelReach + wallThickness + 1 - 5 : 0;
+    left += side === "left" ? frontMargin : backMargin;
+    right -= side === "left" ? backMargin : frontMargin;
+  }
+  // Flush inserts expose their exterior down to the shoulder above the feet.
+  const defaultBottom = surfaceOffset === 0 || top - surfaceZ <= guideSkin + guideOverlap ? shoulderZ : surfaceZ;
+  const pane = side === "front" ? p.walls?.front : undefined;
+  const scoopTop = surfaceZ + scoop;
+  // Keep the bevel or the full glass stop and guides above the raised sill.
+  const highestSill = pane?.kind === "window"
+    ? glassTopZ(nominal, stackable, pane.thickness) - guideSkin - 2 * guideOverlap
+    : Math.min(nominal - 0.1, top - wallThickness);
+  const maxScoopGap = highestSill - scoopTop;
+  const aboveScoop = pane && pane.kind !== "pattern" && pane.aboveScoop && scoop > 0.1 && maxScoopGap >= 0;
+  const bottom = aboveScoop ? scoopTop + Math.min(maxScoopGap, Math.max(0, pane.scoopGap ?? 0)) : defaultBottom;
+  let patternBottom = surfaceZ + (side === "front" ? scoop : 0);
+  const solidBacking = surfaceOffset === 0 || top - patternBottom < 2;
+  if (solidBacking) patternBottom = shoulderZ;
+  const needsRelief = solidBacking || (side === "back" && p.label && patternBottom < nominal);
+  return { left, right, bottom, top, outer, nominal, stackable, patternBottom, needsRelief, wallThickness,
+    aboveScoop, maxScoopGap, scoopTop };
+}
+
+type WallArea = ReturnType<typeof wallArea>;
+type Pattern = Extract<WallFeature, { kind: "pattern" }>;
+
+export function patternLayout(area: WallArea, feature: Pattern) {
+  const hex = feature.pattern === "hexagon";
+  const minRows = patternSizes[feature.size ?? "medium"];
+  const width = area.right - area.left;
+  const height = area.top - area.patternBottom;
+  const bottomMargin = Math.min(1, height * 0.08);
+  const usable = height - bottomMargin;
+  // Point-up hexagons and diamonds both nest in the gaps of the preceding row.
+  const cellWidth = hex ? Math.sqrt(3) : 2;
+  const stepX = cellWidth * 1.22;
+  const stepZ = (hex ? 1.5 : 1) * 1.22;
+  const radius = Math.min(
+    usable / (1 + (minRows - 1) * stepZ),
+    width / (cellWidth + (minRows * 2 - 1) * stepX),
+  );
+  const pitchX = radius * stepX;
+  // Center the last row on the crown so each cell cuts an open notch.
+  const centerSpan = usable - radius;
+  const rows = 1 + Math.floor(centerSpan / (radius * stepZ) + 1e-8);
+  const pitchZ = centerSpan / (rows - 1);
+  const columns = 1 + Math.floor((width - radius * cellWidth) / pitchX + 1e-8);
+  const centers: Pt[] = [];
+  for (let row = 0; row < rows; row++) {
+    const count = columns - row % 2;
+    const z = area.top - (rows - 1 - row) * pitchZ;
+    for (let col = 0; col < count; col++) {
+      const u = (area.left + area.right) / 2 + (col - (count - 1) / 2) * pitchX;
+      centers.push([u, z]);
+    }
+  }
+  const sides = hex ? 6 : 4;
+  const polygon: Pt[] = Array.from({ length: sides }, (_, i) => {
+    const angle = Math.PI / 2 + 2 * Math.PI * i / sides;
+    return [radius * Math.cos(angle), radius * Math.sin(angle)];
+  });
+  return { polygon, centers };
+}
+
+export function maxPaneWidth(area: WallArea, glass: boolean) {
+  const guideWidth = glass ? 2 * (glassClearance + guideOverlap) : 0;
+  return area.right - area.left - guideWidth;
+}
+
+// A saved pane also follows the available span when the footprint changes.
+export function fittedPaneWidth(area: WallArea, pane: Exclude<WallFeature, Pattern>) {
+  return Math.min(pane.width, maxPaneWidth(area, pane.kind === "window"));
+}
+
+// Project the visible window openings onto each foot. Right and back wall
+// coordinates run opposite to the model axes. Glass edges hide behind guides.
+function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: number) {
+  const recess = p.bottomRecess ?? defaultBottomRecess;
+  function axis(sides: Side[], preferred: Side | "manual" | undefined, manual: number) {
+    const options = [];
+    if (recess.matchSides) {
+      for (const side of sides) {
+        const pane = p.walls?.[side];
+        if (!pane || pane.kind === "pattern") continue;
+        const area = wallArea(p, mode, side);
+        const size = fittedPaneWidth(area, pane) - (pane.kind === "window" ? 2 * guideOverlap : 0);
+        const center = (area.left + area.right) / 2 * (side === "right" || side === "back" ? -1 : 1);
+        options.push({ side, size, center });
+      }
+    }
+    const source = preferred === "manual" ? undefined : options.find(o => o.side === preferred) ?? options[0];
+    const size = source ? Math.min(source.size, maxRecessSize) : manual;
+    const limit = (maxRecessSize - size) / 2;
+    const center = source ? Math.max(-limit, Math.min(limit, source.center)) : 0;
+    const limited = source && (size !== source.size || center !== source.center);
+    return { options, side: source?.side, size, center, limited };
+  }
+  return {
+    width: axis(["front", "back"], recess.widthFrom, recess.width),
+    length: axis(["left", "right"], recess.lengthFrom, recess.length),
+  };
+}
+
+// Find where a rectangular pane first enters the stacking socket. Its inner
+// face can sit anywhere in the guide, including against the inner rail.
+function stackingLimit(nominal: number, innerDepth: number) {
+  const rim = wallProfile(nominal, nominal, true);
+  if (innerDepth >= rim[0][0]) return nominal;
+  for (let i = 1; i < rim.length; i++) {
+    const [inset, z] = rim[i];
+    if (inset >= innerDepth) continue;
+    const [previousInset, previousZ] = rim[i - 1];
+    return previousZ + (z - previousZ) * (previousInset - innerDepth) / (previousInset - inset);
+  }
+  return rim[rim.length - 1][1];
+}
+
+function glassTopZ(nominal: number, stackable: boolean, thickness = defaultGlassThickness) {
+  return stackable
+    ? stackingLimit(nominal, guideSkin + thickness + 2 * glassClearance) - glassClearance
+    : nominal;
+}
+
+export function glassWindowFit(area: WallArea, thickness = defaultGlassThickness) {
+  const slotDepth = thickness + 2 * glassClearance;
+  const glassTop = glassTopZ(area.nominal, area.stackable, thickness);
+  // On shallow boxes lower the sill locally so the shortened pane still
+  // engages the side guides, keeping the recess above the tapered feet.
+  const bottom = area.stackable
+    ? Math.max(shoulderZ, Math.min(area.bottom, glassTop - guideSkin - 2 * guideOverlap))
+    : area.bottom;
+  const seatZ = bottom + guideSkin;
+  return { bottom, seatZ, slotDepth, cutHeight: glassTop - seatZ };
+}
+
+export function applyWallFeature<S>(
+  body: S, p: Params, mode: "box" | "custom", side: Side, feature: WallFeature,
+  k: PresetKernel<S>,
+): S {
+  const area = wallArea(p, mode, side);
+  const { left, right, bottom, top, outer, wallThickness } = area;
+  const center = (left + right) / 2;
+  const orient = (shape: S) => rotation[side] ? k.rotateZ(shape, rotation[side]) : shape;
+  const block = (width: number, lo: number, hi: number, from: number, to: number) =>
+    orient(k.block([outer + from, center - width / 2, lo], [outer + to, center + width / 2, hi]));
+
+  if (feature.kind === "pattern") {
+    const { centers, polygon } = patternLayout(area, feature);
+    const through = feature.finish === "through";
+    const depth = area.stackable ? seatInset : wallThickness;
+    if (through && area.needsRelief) {
+      // Give holes backed by the floor or label shelf a top-open exit.
+      body = k.cut(body, block(right - left, area.patternBottom, top + 0.1, depth, depth + 1));
+    }
+    const cell = k.sidePrism(polygon, outer - 0.1, 0.1 + (through ? depth : 0.4));
+    const cutters = centers.map(([u, z]) => k.copyAt(cell, [0, u, z]));
+    return k.cut(body, orient(k.group(cutters)));
+  }
+
+  const glass = feature.kind === "window";
+  const width = fittedPaneWidth(area, feature);
+  if (!glass) {
+    // Both cross sections use the same outer face. Only trim material from
+    // the wall itself so a nearby shelf or divider keeps its geometry.
+    const section = (inside: Pt[]) => {
+      const path: Pt[] = [[outer, bottom]];
+      for (const [inset, z] of inside) path.push([outer + inset, z]);
+      path.push([outer, top]);
+      const prism = k.sidePrism(path, -center - width / 2, width);
+      return side === "front" ? prism : k.rotateZ(prism, rotation[side] - 90);
+    };
+    const bevel = wallThickness - crownThickness;
+    const pane = section([[wallThickness, bottom], [wallThickness, top - bevel], [crownThickness, top]]);
+    const wall = section(wallProfile(bottom, area.nominal, area.stackable, wallThickness));
+    return k.pane(k.cut(body, k.cut(wall, pane)), pane, side);
+  }
+
+  const slot = width + 2 * glassClearance;
+  const fit = glassWindowFit(area, feature.thickness);
+  const { seatZ, slotDepth } = fit;
+  const guideDepth = slotDepth + 2 * guideSkin;
+  // Above the stacking seat the original wall already has the exact socket
+  // cross section. Only cut that material; build the thicker guides below it.
+  const stock = block(slot + 2 * guideOverlap, fit.bottom, area.nominal, 0, guideDepth);
+  body = k.fuse(body, stock);
+  const opening = block(width - 2 * guideOverlap, seatZ + guideOverlap, top + 0.1, -0.1, Math.max(seatInset, guideDepth) + 0.1);
+  const groove = block(slot, seatZ, top + 0.1, guideSkin, guideSkin + slotDepth);
+  return k.cut(k.cut(body, opening), groove);
+}

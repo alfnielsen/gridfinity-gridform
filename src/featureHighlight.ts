@@ -1,0 +1,448 @@
+import { stepsFor } from "./model";
+import { boxFeatureList, boxId, isSuppressed, isWallSide } from "./boxFeatures";
+import {
+  gridBounds,
+  gridFeatureList,
+  handleFit,
+  socketHeight,
+} from "./gridFeatures";
+import { activeFloor, hardwareLayout, isHardware } from "./gridHardware";
+import {
+  gridPitch,
+  stackingLipHeight,
+  type ModelMesh,
+  type Params,
+  type Project,
+  type Side,
+  type Vec,
+} from "./model";
+import {
+  boxInterior,
+  dividerHeight,
+  labelReach,
+  partitionSpan,
+  scoopRadius,
+  seatInset,
+  shoulderZ,
+} from "./wallFeatures";
+
+type Region = [Vec, Vec];
+// Return the individual hole's identity. A surface triangle spanning several
+// holes belongs to the intervening floor, even if all its corners touch holes.
+type Test = (x: number, y: number, z: number) => number | undefined;
+const tolerance = 0.005;
+
+// Clip existing surface triangles at feature boundaries. This also handles long
+// triangles shared by adjacent features, e.g. a flat rim and the outside wall.
+function clip(out: number[], points: Vec[], [low, high]: Region) {
+  for (let axis = 0; axis < 3; axis++) {
+    if (
+      points.every((p) => p[axis] < low[axis] - tolerance) ||
+      points.every((p) => p[axis] > high[axis] + tolerance)
+    )
+      return;
+  }
+  for (let axis = 0; axis < 3; axis++) {
+    for (const sign of [1, -1]) {
+      const bound = sign === 1 ? low[axis] : high[axis];
+      const inside = (p: Vec) => sign * (p[axis] - bound) >= -tolerance;
+      if (points.every(inside)) continue;
+      const next: Vec[] = [];
+      let a = points[points.length - 1];
+      for (const b of points) {
+        if (inside(a) !== inside(b)) {
+          const t = Math.min(
+            1,
+            Math.max(0, (bound - a[axis]) / (b[axis] - a[axis])),
+          );
+          next.push(a.map((v, i) => v + t * (b[i] - v)) as Vec);
+        }
+        if (inside(b)) next.push(b);
+        a = b;
+      }
+      if (next.length < 3) return;
+      points = next;
+    }
+  }
+  for (let i = 2; i < points.length; i++)
+    out.push(...points[0], ...points[i - 1], ...points[i]);
+}
+
+// Transform a local interval along a wall and its outward normal to XYZ.
+function sideRegion(
+  side: Side,
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  along: number,
+  span: number,
+  inner: number,
+  outer: number,
+  z0: number,
+  z1: number,
+): Region {
+  const horizontal = side === "front" || side === "back";
+  const sign = side === "front" || side === "left" ? -1 : 1;
+  const mid = (horizontal ? h : w) / 2 + (inner + outer) / 2;
+  const x = cx + (horizontal ? -sign * along : sign * mid);
+  const y = cy + (horizontal ? sign * mid : sign * along);
+  const dx = (horizontal ? span : outer - inner) / 2,
+    dy = (horizontal ? outer - inner : span) / 2;
+  return [
+    [x - dx, y - dy, z0],
+    [x + dx, y + dy, z1],
+  ];
+}
+
+function gridMask(p: Params, id: string): Region[] | Test {
+  const f = gridFeatureList(p).find((f) => f.id === id);
+  if (!f || f.suppressed) return [];
+  const { width: w, depth: h, cx, cy } = gridBounds(p);
+  const floor = activeFloor(p);
+  const plans = hardwareLayout(p);
+  const feet = plans.find(
+    (plan) => plan.feature.kind === "feet" && plan.points.length,
+  )?.feature;
+  const rise =
+    feet?.kind === "feet" && feet.style === "printed" ? feet.height : 0;
+  const deck = rise + (floor?.thickness ?? 0);
+  const top = deck + socketHeight;
+  const width = p.cols * gridPitch,
+    height = p.rows * gridPitch;
+  if (f.kind === "floor")
+    return [
+      f.includeOffsets
+        ? [
+            [cx - w / 2, cy - h / 2, rise],
+            [cx + w / 2, cy + h / 2, deck],
+          ]
+        : [
+            [-width / 2, -height / 2, rise],
+            [width / 2, height / 2, deck],
+          ],
+    ];
+  if (f.kind === "offset") {
+    const regions: Region[] = [];
+    const x0 = cx - w / 2,
+      x1 = cx + w / 2,
+      y0 = cy - h / 2,
+      y1 = cy + h / 2;
+    if (f.offsets.left)
+      regions.push([
+        [x0, y0, deck],
+        [-width / 2, y1, top],
+      ]);
+    if (f.offsets.right)
+      regions.push([
+        [width / 2, y0, deck],
+        [x1, y1, top],
+      ]);
+    if (f.offsets.front)
+      regions.push([
+        [-width / 2, y0, deck],
+        [width / 2, -height / 2, top],
+      ]);
+    if (f.offsets.back)
+      regions.push([
+        [-width / 2, height / 2, deck],
+        [width / 2, y1, top],
+      ]);
+    return regions;
+  }
+  if (f.kind === "wall")
+    return f.sides.map((side) =>
+      sideRegion(
+        side,
+        cx,
+        cy,
+        w,
+        h,
+        0,
+        Math.max(w, h) + 2 * f.thickness,
+        0,
+        f.thickness,
+        rise,
+        top + f.height,
+      ),
+    );
+  if (f.kind === "handle") {
+    const fit = handleFit(p, f);
+    if (fit.issue) return [];
+    const grip = f.style === "grip";
+    const z = top + (fit.attached?.height ?? 0);
+    const bottom = grip
+      ? fit.attached
+        ? z
+        : rise
+      : (z + top - fit.height) / 2;
+    const end = grip ? z + fit.height + 2 * fit.border : bottom + fit.height;
+    return [
+      sideRegion(
+        f.side,
+        cx,
+        cy,
+        w,
+        h,
+        fit.offset,
+        fit.width + (grip ? 2 * fit.border : 0),
+        0,
+        fit.attached?.thickness ?? 3,
+        bottom,
+        end,
+      ),
+    ];
+  }
+  if (!floor || !isHardware(f)) return [];
+  const points = plans.find((plan) => plan.feature.id === id)?.points ?? [];
+  const r =
+    (f.kind === "mounts" && f.seat !== "plain" ? f.head : f.diameter) / 2 +
+    tolerance;
+  const low =
+    f.kind === "magnets"
+      ? deck - f.depth
+      : f.kind === "feet" && f.style === "printed"
+        ? 0
+        : rise;
+  const high =
+    f.kind === "feet" ? rise + (f.style === "recess" ? f.depth : 0) : deck;
+  // Hardware clearances keep each pocket within a single cell.
+  const key = (x: number, y: number) =>
+    Math.floor((x + width / 2) / gridPitch) +
+    p.cols * Math.floor((y + height / 2) / gridPitch);
+  const cells = new Map<number, number[]>();
+  points.forEach(([x, y], i) => {
+    const cell = key(x, y);
+    const list = cells.get(cell) ?? [];
+    list.push(i);
+    cells.set(cell, list);
+  });
+  return (x, y, z) => {
+    if (z < low - tolerance || z > high + tolerance) return;
+    return cells
+      .get(key(x, y))
+      ?.find((i) => (x - points[i][0]) ** 2 + (y - points[i][1]) ** 2 <= r * r);
+  };
+}
+
+function boxMask(
+  p: Params,
+  mode: "box" | "custom",
+  id: string,
+): Region[] | Test {
+  const f = boxFeatureList(p, mode).find((f) => boxId(f) === id);
+  if (!f || isSuppressed(f)) return [];
+  const w = p.cols * gridPitch - 0.5,
+    h = p.rows * gridPitch - 0.5,
+    top = p.units * 7;
+  const {
+    surfaceZ: z,
+    wallThickness: t,
+    topEdge,
+    tabUnderside,
+    surfaceOffset,
+    recessLayout,
+    depth,
+    cavityFloor,
+    ledge,
+    lettering,
+  } = boxInterior(p, mode);
+  const edgeZ = topEdge === "stackable" ? top : top - t;
+  const topZ = top + stackingLipHeight;
+  if (f.partition) {
+    const part = f.partition;
+    const center =
+      partitionSpan(p, part.direction) * (part.position / 100 - 0.5);
+    const end = z + dividerHeight(part, surfaceOffset, z, tabUnderside);
+    if (end <= z) return [];
+    return [
+      part.direction === "front-back"
+        ? [
+            [center - t / 2, -h / 2 + t, z],
+            [center + t / 2, h / 2 - t, end],
+          ]
+        : [
+            [-w / 2 + t, center - t / 2, z],
+            [w / 2 - t, center + t / 2, end],
+          ],
+    ];
+  }
+  if (f.kind === "walls" || f.kind === "edge" || isWallSide(f.kind)) {
+    const sides: Side[] = isWallSide(f.kind)
+      ? [f.kind]
+      : ["front", "right", "back", "left"];
+    const inset = isWallSide(f.kind) || topEdge === "stackable" ? seatInset : t;
+    return sides.map((side) =>
+      sideRegion(
+        side,
+        0,
+        0,
+        w,
+        h,
+        0,
+        Math.max(w, h),
+        -inset,
+        0,
+        f.kind === "edge" ? edgeZ : shoulderZ,
+        f.kind === "walls" ? top : topZ,
+      ),
+    );
+  }
+  if (f.kind === "label")
+    return [
+      [
+        [
+          p.tabWidth === "right" ? -t / 2 : -w / 2 + t,
+          h / 2 - t - labelReach - 1.2,
+          cavityFloor,
+        ],
+        [
+          p.tabWidth === "left" ? t / 2 : w / 2 - t,
+          h / 2 - t,
+          ledge + (lettering?.height ?? 0),
+        ],
+      ],
+    ];
+  if (f.kind === "scoop") {
+    const r = scoopRadius(surfaceOffset);
+    return r
+      ? [
+          [
+            [-w / 2 + t, -h / 2 + t, z],
+            [w / 2 - t, -h / 2 + t + r, z + r],
+          ],
+        ]
+      : [];
+  }
+  const { width, length } = recessLayout;
+  const magnets = f.kind === "magnets";
+  return (x, y, z) => {
+    const col = Math.floor(x / gridPitch + p.cols / 2),
+      row = Math.floor(y / gridPitch + p.rows / 2);
+    const u = x - (col - (p.cols - 1) / 2) * gridPitch,
+      v = y - (row - (p.rows - 1) / 2) * gridPitch;
+    const cell = col + row * p.cols;
+    if (f.kind === "recess") {
+      if (
+        z <= depth + tolerance &&
+        Math.abs(u - width.center) <= width.size / 2 + tolerance &&
+        Math.abs(v - length.center) <= length.size / 2 + tolerance
+      )
+        return cell;
+    } else if (
+      z <= (magnets ? 2.4 : 6) + tolerance &&
+      (magnets || !p.magnets || z >= 2.4 - tolerance) &&
+      Math.hypot(Math.abs(u) - 13, Math.abs(v) - 13) <=
+        (magnets ? 3.25 : 1.5) + tolerance
+    ) {
+      return 4 * cell + (u > 0 ? 1 : 0) + (v > 0 ? 2 : 0);
+    }
+  };
+}
+
+export function featureHighlight(doc: Project, mesh: ModelMesh, id: string) {
+  const positions: number[] = [];
+  const lines = mesh.features?.profiles[id] ?? [];
+  const { mode } = doc;
+  const p = doc.presets[mode];
+  const operation = stepsFor(doc).some((s) => s.id === id);
+  const mask =
+    id === "base" || operation
+      ? null
+      : mode === "grid"
+        ? gridMask(p, id)
+        : boxMask(p, mode, id);
+  const surfaces = mesh.faceGroups.length
+    ? [mesh]
+    : [mesh, ...(mesh.panes ?? [])];
+  for (const { vertices, triangles } of surfaces) {
+    const at = (index: number): Vec => {
+      const i = triangles[index] * 3;
+      return [vertices[i], vertices[i + 1], vertices[i + 2]];
+    };
+    if (operation) {
+      for (const group of mesh.faceGroups) {
+        if (mesh.features?.owners[group.faceId] !== id) continue;
+        for (let i = group.start; i < group.start + group.count; i++)
+          positions.push(...at(i));
+      }
+    } else if (!mask) {
+      for (let i = 0; i < triangles.length; i++) positions.push(...at(i));
+    } else {
+      for (let i = 0; i < triangles.length; i += 3) {
+        const points = [at(i), at(i + 1), at(i + 2)];
+        if (typeof mask === "function") {
+          const key = mask(...points[0]);
+          if (
+            key !== undefined &&
+            key === mask(...points[1]) &&
+            key === mask(...points[2])
+          )
+            positions.push(...points[0], ...points[1], ...points[2]);
+        } else for (const region of mask) clip(positions, points, region);
+      }
+    }
+  }
+  return { positions, lines };
+}
+
+// Compile the same masks used by the overlay once per rebuild. A specific
+// modification wins over its support regardless of the order they were added.
+export function createFeaturePicker(doc: Project, mesh: ModelMesh) {
+  const { mode } = doc;
+  const p = doc.presets[mode];
+  const candidates =
+    mode === "grid"
+      ? gridFeatureList(p)
+          .filter((f) => !f.suppressed)
+          .map((f) => ({
+            id: f.id,
+            rank:
+              f.kind === "floor" || f.kind === "offset"
+                ? 0
+                : f.kind === "wall"
+                  ? 1
+                  : 2,
+            mask: gridMask(p, f.id),
+          }))
+      : boxFeatureList(p, mode)
+          .filter((f) => !isSuppressed(f))
+          .map((f) => ({
+            id: boxId(f),
+            rank:
+              f.kind === "walls"
+                ? 0
+                : isWallSide(f.kind)
+                  ? 1
+                  : f.kind === "edge"
+                    ? 2
+                    : 3,
+            mask: boxMask(p, mode, boxId(f)),
+          }));
+  // The later feature wins a tie, for instance at a divider intersection.
+  candidates.reverse().sort((a, b) => b.rank - a.rank);
+  const owners = mesh.features?.owners;
+  return (point: Vec, triangle: number): string => {
+    if (owners) {
+      const index = triangle * 3;
+      const group = mesh.faceGroups.find(
+        (g) => index >= g.start && index < g.start + g.count,
+      );
+      const owner = group && owners[group.faceId];
+      if (owner && owner !== "base") return owner;
+    }
+    for (const { id, mask } of candidates) {
+      if (typeof mask === "function") {
+        if (mask(...point) !== undefined) return id;
+      } else if (
+        mask.some(([low, high]) =>
+          point.every(
+            (v, i) => v >= low[i] - tolerance && v <= high[i] + tolerance,
+          ),
+        )
+      )
+        return id;
+    }
+    return "base";
+  };
+}

@@ -1,0 +1,474 @@
+import { beforeAll, expect, test } from "bun:test";
+import init from "manifold-3d";
+import { parse } from "opentype.js";
+import {
+  bodyColor,
+  defaultLettering,
+  defaultBottomRecess,
+  defaultPartition,
+  initialProject,
+  transparentColor,
+} from "../src/model";
+import { maxPaneWidth, patternLayout, scoopRadius, wallArea } from "../src/wallFeatures";
+import { createFeaturePicker, featureHighlight } from "../src/featureHighlight";
+import { boxFeatureChange } from "../src/boxFeatures";
+import { newGridFeature } from "../src/gridFeatures";
+import { previewBuilder } from "../src/preview";
+
+let preview: ReturnType<typeof previewBuilder>;
+beforeAll(async () => {
+  const api = await init();
+  api.setup();
+  preview = previewBuilder(api);
+});
+
+test("box preview reuses patterns across height edits and updates changed holes and footprints", () => {
+  const { box } = initialProject().presets;
+  const plain = preview(box, "box");
+  expect(plain.bounds[1]).toEqual([41.75, 41.75, 24.8]);
+  const magnets = preview({ ...box, magnets: true }, "box");
+  const holes = preview({ ...box, magnets: true, screws: true }, "box");
+  expect(magnets.volume).toBeLessThan(plain.volume);
+  expect(holes.volume).toBeLessThan(magnets.volume);
+
+  const taller = preview({ ...box, units: 4 }, "box");
+  expect(taller.bounds[1][2]).toBe(31.8);
+  expect(preview({ ...box, cols: 4 }, "box").bounds[1][0]).toBe(83.75);
+  expect(preview(box, "box").volume).toBeCloseTo(plain.volume, 6);
+  expect(preview({ ...box, scoop: true }, "box").volume).toBeGreaterThan(
+    plain.volume,
+  );
+  expect(
+    preview(
+      { ...box, partition: { ...defaultPartition, enabled: true } },
+      "box",
+    ).volume,
+  ).toBeGreaterThan(plain.volume);
+});
+
+test("recess dimensions update across edits and the ceiling follows the inside floor", () => {
+  const { box, custom } = initialProject().presets;
+  const recess = { ...defaultBottomRecess, enabled: true, material: "transparent" as const };
+  const clear = preview({ ...box, bottomRecess: recess }, "box");
+  expect(clear.volume).toBeLessThan(preview(box, "box").volume);
+  expect(clear.coloredParts?.[0].color).toBe(transparentColor);
+  const cross = preview({ ...box, bottomRecess: { ...recess, crossSupport: true } }, "box");
+  expect(cross.volume - clear.volume).toBeCloseTo(box.cols * box.rows * 5.55 * 1.25 * (32 - 1.25), 4);
+  const wider = { ...recess, width: 23, length: 20, material: "color" as const };
+  const insert = preview({ ...custom, bottomRecess: wider, surfaceOffset: 6 }, "custom");
+  const roof = insert.coloredParts![0];
+  const heights = roof.vertices.filter((_, i) => i % 3 === 2);
+  expect(roof.color).toBe(wider.color);
+  expect(Math.min(...heights)).toBeCloseTo(13.75, 5);
+  expect(Math.max(...heights)).toBeCloseTo(15, 5);
+  expect(() => preview({ ...box, bottomRecess: wider, magnets: true }, "box")).toThrow("mounting holes");
+  expect(preview({ ...box, bottomRecess: recess }, "box").volume).toBeCloseTo(clear.volume, 5);
+});
+
+test("transparent ceilings ignore saved cut depths and track every wall and support edit", () => {
+  const { box } = initialProject().presets;
+  const recess = { ...defaultBottomRecess, enabled: true, material: "transparent" as const, depth: 2, length: 22 };
+  for (const wallThickness of [0.65, 1.25, 1.6, 2.6]) {
+    const p = { ...box, wallThickness, rows: 1, cols: 1, bottomRecess: recess };
+    const plain = preview(p, "box");
+    const panelSize = (model: typeof plain, axis: number) => {
+      const values = model.coloredParts![0].vertices.filter((_, i) => i % 3 === axis);
+      return Math.max(...values) - Math.min(...values);
+    };
+    expect(panelSize(plain, 0)).toBeCloseTo(16 + 2 * wallThickness, 5);
+    expect(panelSize(plain, 1)).toBeCloseTo(22 + 2 * wallThickness, 5);
+    expect(panelSize(plain, 2)).toBeCloseTo(wallThickness, 5);
+    const depth = 6.8 - wallThickness;
+    for (const support of ["vertical", "horizontal", "cross"] as const) {
+      const rib = preview({ ...p, bottomRecess: { ...recess, support } }, "box");
+      const span = support === "vertical" ? 22 : support === "horizontal" ? 16 : 38 - wallThickness;
+      expect(rib.volume - plain.volume).toBeCloseTo(depth * span * wallThickness, 4);
+    }
+    const custom = preview({ ...p, bottomRecess: { ...recess, material: "color" } }, "box");
+    expect(panelSize(custom, 0)).toBeCloseTo(16, 5);
+    expect(panelSize(custom, 1)).toBeCloseTo(22, 5);
+    const heights = custom.coloredParts![0].vertices.filter((_, i) => i % 3 === 2);
+    expect(Math.min(...heights)).toBeCloseTo(2, 5);
+  }
+});
+
+test("the recess tracks the wall openings and the front pane follows the scoop", () => {
+  const box = { ...initialProject().presets.box, cols: 1, rows: 1, units: 5, label: true, scoop: true };
+  const bottomRecess = { ...defaultBottomRecess, enabled: true, matchSides: true, material: "transparent" as const };
+  const front = { kind: "transparent" as const, width: 20, aboveScoop: true, scoopGap: 1 };
+  const left = { kind: "transparent" as const, width: 12 };
+  const right = { ...left, width: 10 };
+  const p = { ...box, walls: { front, left, right }, bottomRecess };
+  const bounds = (mesh: { vertices: number[] }, axis: number) => {
+    const values = mesh.vertices.filter((_, i) => i % 3 === axis);
+    return [Math.min(...values), Math.max(...values)];
+  };
+  const first = preview(p, "box");
+  expect(bounds(first.panes![0], 2)[0]).toBeCloseTo(21.8, 5);
+  expect(bounds(first.coloredParts![0], 0)).toEqual([-11.25, 11.25]);
+  expect(bounds(first.coloredParts![0], 1)).toEqual([-5.75, 8.75]);
+  const next = preview({ ...p, bottomRecess: { ...bottomRecess, lengthFrom: "right", crossSupport: true },
+    walls: { ...p.walls, front: { ...front, width: 18 } } }, "box");
+  expect(bounds(next.coloredParts![0], 0)).toEqual([-10.25, 10.25]);
+  expect(bounds(next.coloredParts![0], 1)).toEqual([-4.75, 7.75]);
+  const flat = preview({ ...p, scoop: false, walls: { front } }, "box");
+  expect(bounds(flat.panes![0], 2)[0]).toBeCloseTo(6.8, 5);
+  expect(bounds(flat.coloredParts![0], 1)).toEqual([-9.25, 9.25]);
+  const shallow = preview({ ...p, units: 2, topEdge: "flat", walls: { front: { ...front, scoopGap: 20 } } }, "box");
+  expect(bounds(shallow.panes![0], 2)[0]).toBeCloseTo(12.75, 5);
+});
+
+test("label preview shows raised, engraved and colored lettering and rejects oversized labels", async () => {
+  const file = new URL(
+    import.meta.resolve(
+      "@fontsource/barlow/files/barlow-latin-400-normal.woff",
+    ),
+  );
+  const font = parse(await Bun.file(file).arrayBuffer());
+  const box = {
+    ...initialProject().presets.box,
+    label: true,
+    colorTab: true,
+    colorTopEdge: true,
+    tabColor: "#eecc88",
+    topEdgeColor: "#338855",
+    topEdge: "flat" as const,
+  };
+  const blank = preview(box, "box").volume;
+  const lettering = { ...defaultLettering, text: "M8" };
+  const raised = preview(
+    { ...box, lettering: { ...lettering, style: "raised" } },
+    "box",
+    font,
+  );
+  const engraved = preview(
+    { ...box, lettering: { ...lettering, style: "engraved" } },
+    "box",
+    font,
+  );
+  const colored = preview(
+    { ...box, lettering: { ...lettering, style: "colored" } },
+    "box",
+    font,
+  );
+  expect(raised.volume).toBeGreaterThan(blank);
+  expect(engraved.volume).toBeLessThan(blank);
+  expect(colored.volume).toBeCloseTo(blank, 6);
+  expect(colored.coloredParts?.map(part => [part.name, part.color])).toEqual([
+    ["Colored lettering", "#25394a"], ["Top edge", box.topEdgeColor], ["Label tab", box.tabColor],
+  ]);
+  for (const part of colored.coloredParts!) expect(part.triangles.length).toBeGreaterThan(0);
+  const clear = preview(
+    { ...box, transparentTab: true, lettering: { ...lettering, style: "colored" } },
+    "box",
+    font,
+  );
+  expect(clear.coloredParts?.map(part => part.color)).toEqual([
+    "#25394a", box.topEdgeColor, transparentColor,
+  ]);
+  expect(clear.volume).toBeCloseTo(colored.volume, 6);
+  const ribbed = { ...box, centerRib: true, transparentTab: true };
+  for (const tabWidth of ["left", "right"] as const) {
+    for (const style of ["raised", "colored"] as const) {
+      const material = style === "raised" ? "transparent" : "box";
+      const half = preview({ ...ribbed, cols: 1, tabWidth, sideRibs: true,
+        lettering: { ...lettering, style, material } }, "box", font);
+      const letters = half.coloredParts![0];
+      expect(letters.color).toBe(style === "raised" ? transparentColor : bodyColor);
+      const xs = letters.vertices.filter((_, i) => i % 3 === 0);
+      expect(xs.every(x => tabWidth === "left" ? x < 0 : x > 0)).toBe(true);
+    }
+  }
+  const rib = preview({ ...ribbed, lettering: { ...lettering, style: "colored" } }, "box", font);
+  expect(rib.volume).toBeLessThan(clear.volume);
+  expect(rib.coloredParts?.map(part => part.color)).toEqual(clear.coloredParts?.map(part => part.color));
+  const braced = preview({ ...ribbed, sideRibs: true, lettering: { ...lettering, style: "colored" } }, "box", font);
+  expect(braced.volume).toBeGreaterThan(rib.volume);
+  expect(braced.volume).toBeLessThan(clear.volume);
+  expect(braced.coloredParts?.map(part => part.color)).toEqual(clear.coloredParts?.map(part => part.color));
+  expect(preview({ ...box, sideRibs: true }, "box").volume).toBeCloseTo(blank, 6);
+  expect(() => preview({ ...ribbed, lettering: { ...lettering, height: 1.25 } }, "box", font))
+    .toThrow("cut through the tab");
+  const disabled = preview({ ...box, transparentTab: true, colorTab: false }, "box");
+  expect(disabled.coloredParts?.map(part => part.name)).toEqual(["Top edge"]);
+  const shortBox = preview({
+    ...box, units: 1, topEdge: "stackable", lettering: { ...lettering, style: "raised" },
+  }, "box", font);
+  const shortTab = shortBox.coloredParts!.find(part => part.name === "Label tab")!;
+  const heights = shortTab.vertices.filter((_, index) => index % 3 === 2);
+  expect(Math.max(...heights)).toBeCloseTo(6.9 - lettering.height, 5);
+  expect(Math.min(...heights)).toBeCloseTo(5.65 - lettering.height, 5);
+  expect(() =>
+    preview(
+      { ...box, lettering: { ...lettering, fontSize: 100 } },
+      "box",
+      font,
+    ),
+  ).toThrow("too large");
+  expect(preview(box, "box").volume).toBeCloseTo(blank, 6);
+});
+
+test("tab padding and typed spaces move the full label within the printable area", async () => {
+  const file = new URL(import.meta.resolve("@fontsource/barlow/files/barlow-latin-400-normal.woff"));
+  const font = parse(await Bun.file(file).arrayBuffer());
+  const box = {
+    ...initialProject().presets.box, cols: 1, rows: 1, label: true,
+    centerRib: true, colorTab: true, transparentTab: true,
+  };
+  const label = { ...defaultLettering, text: "M4", style: "colored" as const };
+  function bounds(lettering: typeof label) {
+    const mesh = preview({ ...box, lettering }, "box", font);
+    const letters = mesh.coloredParts!.find(part => part.name === "Colored lettering")!;
+    const xs = letters.vertices.filter((_, i) => i % 3 === 0);
+    const ys = letters.vertices.filter((_, i) => i % 3 === 1);
+    return { left: Math.min(...xs), right: Math.max(...xs), front: Math.min(...ys), back: Math.max(...ys) };
+  }
+  const padding = { left: 5, right: 2, front: 1, back: 2 };
+  const original = bounds(label);
+  const centered = bounds({ ...label, padding });
+  expect(centered.left - original.left).toBeCloseTo(1.5, 4);
+  expect(centered.right - original.right).toBeCloseTo(1.5, 4);
+  expect(centered.front - original.front).toBeCloseTo(-0.5, 4);
+  expect(centered.back - original.back).toBeCloseTo(-0.5, 4);
+  const spaces = font.getAdvanceWidth("  ", label.fontSize);
+  const left = bounds({ ...label, align: "left", padding, text: "  M4" });
+  const right = bounds({ ...label, align: "right", padding, text: "M4  " });
+  expect(left.left).toBeCloseTo(-16 + padding.left + spaces, 4);
+  expect(right.right).toBeCloseTo(16 - padding.right - spaces, 4);
+  expect(() => bounds({ ...label, padding: { left: 30 } })).toThrow("Reduce the padding");
+  expect(() => bounds({ ...label, padding: { front: 8 } })).toThrow("Reduce the padding");
+});
+
+test("blank tabs and top edges can be colored independently on either edge profile", () => {
+  const box = { ...initialProject().presets.box, label: true, tabColor: "#eecc88", topEdgeColor: "#338855" };
+  for (const topEdge of ["flat", "stackable"] as const) {
+    for (const colorTopEdge of [false, true]) {
+      for (const colorTab of [false, true]) {
+        const mesh = preview({ ...box, topEdge, colorTopEdge, colorTab }, "box");
+        const expected = [
+          ...(colorTopEdge ? [["Top edge", box.topEdgeColor]] : []),
+          ...(colorTab ? [["Label tab", box.tabColor]] : []),
+        ];
+        expect(mesh.coloredParts?.map(part => [part.name, part.color])).toEqual(expected);
+        if (colorTab) {
+          const tab = mesh.coloredParts!.find(part => part.name === "Label tab")!;
+          const heights = tab.vertices.filter((_, index) => index % 3 === 2);
+          expect(Math.max(...heights)).toBeCloseTo(20.9, 5);
+          expect(Math.min(...heights)).toBeCloseTo(19.65, 5);
+        }
+      }
+    }
+  }
+});
+
+test("tab supports follow the selected material for full width, center, and side ribs", () => {
+  const { box } = initialProject().presets;
+  for (const support of [{}, { centerRib: true }, { centerRib: true, sideRibs: true }]) {
+    const params = {
+      ...box, ...support, label: true, colorTab: true, colorTopEdge: true,
+      topEdgeColor: "#367981", tabColor: "#eeddaa",
+    };
+    const original = preview(params, "box");
+    for (const supportColor of ["tab", "edge"] as const) {
+      const mesh = preview({ ...params, supportColor }, "box");
+      const rib = mesh.coloredParts!.find(part => part.name === "Tab support")!;
+      expect(rib.color).toBe(supportColor === "tab" ? params.tabColor : params.topEdgeColor);
+      expect(mesh.volume).toBeCloseTo(original.volume, 6);
+      expect(Math.max(...rib.vertices.filter((_, i) => i % 3 === 2))).toBeCloseTo(19.65, 5);
+    }
+    const clear = { ...params, supportColor: "tab" as const, transparentTab: true };
+    expect(preview(clear, "box").coloredParts!.find(part => part.name === "Tab support")?.color)
+      .toBe(transparentColor);
+    for (const changed of [{ colorTab: false }, { units: 1 }])
+      expect(preview({ ...clear, ...changed }, "box").coloredParts!.some(part => part.name === "Tab support"))
+        .toBe(false);
+  }
+});
+
+test("wall previews show a glass seat, perforations and separate pane geometry", () => {
+  const { box } = initialProject().presets;
+  const plain = preview(box, "box");
+  const pane = { width: 30, height: 8 };
+  box.walls = { back: { kind: "window", ...pane } };
+  const open = preview(box, "box");
+  expect(open.volume).toBeLessThan(plain.volume);
+  box.walls = { right: { kind: "transparent", ...pane }, front: { kind: "transparent", ...pane } };
+  const assembly = preview(box, "box");
+  // Only the width of the two windows loses the excess interior wall profile.
+  const extraArea = 1.35 ** 2 / 2 + 0.7 * (2.25 - 1.25) +
+    1.8 * (1.9 - 1.25) + 0.65 ** 2 / 2;
+  expect(plain.volume - assembly.volume).toBeCloseTo(2 * pane.width * extraArea, 4);
+  expect(assembly.panes).toHaveLength(2);
+  expect(assembly.triangles.length).toBeGreaterThan(plain.triangles.length);
+  box.walls = { left: { kind: "pattern", pattern: "diamond", finish: "engraved" } };
+  const flat = { ...box, topEdge: "flat" as const };
+  const plainFlat = preview({ ...flat, walls: {} }, "box");
+  const engraved = preview(flat, "box");
+  box.walls.left = { kind: "pattern", pattern: "diamond", finish: "through" };
+  const perforated = preview(flat, "box");
+  expect(plainFlat.volume - engraved.volume).toBeGreaterThan(0);
+  expect(plainFlat.volume - perforated.volume).toBeCloseTo((plainFlat.volume - engraved.volume) * 1.25 / 0.4, 4);
+  const flatBox = { ...box, topEdge: "flat" as const, walls: {
+    front: { kind: "transparent" as const, width: 30 },
+  } };
+  const flatPane = preview(flatBox, "box").panes![0];
+  for (const [pane, axis, top] of [
+    [flatPane, 1, 21], [assembly.panes![0], 1, 24.8], [assembly.panes![1], 0, 24.8],
+  ] as const) {
+    const depths = pane.vertices.filter((_, j) => j % 3 === axis);
+    expect(Math.max(...depths) - Math.min(...depths)).toBeCloseTo(1.25, 5);
+    const tip = pane.vertices.filter((_, j) => j % 3 === axis &&
+      Math.abs(pane.vertices[j - axis + 2] - top) < 1e-5);
+    expect(Math.max(...tip) - Math.min(...tip)).toBeCloseTo(0.6, 5);
+    const heights = pane.vertices.filter((_, i) => i % 3 === 2);
+    expect(Math.max(...heights)).toBeCloseTo(top, 5);
+    expect(Math.min(...heights)).toBeCloseTo(6.8, 5);
+  }
+});
+
+test("the preview clears the scoop across the fitted transparent pane after a resize", () => {
+  const box = { ...initialProject().presets.box, cols: 1, rows: 1 };
+  const walls = { front: { kind: "transparent" as const, width: 60 } };
+  const area = wallArea(box, "box", "front");
+  const fitted = maxPaneWidth(area, false);
+  const addedScoop = preview({ ...box, scoop: true }, "box").volume - preview(box, "box").volume;
+  const withPane = preview({ ...box, walls, scoop: true }, "box");
+  const remainingScoop = withPane.volume - preview({ ...box, walls }, "box").volume;
+  const radius = scoopRadius(area.nominal - area.bottom);
+  // The preview tessellates the quarter circle, so allow a small volume tolerance.
+  const removed = fitted * radius ** 2 * (1 - Math.PI / 4);
+  expect(Math.abs(addedScoop - remainingScoop - removed)).toBeLessThan(removed * 0.02);
+  expect(remainingScoop).toBeGreaterThan(0);
+  expect(withPane.panes).toHaveLength(1);
+});
+
+test("wall patterns fit staggered rows to short, solid and obstructed walls", () => {
+  const box = { ...initialProject().presets.box, cols: 1, rows: 1 };
+  for (const pattern of ["hexagon", "diamond"] as const) {
+    for (const params of [
+      { ...box, units: 1, topEdge: "flat" as const },
+      { ...box, surfaceOffset: 0, topEdge: "flat" as const },
+      { ...box, scoop: true },
+      { ...box, label: true },
+    ]) {
+      const mode = "surfaceOffset" in params ? "custom" : "box";
+      const side = params.label ? "back" : "front";
+      const area = wallArea(params, mode, side);
+      let lastSize = 0;
+      for (const size of ["small", "medium", "large"] as const) {
+        const feature = { kind: "pattern" as const, pattern, size, finish: "through" as const };
+        const { centers, polygon } = patternLayout(area, feature);
+        const rows = [...new Set(centers.map(([, z]) => z))];
+        expect(rows.length).toBeGreaterThanOrEqual(2);
+        expect(rows.at(-1)).toBeCloseTo(area.top, 6);
+        expect(rows[0] - polygon[0][1]).toBeGreaterThanOrEqual(area.patternBottom);
+        const first = centers.filter(([, z]) => z === rows[0]);
+        const second = centers.filter(([, z]) => z === rows[1]);
+        expect(second[0][0]).toBeCloseTo((first[0][0] + first[1][0]) / 2, 6);
+        expect(polygon[0][1]).toBeGreaterThan(lastSize);
+        lastSize = polygon[0][1];
+        const mesh = preview({ ...params, walls: { [side]: feature } }, mode);
+        expect(mesh.volume).toBeGreaterThan(0);
+        expect(mesh.volume).toBeLessThan(preview(params, mode).volume);
+      }
+    }
+  }
+});
+
+test("parallel and crossing partitions add material exactly once at their intersections", () => {
+  const p = initialProject().presets.box;
+  p.topEdge = "flat";
+  p.surfaceOffset = 10;
+  const plain = preview(p, "box").volume;
+  const partition = { ...defaultPartition, enabled: true };
+  p.boxFeatures = [
+    { kind: "partition", partition },
+    {
+      kind: "partition",
+      id: "cross",
+      partition: {
+        ...partition,
+        direction: "left-right",
+        heightMode: "custom",
+        height: 4,
+      },
+    },
+  ];
+  const w = 1.25,
+    span = 83.5 - 2 * w;
+  const volume = preview(p, "box").volume;
+  expect(volume - plain).toBeCloseTo(span * w * 10 + (span - w) * w * 4, 4);
+  p.boxFeatures.reverse();
+  expect(preview(p, "box").volume).toBeCloseTo(volume, 5);
+  p.boxFeatures[0].partition!.enabled = false;
+  expect(preview(p, "box").volume - plain).toBeCloseTo(span * w * 10, 4);
+  p.boxFeatures[1].partition!.enabled = false;
+  expect(preview(p, "box").volume).toBeCloseTo(plain, 4);
+});
+
+test("timeline highlights stay within an individual divider, including cut triangles", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const p = doc.presets.box;
+  for (const kind of ["partition","partition","magnets","screws","edge","scoop","label"])
+    Object.assign(p, boxFeatureChange(p,"box",kind,"add"));
+  const mesh = preview(p,"box");
+  const band = featureHighlight(doc, mesh, "partition").positions;
+  expect(band.length).toBeGreaterThan(18);
+  expect(band.every((v,i)=>i%3!==0 || Math.abs(v)<=.63)).toBe(true);
+  for (const f of p.boxFeatures!)
+    expect(featureHighlight(doc,mesh,f.id ?? f.kind).positions.length).toBeGreaterThan(0);
+  Object.assign(p, boxFeatureChange(p,"box","partition","toggle"));
+  expect(featureHighlight(doc,mesh,"partition").positions).toEqual([]);
+});
+
+test("grid highlights find the fitted handle, offset, floor, wall and hardware", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const floor = newGridFeature("floor");
+  if (floor.kind !== "floor") throw Error();
+  floor.thickness = 4;
+  p.offsets.left = 7;
+  p.gridFeatures = [floor, newGridFeature("wall"), newGridFeature("handle"), newGridFeature("magnets")];
+  const mesh = preview(p, "grid");
+  for (const f of p.gridFeatures)
+    expect(featureHighlight(doc, mesh, f.id).positions.length).toBeGreaterThan(0);
+  const offset = featureHighlight(doc, mesh, "offset").positions;
+  expect(offset.length).toBeGreaterThan(18);
+  expect(offset.every((v,i)=>i%3!==0 || v<=-63+.005)).toBe(true);
+});
+
+test("viewport picks the rim, specific wall and each partition before generic box walls", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const p = doc.presets.box;
+  for (const kind of ["partition","partition","edge","front","walls"])
+    Object.assign(p,boxFeatureChange(p,"box",kind,"add"));
+  const at = createFeaturePicker(doc,preview(p,"box"));
+  expect(at([0,0,21],0)).toBe("partition");
+  expect(at([-19.9375,0,21],0)).toBe(p.boxFeatures![1].id);
+  expect(at([10,-41.75,22],0)).toBe("edge");
+  expect(at([10,-41.75,10],0)).toBe("front");
+  expect(at([41.75,10,10],0)).toBe("walls");
+  expect(at([12,10,6.8],0)).toBe("base");
+  Object.assign(p,boxFeatureChange(p,"box","front","toggle"));
+  expect(createFeaturePicker(doc,preview(p,"box"))([10,-41.75,10],0)).toBe("walls");
+});
+
+test("grid picking prioritizes handles and hardware over the wall and floor", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const wall = newGridFeature("wall"), handle = newGridFeature("handle");
+  const floor = newGridFeature("floor"), holes = newGridFeature("magnets");
+  if (floor.kind !== "floor") throw Error();
+  floor.thickness = 4;
+  p.gridFeatures = [handle,wall,holes,floor];
+  p.offsets.left = 7;
+  const at = createFeaturePicker(doc,preview(p,"grid"));
+  expect(at([0,-44.4,36],0)).toBe(handle.id);
+  expect(at([0,-44.4,17],0)).toBe(wall.id);
+  expect(at([-55,-34,1.6],0)).toBe(holes.id);
+  expect(at([0,21,4],0)).toBe(floor.id);
+  expect(at([-67,0,8.65],0)).toBe("offset");
+  expect(at([21,21,8.65],0)).toBe("base");
+});

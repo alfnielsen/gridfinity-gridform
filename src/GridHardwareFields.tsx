@@ -1,0 +1,344 @@
+import { Check, Plus } from "lucide-react";
+import { round, type Params, type Pt } from "./model";
+import { numberField } from "./numberField";
+import {
+  activeFloor,
+  hardwareCells,
+  hardwareLayout,
+  requiredThickness,
+  screwSizes,
+  seatDepth,
+  type HardwareFeature,
+} from "./gridHardware";
+
+export function CellPicker({
+  p,
+  label,
+  marked,
+  inverse = false,
+  onChange,
+}: {
+  p: Params;
+  label: string;
+  marked: Pt[];
+  inverse?: boolean;
+  onChange: (next: Pt[]) => void;
+}) {
+  return (
+    <div
+      className="floor-cells"
+      role="group"
+      aria-label={label + " placement"}
+      style={{
+        gridTemplateColumns: "repeat(" + p.cols + ", minmax(24px, 36px))",
+      }}
+    >
+      {Array.from({ length: p.rows * p.cols }, (_, i) => {
+        const x = i % p.cols,
+          y = p.rows - 1 - Math.floor(i / p.cols);
+        const index = marked.findIndex(([col, row]) => col === x && row === y);
+        const checked = inverse ? index < 0 : index >= 0;
+        const name = label + " at column " + (x + 1) + ", row " + (y + 1);
+        const open =
+          !inverse &&
+          activeFloor(p)?.openCells?.some(
+            ([col, row]) => col === x && row === y,
+          );
+        return (
+          <button
+            key={x + "," + y}
+            title={open ? "Open socket" : name}
+            aria-label={name}
+            aria-pressed={checked}
+            disabled={open}
+            onClick={() =>
+              onChange(
+                index < 0
+                  ? [...marked, [x, y]]
+                  : marked.filter((_, j) => j !== index),
+              )
+            }
+          >
+            {checked ? <Check size={14} /> : <Plus size={13} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function GridHardwareFields({
+  params: p,
+  feature: f,
+  edit,
+  fitFloor,
+}: {
+  params: Params;
+  feature: HardwareFeature;
+  edit: (next: HardwareFeature) => void;
+  fitFloor: (min: number) => void;
+}) {
+  const floor = activeFloor(p);
+  const plan = hardwareLayout(p).find((item) => item.feature.id === f.id);
+  const required = requiredThickness(f);
+  const size =
+    f.kind === "mounts" &&
+    Object.entries(screwSizes).find(
+      ([, s]) =>
+        s.diameter === f.diameter && s.head === f.head && s.depth === f.depth,
+    )?.[0];
+  return (
+    <>
+      {f.kind === "magnets" && (
+        <>
+          <label className="number-field">
+            Pattern
+            <select
+              value={f.pattern}
+              onChange={(e) =>
+                edit({ ...f, pattern: e.target.value as typeof f.pattern })
+              }
+            >
+              <option value="four">Four corners</option>
+              <option value="diagonal">Diagonal ↗</option>
+              <option value="opposite">Diagonal ↘</option>
+            </select>
+          </label>
+          {numberField(
+            "Diameter (mm)",
+            f.diameter,
+            (n) => edit({ ...f, diameter: round(n) }),
+            1,
+            15,
+          )}
+          {numberField(
+            "Pocket depth (mm)",
+            f.depth,
+            (n) => edit({ ...f, depth: round(n) }),
+            0.2,
+            12,
+          )}
+          {numberField(
+            "Center pitch (mm)",
+            f.pitch,
+            (n) => edit({ ...f, pitch: round(n) }),
+            2,
+            34,
+          )}
+          <p className="field-note">
+            A 26 mm pitch matches the magnet pattern on Box feet.
+          </p>
+        </>
+      )}
+      {f.kind === "mounts" && (
+        <>
+          <div className="segmented" role="group" aria-label="Screw presets">
+            {Object.entries(screwSizes).map(([name, s]) => (
+              <button
+                key={name}
+                aria-pressed={size === name}
+                className={size === name ? "selected" : ""}
+                onClick={() => edit({ ...f, ...s })}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          {numberField(
+            "Hole diameter (mm)",
+            f.diameter,
+            (n) =>
+              edit({
+                ...f,
+                diameter: round(n),
+                head: Math.max(f.head, round(n + 0.5)),
+              }),
+            1,
+            14,
+          )}
+          <label className="number-field">
+            Head seat
+            <select
+              value={f.seat}
+              onChange={(e) =>
+                edit({ ...f, seat: e.target.value as typeof f.seat })
+              }
+            >
+              <option value="plain">Through</option>
+              <option value="countersink">Countersink</option>
+              <option value="counterbore">Counterbore</option>
+            </select>
+          </label>
+          {f.seat !== "plain" &&
+            numberField(
+              "Head diameter (mm)",
+              f.head,
+              (n) => edit({ ...f, head: round(n) }),
+              f.diameter + 0.5,
+              24,
+            )}
+          {f.seat === "counterbore" &&
+            numberField(
+              "Seat depth (mm)",
+              f.depth,
+              (n) => edit({ ...f, depth: round(n) }),
+              0.2,
+              12,
+            )}
+          {f.seat === "countersink" && (
+            <p className="field-note">
+              90° countersink · {round(seatDepth(f))} mm deep
+            </p>
+          )}
+        </>
+      )}
+      {f.kind === "feet" && (
+        <>
+          <div className="segmented" role="group" aria-label="Foot style">
+            {(["recess", "printed"] as const).map((style) => (
+              <button
+                key={style}
+                className={style === f.style ? "selected" : ""}
+                aria-pressed={style === f.style}
+                onClick={() => edit({ ...f, style })}
+              >
+                {style === "recess" ? "Pad recess" : "Printed feet"}
+              </button>
+            ))}
+          </div>
+          {numberField(
+            "Pad diameter (mm)",
+            f.diameter,
+            (n) => edit({ ...f, diameter: round(n) }),
+            2,
+            30,
+          )}
+          {f.style === "printed"
+            ? numberField(
+                "Foot height (mm)",
+                f.height,
+                (n) => edit({ ...f, height: round(n) }),
+                0.4,
+                15,
+              )
+            : numberField(
+                "Recess depth (mm)",
+                f.depth,
+                (n) => edit({ ...f, depth: round(n) }),
+                0.2,
+                12,
+              )}
+          {f.placement === "corners" &&
+            numberField(
+              "Edge inset (mm)",
+              f.inset,
+              (n) => edit({ ...f, inset: round(n) }),
+              4,
+              20,
+            )}
+          <p className="field-note">
+            Choose Bottom in the camera menu to view the feet.
+            {f.style === "printed"
+              ? " Assign the feet material in your 3MF slicer."
+              : ""}
+          </p>
+        </>
+      )}
+      {(f.kind === "mounts" ||
+        (f.kind === "feet" && f.placement !== "corners")) && (
+        <>
+          {numberField(
+            "X offset (mm)",
+            f.x ?? 0,
+            (n) => edit({ ...f, x: round(n) }),
+            -17,
+            17,
+          )}
+          {numberField(
+            "Y offset (mm)",
+            f.y ?? 0,
+            (n) => edit({ ...f, y: round(n) }),
+            -17,
+            17,
+          )}
+        </>
+      )}
+      <label className="number-field">
+        Placement
+        <select
+          value={f.placement}
+          onChange={(e) => {
+            const placement = e.target.value as typeof f.placement;
+            edit({
+              ...f,
+              placement,
+              cells:
+                placement === "custom" && !f.cells
+                  ? hardwareCells(p, f.placement)
+                  : f.cells,
+            });
+          }}
+        >
+          <option value="all">Every cell</option>
+          <option value="corners">
+            {f.kind === "feet" ? "Four corners" : "Corner cells"}
+          </option>
+          <option value="custom">Pick cells</option>
+        </select>
+      </label>
+      {f.placement === "custom" && (
+        <div className="floor-coverage">
+          <CellPicker
+            p={p}
+            label="Hardware"
+            marked={f.cells ?? []}
+            onChange={(cells) => edit({ ...f, cells })}
+          />
+          <div className="section-title">
+            Front
+            <button onClick={() => edit({ ...f, cells: [] })}>
+              Clear cells
+            </button>
+          </div>
+        </div>
+      )}
+      {!f.suppressed && (
+        <>
+          {(!floor || floor.thickness < required) && (
+            <button
+              className="grid-add grid-fit"
+              onClick={() => fitFloor(required)}
+            >
+              {floor
+                ? "Increase floor to " + required + " mm"
+                : "Add supporting floor"}
+            </button>
+          )}
+          <p
+            role="status"
+            className={
+              "field-note" +
+              (plan?.error || !plan?.points.length ? " grid-warning" : "")
+            }
+          >
+            {plan?.error ??
+              (!floor
+                ? "Paused until a floor is enabled."
+                : !plan?.points.length
+                  ? "No covered cells selected."
+                  : plan.points.length +
+                    (plan.points.length === 1
+                      ? " location · "
+                      : " locations · ") +
+                    floor.thickness +
+                    " mm floor")}
+            {!!plan?.skipped &&
+              " Skipped " +
+                plan.skipped +
+                (plan.skipped === 1 ? " open cell." : " open cells.")}
+          </p>
+        </>
+      )}
+    </>
+  );
+}
