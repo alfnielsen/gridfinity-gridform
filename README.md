@@ -519,13 +519,15 @@ After `bun install`, run `bun run build` in the project directory. Upload the en
 
 ### Deploy to GitHub Pages
 
-In the repository, open **Settings → Pages** and choose **GitHub Actions** as the source.
+In **Settings → Pages**, choose **GitHub Actions** as the source. If the `github-pages` environment restricts deployments, open **Settings → Environments → github-pages** and allow the `release` branch under **Deployment branches and tags**.
 
 To publish the current version of `main`, open **Actions → Promote main to release → Run workflow** and select `main`. The [release workflow](.github/workflows/release.yml) creates or fast-forwards `release` to that commit, then starts the [Pages workflow](.github/workflows/pages.yml) to build and publish `dist/`. If `release` contains commits missing from `main`, the push stops to preserve those commits.
 
 Direct pushes to `release` also publish the site. To redeploy the existing release, open **Actions → Deploy Gridform to GitHub Pages → Run workflow** and select `release`.
 
 The build uses relative URLs so it works under `/gridfinity-gridform/` or at a domain root.
+
+If the page is blank and the browser requests `/src/main.tsx`, Pages is serving the source HTML. Check both settings above, then rerun **Deploy Gridform to GitHub Pages** on `release`. The published HTML should load JavaScript from `./assets/`.
 
 ### How Gridform works
 
