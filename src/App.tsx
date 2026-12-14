@@ -1875,10 +1875,11 @@ export function App({
       </footer>
       {help && (
         <div className="scrim">
-          <section className="small-dialog" role="dialog" aria-modal="true">
+          <section className="small-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
             <header>
-              <h2>Workshop help</h2>
+              <h2 id="help-title">Workshop help</h2>
               <button
+                autoFocus
                 className="icon-btn"
                 aria-label="Close help"
                 onClick={() => setHelp(false)}

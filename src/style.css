@@ -1084,7 +1084,10 @@ h3 {
   box-shadow: 0 14px 60px #15201142;
   border-radius: 10px;
   width: min(420px, 100%);
-  padding: 23px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 23px 23px;
 }
 .small-dialog header,
 .dialog-head {
@@ -1093,15 +1096,18 @@ h3 {
   gap: 12px;
 }
 .small-dialog header {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
   justify-content: space-between;
-  margin-bottom: 18px;
+  padding-block: 23px 18px;
 }
 .small-dialog h2,
 .dialog-head h2 {
   font-size: 22px;
   letter-spacing: -0.7px;
 }
-.small-dialog h3 {
+.small-dialog p + h3 {
   margin-top: 15px;
 }
 .small-dialog p,
