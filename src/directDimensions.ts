@@ -681,7 +681,7 @@ export function directDimensions(
           [x < 0 ? 1 : -1, y < 0 ? 1 : -1, 0],
           (n) => edit({ ...f, inset: n }),
         );
-      } else {
+      } else if (f.kind !== "mounts" || f.layout !== "tabs") {
         const origin: Vec = [x, y, f.kind === "mounts" ? deck : 0];
         add("X offset", f.x ?? 0, -17, 17, origin, [1, 0, 0], (n) =>
           edit({ ...f, x: n }),

@@ -3,8 +3,11 @@ import { round, type Params, type Pt } from "./model";
 import { numberField } from "./numberField";
 import {
   activeFloor,
+  changeMountLayout,
+  cornerTabs,
   hardwareCells,
   hardwareLayout,
+  openHardwareCells,
   requiredThickness,
   screwSizes,
   seatDepth,
@@ -15,12 +18,14 @@ export function CellPicker({
   p,
   label,
   marked,
+  openCells = [],
   inverse = false,
   onChange,
 }: {
   p: Params;
   label: string;
   marked: Pt[];
+  openCells?: Pt[];
   inverse?: boolean;
   onChange: (next: Pt[]) => void;
 }) {
@@ -39,11 +44,7 @@ export function CellPicker({
         const index = marked.findIndex(([col, row]) => col === x && row === y);
         const checked = inverse ? index < 0 : index >= 0;
         const name = label + " at column " + (x + 1) + ", row " + (y + 1);
-        const open =
-          !inverse &&
-          activeFloor(p)?.openCells?.some(
-            ([col, row]) => col === x && row === y,
-          );
+        const open = openCells.some(([col, row]) => col === x && row === y);
         return (
           <button
             key={x + "," + y}
@@ -81,6 +82,7 @@ export function GridHardwareFields({
   const floor = activeFloor(p);
   const plan = hardwareLayout(p).find((item) => item.feature.id === f.id);
   const required = requiredThickness(f);
+  const tabs = f.kind === "mounts" && f.layout === "tabs";
   const size =
     f.kind === "mounts" &&
     Object.entries(screwSizes).find(
@@ -132,6 +134,28 @@ export function GridHardwareFields({
       )}
       {f.kind === "mounts" && (
         <>
+          <div className="segmented" role="group" aria-label="Hole layout">
+            <button
+              aria-pressed={!tabs}
+              className={!tabs ? "selected" : ""}
+              onClick={() => tabs && edit(changeMountLayout(f, "single"))}
+            >
+              Single hole
+            </button>
+            <button
+              aria-pressed={tabs}
+              className={tabs ? "selected" : ""}
+              onClick={() => !tabs && edit(changeMountLayout(f, "tabs"))}
+            >
+              Corner tabs
+            </button>
+          </div>
+          {tabs && (
+            <p className="field-note">
+              Opens each selected cell and leaves four rounded tabs on a{" "}
+              {round(2 * cornerTabs(f).offset)} mm pitch.
+            </p>
+          )}
           <div className="segmented" role="group" aria-label="Screw presets">
             {Object.entries(screwSizes).map(([name, s]) => (
               <button
@@ -244,7 +268,7 @@ export function GridHardwareFields({
           </p>
         </>
       )}
-      {(f.kind === "mounts" ||
+      {((f.kind === "mounts" && !tabs) ||
         (f.kind === "feet" && f.placement !== "corners")) && (
         <>
           {numberField(
@@ -292,6 +316,7 @@ export function GridHardwareFields({
             p={p}
             label="Hardware"
             marked={f.cells ?? []}
+            openCells={openHardwareCells(p, f)}
             onChange={(cells) => edit({ ...f, cells })}
           />
           <div className="section-title">

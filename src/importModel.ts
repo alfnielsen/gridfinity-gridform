@@ -39,6 +39,7 @@ const gridFeature = z.discriminatedUnion("kind", [
   z.object({ ...feature, ...hardware, kind: z.literal("magnets"),
     pattern: z.enum(["four", "diagonal", "opposite"]), pitch: num }),
   z.object({ ...feature, ...hardware, kind: z.literal("mounts"),
+    layout: z.enum(["single", "tabs"]).optional(),
     seat: z.enum(["plain", "countersink", "counterbore"]), head: num, x: num, y: num }),
   z.object({ ...feature, ...hardware, kind: z.literal("feet"), style: z.enum(["recess", "printed"]),
     height: num, inset: num, x: num.optional(), y: num.optional() }),

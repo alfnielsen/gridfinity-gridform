@@ -666,8 +666,17 @@ h3 {
   justify-content: space-between;
   gap: 1px;
 }
-.model-actions button { font-size: 12px; font-weight: 600; gap: 4px; }
-.model-actions svg { width: 14px; height: 14px; }
+.model-actions button {
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 43px;
+  padding: 3px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.model-actions svg { width: 16px; height: 16px; }
 .model-actions button:last-child { color: #995039; }
 .model-controls p { font-size: 13px; padding: 4px 6px; }
 .model-controls [role=alert] { color: #993e1c; overflow-wrap: anywhere; }
@@ -696,9 +705,6 @@ h3 {
 .model-list span { overflow-wrap: anywhere; }
 .model-list svg { flex: none; }
 .model-list button[aria-current=true] { background: #fdefe3; color: #913f17; font-weight: 600; }
-@media (min-width: 651px) and (max-width: 850px) {
-  .model-actions button { padding-inline: 3px; }
-}
 .timeline {
   flex: 1;
   min-height: 0;
@@ -1188,6 +1194,20 @@ h3 {
   line-height: 1.5;
   margin-top: 4px;
 }
+.save-as-dialog { color: var(--ink); width: min(390px, calc(100% - 32px)); }
+.save-as-dialog::backdrop { background: #18201966; }
+.save-as-dialog label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; }
+.save-as-dialog input {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #cdd2c4;
+  border-radius: 5px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.save-as-dialog p { margin-top: 10px; }
+.save-as-dialog [role=alert] { color: #993e1c; }
+.save-as-dialog .dialog-actions { justify-content: flex-end; }
 .icon-btn {
   width: 28px;
   height: 28px;

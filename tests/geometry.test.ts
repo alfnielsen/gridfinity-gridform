@@ -2093,6 +2093,24 @@ describe("grid hardware", () => {
     inset: 15,
     style: "recess",
   } as const;
+  test("corner tabs leave an open center and four recessed through holes per socket", () => {
+    const doc = fixture("grid"), p = doc.presets.grid;
+    p.cols = 2;
+    p.gridFeatures = [floor];
+    const base = measureVolume(buildModel(doc));
+    p.gridFeatures.push({
+      ...mount, layout: "tabs", seat: "counterbore", head: 6.5, depth: 2.4,
+    });
+    const shape = buildModel(doc);
+    expect(solidCount(shape)).toBe(1);
+    const tab = (18.1 - 13 + 4.5) ** 2 - (1 - Math.PI / 4) * 4.5 ** 2;
+    const window = 36.2 ** 2 - 4 * tab;
+    const bore = Math.PI * (3.25 ** 2 * 2.4 + 1.7 ** 2 * (floor.thickness - 2.4));
+    expect(base - measureVolume(shape)).toBeCloseTo(
+      2 * (window * floor.thickness + 4 * bore), 4,
+    );
+    expect(checkSTL(binarySTL(modelMesh(shape)))[2]).toBeCloseTo(8.65, 4);
+  }, 60000);
   test("through, counterbored and 90 degree countersunk holes have the requested volumes", () => {
     const doc = fixture("grid"),
       p = doc.presets.grid;

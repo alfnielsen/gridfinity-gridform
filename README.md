@@ -108,7 +108,9 @@ For a single-color print, choose **Engraved** lettering and export **STL**. A fl
 
 Click the name above **Feature timeline** to rename the current model. Press **Enter** or click away to save the name. Press **Escape** to cancel. Each model keeps its own Base grid, Box and Cut-out presets and undo history.
 
-- **New** starts a blank model. Choose **Save** to keep it immediately. Naming it or making the first edit also saves it. Gridform automatically saves subsequent changes.
+- **New** starts a blank model with the selected base type. Gridform suggests the first available number for each type, starting with **Base Grid 1**, **Box 1** or **Cut-out 1**. The default name follows the selected type until you give the model a custom name.
+- **Save** keeps the model immediately. Naming it or making the first edit also saves it. Gridform automatically saves subsequent changes.
+- **Save As** suggests a new name. Accept it or enter another unused name, then choose **Save copy**. The copy opens with all three presets from the current revision and a fresh undo history. The original keeps its name, settings and history.
 - **Open saved models** (the arrow beside the name) lists the models saved in this browser. The check mark identifies the current model. Reloading the page opens the last saved model you used.
 - **Export** downloads the current model as editable [JSON](#model-json-format). **Import** opens a JSON file as a separate model with fresh undo history. If a name is taken, Gridform adds a number such as `Drawer tray (2)`.
 - **Delete** (the trash icon) asks for confirmation before removing the current model and its history. Export a copy first if you might need it again.
@@ -165,7 +167,8 @@ Use **Duplicate** on a handle to place a second one on the opposite side, or ano
 Adding hardware to an open grid also adds an editable 3.2 mm floor. If the current floor is too thin, the feature library shows the thickness it will use. Undo reverses both changes together. Suppressing or deleting the floor pauses its hardware. Removing hardware leaves the floor in place.
 
 - **Magnet pockets** cut into the top of the floor. The defaults match the Box pattern with four 6.5 mm diameter pockets per cell, 2.4 mm deep on a 26 mm pitch. Choose either diagonal for two magnets per cell.
-- **Mounting holes** pass through the floor. Choose an M3, M4 or M5 preset, then adjust the dimensions to your screw. Choose a straight hole, a 90° countersink or a cylindrical counterbore. X and Y offsets are measured from each selected cell center.
+- **Mounting holes** offers two layouts. **Single hole** places one hole per selected cell with X and Y offsets from its center. **Corner tabs** opens the center of each selected cell and leaves four rounded supports. Starting from the defaults, you get a 3.4 mm through hole in each tab with a 6.5 mm counterbore 2.4 mm deep. The holes are 26 mm apart. Larger heads move the holes closer together to clear the socket walls. Magnet pockets and rubber feet skip cells with tabs.
+  Both layouts accept M3, M4 and M5 presets, custom dimensions and a choice of straight holes, 90° countersinks or cylindrical counterbores.
 - **Rubber feet** makes recesses for adhesive pads or adds printed feet. Choose **Bottom** in the camera menu to see the underside. Four-corner placement measures the inset from the grid edges before outer offsets. Other placements use one foot per selected cell with editable X and Y offsets. Printed feet export as a separate 3MF part for material assignment. Check the raised underside for support in your slicer.
 
 Under **Placement**, choose every cell, corners or **Pick cells**. Open sockets are skipped. The editor checks for 0.5 mm clearance between features and reserves 0.8 mm below blind cuts. Use the floor adjustment button if you increase a cut depth and need more material. Check the final dimensions and fit against your hardware before printing.

@@ -1,9 +1,15 @@
 import { parseHistory, serializeHistory, startHistory, type ChangeHistory } from "./history";
-import { initialProject, titles, uid, type Project } from "./model";
+import { initialProject, titles, uid, type Mode, type Project } from "./model";
 import { modelFile } from "./modelFile";
 
 type History = ChangeHistory<Project>;
-export type Model = { id: string; name: string; history: History; blank?: boolean };
+export type Model = {
+  id: string;
+  name: string;
+  history: History;
+  blank?: boolean;
+  autoName?: boolean;
+};
 const prefix = "gridform.model.v1.";
 const activeKey = "gridform.active.v1";
 const legacyProject = "gridform.project.v1";
@@ -39,20 +45,51 @@ export function savedModels() {
   return models.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
-export function uniqueName(name: string, except?: string) {
+function takenNames(except?: string) {
   // Keep the editor and JSON exchange available without browser storage.
-  let models;
-  try { models = savedModels(); } catch { return name; }
-  const names = new Set(models.filter(m => m.id !== except).map(m => m.name));
+  try {
+    return new Set(savedModels().filter(m => m.id !== except).map(m => m.name));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+export function uniqueName(name: string, except?: string) {
+  const names = takenNames(except);
   let candidate = name;
   for (let i = 2; names.has(candidate); i++) candidate = name + " (" + i + ")";
   return candidate;
 }
 
-export function newModel(name = "Untitled model", project?: Project): Model {
+function nextName(mode: Mode, names: Set<string>) {
+  const base = { grid: "Base Grid", box: "Box", custom: "Cut-out" }[mode];
+  let number = 1;
+  while (names.has(base + " " + number)) number++;
+  return base + " " + number;
+}
+
+export function defaultModelName(mode: Mode, except?: string) {
+  return nextName(mode, takenNames(except));
+}
+
+export function newModel(name?: string, project = initialProject()): Model {
   return {
-    id: uid(), name: uniqueName(name), blank: !project,
-    history: startHistory(project ? "Imported model" : "New model", project ?? initialProject()),
+    id: uid(), name: name ? uniqueName(name) : defaultModelName(project.mode),
+    blank: !name, autoName: !name,
+    history: startHistory(name ? "Imported model" : "New model", project),
+  };
+}
+
+export function copyModel(name: string, history: History): Model {
+  const project = history.entries[history.index].value;
+  const trimmed = name.trim();
+  if (!trimmed) throw Error("Enter a name for the copy.");
+  const names = takenNames();
+  if (names.has(trimmed)) throw Error("That name is already in use. Choose another name.");
+  return {
+    id: uid(), name: trimmed,
+    autoName: trimmed === nextName(project.mode, names),
+    history: startHistory("Saved copy", structuredClone(project)),
   };
 }
 
@@ -77,12 +114,13 @@ export async function openModel(id: string): Promise<Model> {
   const record = JSON.parse(localStorage.getItem(prefix + id) || "null");
   if (typeof record?.name !== "string") throw Error("Model unavailable.");
   const { name, project } = record;
+  const autoName = record.autoName === true;
   const history = await readHistory(id);
   // A reload can interrupt the async history write after the snapshot was saved.
   if (history && (!project || JSON.stringify(history.entries[history.index].value) === JSON.stringify(project)))
-    return { id, name, history };
+    return { id, name, history, autoName };
   if (!isProject(project)) throw Error("Model data unavailable.");
-  return { id, name, history: startHistory("Saved model", project) };
+  return { id, name, history: startHistory("Saved model", project), autoName };
 }
 
 export async function loadWorkspace(): Promise<Model> {
@@ -140,15 +178,15 @@ async function writeHistory(id: string, history?: History) {
   }
 }
 
-export async function saveModel({ id, name, history }: Model) {
+export async function saveModel({ id, name, history, autoName }: Model) {
   const project = history.entries[history.index].value;
   try {
-    localStorage.setItem(prefix + id, JSON.stringify(modelFile(name, project)));
+    localStorage.setItem(prefix + id, JSON.stringify({ ...modelFile(name, project), autoName }));
   } catch (error) {
     // Large embedded photos may exceed localStorage. Keep a small library
     // entry and use the full revision in IndexedDB for these models.
     if (!database) throw error;
-    localStorage.setItem(prefix + id, JSON.stringify({ name }));
+    localStorage.setItem(prefix + id, JSON.stringify({ name, autoName }));
   }
   localStorage.setItem(activeKey, id);
   await writeHistory(id, history);

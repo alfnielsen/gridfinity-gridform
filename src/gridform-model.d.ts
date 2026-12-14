@@ -144,6 +144,8 @@ export type Hardware = Placement &
       }
     | {
         kind: "mounts";
+        /** Omitted in older files. Tabs open the cell and carry four holes. */
+        layout?: "single" | "tabs";
         diameter: number;
         seat: "plain" | "countersink" | "counterbore";
         head: number;

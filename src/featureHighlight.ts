@@ -4,9 +4,10 @@ import {
   gridBounds,
   gridFeatureList,
   handleFit,
+  socketBase,
   socketHeight,
 } from "./gridFeatures";
-import { activeFloor, printedFeetRise, hardwareLayout, isHardware } from "./gridHardware";
+import { activeFloor, cornerTabs, printedFeetRise, hardwareLayout, isHardware } from "./gridHardware";
 import {
   gridPitch,
   stackingLipHeight,
@@ -204,7 +205,9 @@ function gridMask(p: Params, id: string): Region[] | Test {
     return [...extra, region(fit.outerWidth, bottom, end)];
   }
   if (!floor || !isHardware(f)) return [];
-  const points = plans.find((plan) => plan.feature.id === id)?.points ?? [];
+  const plan = plans.find((plan) => plan.feature.id === id);
+  if (!plan) return [];
+  const { points, tabCenters } = plan;
   const r =
     (f.kind === "mounts" && f.seat !== "plain" ? f.head : f.diameter) / 2 +
     tolerance;
@@ -220,6 +223,20 @@ function gridMask(p: Params, id: string): Region[] | Test {
   const key = (x: number, y: number) =>
     Math.floor((x + width / 2) / gridPitch) +
     p.cols * Math.floor((y + height / 2) / gridPitch);
+  if (f.kind === "mounts" && f.layout === "tabs") {
+    const { offset, radius } = cornerTabs(f);
+    const centers = new Map(tabCenters.map((pt) => [key(...pt), pt]));
+    return (x, y, z) => {
+      if (z < low - tolerance || z > high + tolerance) return;
+      const cell = key(x, y), center = centers.get(cell);
+      if (!center) return;
+      const dx = x - center[0], dy = y - center[1];
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > socketBase[0] / 2 + tolerance) return;
+      // Only the inward corner is round. The other two edges meet the rails.
+      if (Math.hypot(Math.max(0, offset - Math.abs(dx)), Math.max(0, offset - Math.abs(dy))) <= radius + tolerance)
+        return 4 * cell + (dx > 0 ? 1 : 0) + (dy > 0 ? 2 : 0);
+    };
+  }
   const cells = new Map<number, number[]>();
   points.forEach(([x, y], i) => {
     const cell = key(x, y);

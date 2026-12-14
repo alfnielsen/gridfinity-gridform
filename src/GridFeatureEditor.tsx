@@ -51,6 +51,8 @@ function libraryCaption(params: Params, kind: GridKind) {
     return library[kind].caption;
   const thickness = activeFloor(params)?.thickness;
   const min = requiredThickness(hardwareDefaults[kind]);
+  if (kind === "mounts" && !thickness)
+    return "Single hole or corner tabs · 3.2 mm floor";
   return !thickness
     ? "Includes a 3.2 mm floor"
     : thickness < min
@@ -67,7 +69,7 @@ const library = {
     caption: "Add a grip, pull, stem handle or finger opening",
   },
   magnets: { icon: Magnet, caption: "Seat magnets below the bins" },
-  mounts: { icon: CircleDot, caption: "Through holes or recessed heads" },
+  mounts: { icon: CircleDot, caption: "Single hole or open corner tabs" },
   feet: { icon: Footprints, caption: "Recesses or printed pads" },
 };
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -100,7 +102,8 @@ function detail(p: Params, f: GridFeature) {
     const plan = hardwareLayout(p).find((item) => item.feature.id === f.id);
     if (plan?.error) return "Check dimensions";
     if (!plan?.points.length) return "No covered cells";
-    return plan.points.length + " × Ø" + f.diameter + " mm";
+    return plan.points.length + " × Ø" + f.diameter + " mm" +
+      (plan.tabCenters.length ? " · Corner tabs" : "");
   }
   if (f.kind === "floor") return f.thickness + " mm thick";
   if (f.kind === "wall")

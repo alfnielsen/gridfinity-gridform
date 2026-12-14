@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Box, Check, ChevronDown, Download, Plus, Save, Trash2, Upload } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Box, Check, ChevronDown, Download, Plus, Save, SaveAll, Trash2, Upload } from "lucide-react";
+import { initialProject } from "./model";
 import { downloadModel } from "./modelFile";
 import {
-  deleteModel, newModel, openModel, savedModels, saveModel, uniqueName, type Model,
+  copyModel, defaultModelName, deleteModel, newModel, openModel, savedModels, saveModel, uniqueName, type Model,
 } from "./projectStorage";
 
 type Props = {
@@ -19,7 +20,16 @@ export function ModelControls({
   model, history, onOpen, onStatus, onSwitching, hidden, disabled,
 }: Props) {
   const { id } = model;
-  const [name, setName] = useState(model.name);
+  const mode = history.entries[history.index].value.mode;
+  const [customName, setCustomName] = useState(model.autoName ? null : model.name);
+  const name = useMemo(() => {
+    if (customName !== null) return customName;
+    const originalMode = model.history.entries[model.history.index].value.mode;
+    return mode === originalMode ? model.name : defaultModelName(mode, id);
+  }, [customName, mode, model, id]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const copyName = useRef<HTMLInputElement>(null);
+  const [copyError, setCopyError] = useState("");
   const [saveCount, setSaveCount] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -28,8 +38,7 @@ export function ModelControls({
   const picker = useRef<HTMLDivElement>(null);
   const arrow = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
-  const [unnamed, setUnnamed] = useState(model.blank);
-  const blank = unnamed && history === model.history && !saveCount;
+  const blank = model.blank && customName === null && history === model.history && !saveCount;
   const lastRequest = useRef(0);
 
   useLayoutEffect(() => {
@@ -41,7 +50,7 @@ export function ModelControls({
     let timer: number | undefined;
     setConfirmed(false);
     onStatus("Saving…");
-    saveModel({ id, name, history }).then(
+    saveModel({ id, name, history, autoName: customName === null }).then(
       () => {
         if (!current) return;
         onStatus("Saved locally");
@@ -62,7 +71,7 @@ export function ModelControls({
       current = false;
       clearTimeout(timer);
     };
-  }, [blank, id, name, history, saveCount, onStatus]);
+  }, [blank, id, name, customName, history, saveCount, onStatus]);
 
   useEffect(() => {
     if (!list) return;
@@ -88,8 +97,25 @@ export function ModelControls({
   function rename(input: HTMLInputElement) {
     const next = input.value.trim() || name;
     input.value = uniqueName(next, id);
-    if (input.value !== name) setUnnamed(false);
-    setName(input.value);
+    if (input.value !== name) setCustomName(input.value);
+  }
+
+  function showSaveAs() {
+    setCopyError("");
+    copyName.current!.value = defaultModelName(mode);
+    dialog.current!.showModal();
+    copyName.current!.select();
+  }
+
+  function saveAs() {
+    try {
+      const copy = copyModel(copyName.current!.value, history);
+      dialog.current!.close();
+      onOpen(copy);
+    } catch (error) {
+      setCopyError((error as Error).message);
+      copyName.current!.select();
+    }
   }
 
   async function switchTo(load: () => Model | Promise<Model>, deleting = false) {
@@ -116,12 +142,13 @@ export function ModelControls({
   }
 
   return (
+    <>
     <div className="model-controls" hidden={hidden} onKeyDown={e => {
       if (e.key === "Delete" || e.key === "Backspace") e.stopPropagation();
     }}>
       <div className="model-heading">
         <Box size={18} />
-        <input aria-label="Model name" placeholder="Model name" defaultValue={name} title={name}
+        <input key={name} aria-label="Model name" placeholder="Model name" defaultValue={name} title={name}
           disabled={disabled} onFocus={e => e.currentTarget.select()}
           onBlur={e => rename(e.currentTarget)}
           onKeyDown={e => {
@@ -161,10 +188,13 @@ export function ModelControls({
       </div>
       <div className="model-actions" role="group" aria-label="Model actions">
         <button disabled={disabled} aria-label="New model" title="New model"
-          onClick={() => switchTo(() => newModel())}><Plus />New</button>
+          onClick={() => switchTo(() => newModel(undefined, { ...initialProject(), mode }))}><Plus />New</button>
         <button disabled={disabled} aria-label="Save model" title="Save model locally"
           onClick={() => { setMessage(""); setSaveCount(n => n + 1); }}>
           {confirmed ? <Check /> : <Save />}Save
+        </button>
+        <button disabled={disabled} title="Save a copy under a new name" onClick={showSaveAs}>
+          <SaveAll />Save As
         </button>
         <button disabled={disabled} aria-label="Import JSON" title="Import model from JSON"
           onClick={() => file.current?.click()}><Upload />Import</button>
@@ -180,10 +210,26 @@ export function ModelControls({
         <button disabled={disabled} aria-label="Export JSON" title="Export model as JSON"
           onClick={() => downloadModel(name, history.entries[history.index].value)}><Download />Export</button>
         <button disabled={disabled || blank} aria-label="Delete model" title="Delete model"
-          onClick={remove}><Trash2 /></button>
+          onClick={remove}><Trash2 />Delete</button>
       </div>
       {failed && <p role="alert">Couldn’t save locally. Export JSON to keep your changes.</p>}
       {message && <p role="alert">{message}<button aria-label="Dismiss error" onClick={() => setMessage("")}>×</button></p>}
     </div>
+    <dialog ref={dialog} className="small-dialog save-as-dialog" aria-labelledby="save-as-title"
+      onKeyDown={event => event.stopPropagation()}>
+      <form onSubmit={event => { event.preventDefault(); saveAs(); }}>
+        <header><h2 id="save-as-title">Save as</h2></header>
+        <label>
+          New model name
+          <input ref={copyName} onChange={() => setCopyError("")} required />
+        </label>
+        {copyError ? <p role="alert">{copyError}</p> : <p>You’ll edit the copy. The original stays unchanged.</p>}
+        <div className="dialog-actions">
+          <button className="secondary" type="button" onClick={() => dialog.current!.close()}>Cancel</button>
+          <button className="action" type="submit">Save copy</button>
+        </div>
+      </form>
+    </dialog>
+    </>
   );
 }

@@ -2,10 +2,16 @@ import { beforeAll, expect, test } from "bun:test";
 import init from "manifold-3d";
 import { initialProject, type Params } from "../src/model";
 import {
+  changeMountLayout,
   hardwareDefaults,
   hardwareLayout,
   activeFloor,
+  screwSizes,
 } from "../src/gridHardware";
+import { directDimensions } from "../src/directDimensions";
+import { createFeaturePicker, featureHighlight } from "../src/featureHighlight";
+import { modelFile } from "../src/modelFile";
+import { parseModel } from "../src/importModel";
 import { previewBuilder } from "../src/preview";
 import {
   addGridFeature,
@@ -494,6 +500,71 @@ test("adding hardware supplies one editable floor and preserves thicker or parti
     preview(grid(), "grid").volume,
     5,
   );
+});
+
+test("switching to corner tabs opens every socket and keeps the tabs selectable", () => {
+  const doc = initialProject(), p = doc.presets.grid;
+  const single = { id: "mount", ...hardwareDefaults.mounts };
+  const tabs = changeMountLayout(single, "tabs");
+  expect(tabs).toMatchObject({
+    layout: "tabs", placement: "all", seat: "counterbore", head: 6.5, depth: 2.4,
+  });
+  expect(changeMountLayout(tabs, "single")).toEqual({ ...single, layout: "single" });
+  p.gridFeatures = addGridFeature(p, tabs);
+  expect(hardwareLayout(p)[0].points).toHaveLength(24);
+  const mesh = preview(p, "grid");
+  const pick = createFeaturePicker(doc, mesh);
+  expect(pick([-51, -34, 3.2], 0)).toBe(tabs.id);
+  expect(pick([-61, -34, 0], 0)).toBe(activeFloor(p)!.id);
+  expect(featureHighlight(doc, mesh, tabs.id).positions.length).toBeGreaterThan(0);
+});
+
+test("corner tabs follow selected cells, skip openings and restore other hardware when suppressed", () => {
+  const doc = initialProject(), p = doc.presets.grid;
+  const floor = {
+    id: "f", kind: "floor", thickness: 3.2, includeOffsets: true, chamfer: 0,
+    openCells: [[1, 0]],
+  } satisfies GridFeature;
+  const tabs = {
+    id: "t", ...hardwareDefaults.mounts, layout: "tabs", placement: "custom",
+    cells: [[0, 0], [1, 0], [2, 1]], seat: "counterbore", head: 6.5, depth: 2.4,
+  } satisfies GridFeature;
+  p.gridFeatures = [floor, { id: "m", ...hardwareDefaults.magnets }, tabs];
+  const [magnets, plan] = hardwareLayout(p);
+  expect(plan.tabCenters).toEqual([[-42, -21], [42, 21]]);
+  expect(plan.skipped).toBe(1);
+  expect(plan.points).toHaveLength(8);
+  expect(magnets.points).toHaveLength(12);
+  expect(directDimensions(doc, tabs.id, null).map((d) => d.label)).toEqual([
+    "Diameter", "Depth", "Head",
+  ]);
+  const json = JSON.stringify(modelFile("Tabs", doc));
+  expect(parseModel(json)).toEqual(JSON.parse(json));
+  const tabbed = preview(p, "grid").volume;
+  p.gridFeatures = setGridFeature(p.gridFeatures, { ...tabs, suppressed: true });
+  expect(hardwareLayout(p)[0].points).toHaveLength(20);
+  expect(preview(p, "grid").volume).toBeGreaterThan(tabbed);
+  p.gridFeatures = setGridFeature(p.gridFeatures, tabs);
+  p.cols = p.rows = 1;
+  expect(hardwareLayout(p)[1].points).toEqual([
+    [-13, -13], [13, 13], [-13, 13], [13, -13],
+  ]);
+});
+
+test("corner tabs fit screw presets and reject heads that close the opening", () => {
+  const p = { ...grid(), cols: 1, rows: 1 };
+  const tabs = {
+    id: "t", ...hardwareDefaults.mounts, layout: "tabs", seat: "counterbore",
+  } satisfies GridFeature;
+  for (const size of Object.values(screwSizes)) {
+    p.gridFeatures = addGridFeature(p, { ...tabs, ...size });
+    const [plan] = hardwareLayout(p);
+    expect(plan.error).toBeUndefined();
+    expect(plan.points).toHaveLength(4);
+    expect(preview(p, "grid").volume).toBeGreaterThan(0);
+  }
+  p.gridFeatures = addGridFeature(p, { ...tabs, head: 15 });
+  expect(() => preview(p, "grid")).toThrow("center open");
 });
 
 test("selected magnet locations follow the socket centers through resizes and asymmetric offsets", () => {

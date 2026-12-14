@@ -6,7 +6,8 @@ import { modelFile } from "../src/modelFile";
 import { parseModel } from "../src/importModel";
 import { recordChanges, restoreRevision } from "../src/history";
 import {
-  deleteModel, loadWorkspace, newModel, openModel, savedModels, saveModel, uniqueName,
+  copyModel, defaultModelName, deleteModel, loadWorkspace, newModel, openModel,
+  savedModels, saveModel, uniqueName,
 } from "../src/projectStorage";
 
 test("JSON preserves presets, suppressed features, sketch images and parameter bindings", () => {
@@ -48,7 +49,7 @@ test("rejects malformed, unsupported and invalid nested files before opening", (
 });
 
 // Bun has no IndexedDB. Exercise the localStorage fallback with an isolated store.
-test("model library migrates a single project, isolates undo, and deletes only the selected model", async () => {
+async function withStorage(run: (data: Map<string, string>) => Promise<void>) {
   const data = new Map<string, string>();
   const storage = {
     get length() { return data.size; },
@@ -60,6 +61,15 @@ test("model library migrates a single project, isolates undo, and deletes only t
   const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
   try {
+    await run(data);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+}
+
+test("model library migrates a single project, isolates undo, and deletes only the selected model", () =>
+  withStorage(async data => {
     const original = initialProject();
     original.presets.grid.cols = 5;
     data.set("gridform.project.v1", JSON.stringify(original));
@@ -83,8 +93,51 @@ test("model library migrates a single project, isolates undo, and deletes only t
     await deleteModel(b.id);
     expect(savedModels()).toEqual([]);
     expect((await loadWorkspace()).blank).toBe(true);
-  } finally {
-    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
-    else Reflect.deleteProperty(globalThis, "localStorage");
-  }
-});
+  }));
+
+test("numbered names are independent per type and skip names already in use", () =>
+  withStorage(async () => {
+    const grid = newModel();
+    expect(grid.name).toBe("Base Grid 1");
+    await saveModel(grid);
+    expect((await openModel(grid.id)).autoName).toBe(true);
+    expect(defaultModelName("grid", grid.id)).toBe("Base Grid 1");
+    expect(newModel().name).toBe("Base Grid 2");
+    const copy = copyModel(defaultModelName("grid"), grid.history);
+    await saveModel(copy);
+    expect((await openModel(copy.id)).autoName).toBe(true);
+    expect(defaultModelName("grid")).toBe("Base Grid 3");
+    const box = newModel(undefined, { ...initialProject(), mode: "box" });
+    expect(box.name).toBe("Box 1");
+    await saveModel(box);
+    expect(defaultModelName("box")).toBe("Box 2");
+    expect(defaultModelName("custom")).toBe("Cut-out 1");
+    expect(newModel("Base Grid 1", initialProject()).name).toBe("Base Grid 1 (2)");
+  }));
+
+test("Save As copies the current revision and retains the original's undo and redo", () =>
+  withStorage(async () => {
+    const source = newModel();
+    const selected = initialProject();
+    selected.presets.grid.cols = 5;
+    selected.presets.box.units = 6;
+    source.history = restoreRevision(recordChanges(source.history, [
+      { label: "Resize", value: selected },
+      { label: "Change preset", value: { ...selected, mode: "box" } },
+    ]), 1);
+    await saveModel(source);
+    expect(() => copyModel("  ", source.history)).toThrow();
+    expect(() => copyModel(" Base Grid 1 ", source.history)).toThrow();
+    const copy = copyModel("  Drawer  ", source.history);
+    expect(copy.id).not.toBe(source.id);
+    expect(copy.name).toBe("Drawer");
+    expect(copy.autoName).toBe(false);
+    expect(copy.history.entries).toHaveLength(1);
+    expect(copy.history.entries[0].value).toEqual(selected);
+    copy.history.entries[0].value.presets.grid.cols = 7;
+    await saveModel(copy);
+    expect((await loadWorkspace()).name).toBe("Drawer");
+    expect((await openModel(source.id)).history).toEqual(source.history);
+    expect(selected.presets.grid.cols).toBe(5);
+    expect(savedModels()).toHaveLength(2);
+  }));

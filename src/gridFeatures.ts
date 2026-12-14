@@ -3,6 +3,7 @@ export type { GridFeature } from "./gridform-model";
 import {
   activeFloor,
   applyHardware,
+  cornerTabs,
   hardwareLayout,
   isHardware,
   requiredThickness,
@@ -377,6 +378,19 @@ export function handleFit(p: Params, handle: Handle) {
   };
 }
 
+// Trim a socket-sized window before repeating it. Each rounded block extends
+// past both rails so only its inward quarter circle appears in the opening.
+function tabWindow<S>(k: PresetKernel<S>, lift: number, offset: number, radius: number) {
+  const end = socketBase[0] / 2 + 1;
+  const size = end - offset + 2 * radius;
+  const center = (end + offset) / 2;
+  const block = k.prism(size, size, radius, -0.2, lift + 0.4);
+  const tabs = [-center, center].flatMap((x) =>
+    [-center, center].map((y) => k.copyAt(block, [x, y, 0])),
+  );
+  return k.cut(k.prism(...socketBase, -0.1, lift + 0.2), k.group(tabs));
+}
+
 export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
   const { width: w, depth: d, cx, cy } = gridBounds(p);
   const features = p.gridFeatures?.filter((f) => !f.suppressed) ?? [];
@@ -418,7 +432,15 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
       );
       panel = k.cut(panel, cuts.length === 1 ? cuts[0] : k.group(cuts));
     }
-    const hardware = applyHardware(panel, lift, hardwareLayout(p), k);
+    const plans = hardwareLayout(p);
+    for (const { feature, tabCenters, error } of plans) {
+      if (error || feature.kind !== "mounts" || !tabCenters.length) continue;
+      const { offset, radius } = cornerTabs(feature);
+      const tool = tabWindow(k, lift, offset, radius);
+      const cuts = tabCenters.map(([x, y]) => k.copyAt(tool, [x, y, 0]));
+      panel = k.cut(panel, cuts.length === 1 ? cuts[0] : k.group(cuts));
+    }
+    const hardware = applyHardware(panel, lift, plans, k);
     rise = hardware.rise;
     shape = k.fuse(k.translate(shape, 0, 0, lift), hardware.panel);
     if (floor.color)
