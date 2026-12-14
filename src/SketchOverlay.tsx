@@ -5,6 +5,7 @@ import {
   type SketchTarget,
   type SymmetryAxis,
   relationRefs,
+  isStandalone,
   rad,
   type DistanceMode,
   type Entity,
@@ -27,6 +28,8 @@ import { dimensionEnds } from "./sketchConstraints";
 
 import {
   constraintPaths,
+  constraintKind,
+  isCurvePointTool,
   relationNames,
   type RelationTool,
 } from "./ConstraintIcon";
@@ -134,6 +137,7 @@ function markerLayout(
   unit: number,
   dimensions: { mid: Pt; label: string; vertical: boolean }[],
 ) {
+  const entities = geoms.map(g => g.e);
   const occupied = geoms.flatMap((g) => g.handles.map((h) => h.point));
   return relations.flatMap((r, i) => {
     if ("value" in r) return [];
@@ -172,9 +176,11 @@ function markerLayout(
       if (!overlapsLabel) break;
     }
     occupied.push(point);
+    const kind = constraintKind(r, entities);
     return [
       {
         r,
+        kind,
         anchor,
         point,
         label:
@@ -182,7 +188,7 @@ function markerLayout(
             ? "shape" in r
               ? "Fixed shape"
               : "Fixed point"
-            : relationNames[r.kind]) +
+            : relationNames[kind]) +
           " " +
           (i + 1),
       },
@@ -205,7 +211,7 @@ type Props = {
   activeId: string;
   handleId: string;
   onTarget: (t: Target, event?: React.PointerEvent) => void;
-  onPointDrag: (ev: React.PointerEvent, entity: Entity, id: string) => void;
+  onPointDrag: (ev: React.PointerEvent, entity: Entity, id?: string) => void;
   onRelation: (id: string) => void;
   smart: boolean;
   showIcons: boolean;
@@ -340,7 +346,7 @@ export function SketchOverlay({
   const align = mode === "horizontal" || mode === "vertical",
     chooseAxis = mode === "symmetric" && !symmetryAxis,
     pointAndEdge =
-      mode === "pointOnLine" || mode === "midpoint" || mode === "pointOnCurve",
+      mode === "pointOnLine" || mode === "midpoint" || isCurvePointTool(mode),
     points =
       mode === "centerline" ||
       mode === "xPosition" ||
@@ -379,8 +385,10 @@ export function SketchOverlay({
       return true;
     }
     if (mode === "radius" || mode === "diameter") return circular;
-    if (mode === "pointOnCurve" || mode === "concentric")
-      return c.kind !== "line";
+    if (mode === "pointOnArc") return c.kind === "arc";
+    if (mode === "pointOnCircle") return e.kind === "circle";
+    if (mode === "pointOnEllipse") return e.kind === "ellipse";
+    if (mode === "concentric") return c.kind !== "line";
     if (mode === "midpoint") return c.kind !== "ellipse";
     if (mode === "equal" || mode === "fix") return true;
     return (
@@ -503,21 +511,24 @@ export function SketchOverlay({
               (active?.kind === "fix" &&
                 "shape" in active &&
                 active.a.entity === e.id);
-          const selectable = canPickCurve(c, e);
+          // A single stroke has no filled interior to grab.
+          const draggable = mode === "select" && isStandalone(e);
+          const selectable = draggable || canPickCurve(c, e);
           if (!selectable && !lit) return null;
           return (
             <path
               key={e.id + i}
-              aria-label={e.kind + " edge " + (i + 1)}
+              aria-label={isStandalone(e) ? c.kind : e.kind + " edge " + (i + 1)}
               d={path(c)}
-              className={"reference-hit " + (lit ? "lit" : "")}
+              className={draggable && !lit ? "edge-hit" : "reference-hit " + (lit ? "lit" : "")}
               strokeWidth={lit ? 2 : 12}
               vectorEffect="non-scaling-stroke"
               pointerEvents={selectable ? "stroke" : "none"}
               fill="none"
               onPointerDown={(ev) => {
                 ev.stopPropagation();
-                onTarget(target, ev);
+                if (draggable) onPointDrag(ev, e);
+                else onTarget(target, ev);
               }}
             />
           );
@@ -529,6 +540,13 @@ export function SketchOverlay({
             lit = involved(target) || (e.id === selected && h.id === handleId);
           if (!points && !(mode === "select" && e.id === selected) && !lit)
             return null;
+          // Let a first click on the rim or arc midpoint pick the curve.
+          // After a curve is picked these handles are available as points.
+          if (!picked && (
+            (mode === "pointOnArc" && h.id.startsWith("mid")) ||
+            (mode === "pointOnCircle" && e.kind === "circle" && h.id.startsWith("rim")) ||
+            (mode === "pointOnEllipse" && e.kind === "ellipse" && h.id.startsWith("rim"))
+          )) return null;
           // A line paired with an arc midpoint should select the curve for a gap.
           if (
             smart &&
@@ -565,7 +583,7 @@ export function SketchOverlay({
       {showIcons &&
         (mode === "select" || conflicts.size > 0) &&
         markerLayout(geoms, boundary, relations, unit, dimensions).map(
-          ({ r, anchor, point, label }) => (
+          ({ r, kind, anchor, point, label }) => (
             <g
               key={r.id}
               className={
@@ -604,7 +622,7 @@ export function SketchOverlay({
                 <title>{label} · Select relation</title>
                 <rect x={-10} y={-10} width={20} height={20} rx={5} />
                 <path
-                  d={constraintPaths[r.kind]}
+                  d={constraintPaths[kind]}
                   transform="translate(-8 -8)"
                   fill="none"
                   strokeWidth={1.6}

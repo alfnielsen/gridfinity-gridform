@@ -748,9 +748,14 @@ export function App({
     ready && mesh
       ? mesh.bounds[1].map((n, i) => round(n - mesh.bounds[0][i]))
       : null;
+  function usableProfile(s: Sketch) {
+    if (ready && mesh?.features?.profiles[s.id]?.length) return true;
+    const source = (ready && mesh?.resolvedSketches?.[s.id]) || s;
+    return hasSketchProfile(source, moduleCenterInSketch(source.face, preset, mode));
+  }
   const lastSketch = operations
     .filter((s) => s.kind === "sketch")
-    .filter((s) => !s.suppressed && hasSketchProfile(s))
+    .filter((s) => !s.suppressed && usableProfile(s))
     .at(-1);
   const items = useMemo(() => timelineItems(doc, sketch ?? feature), [doc, sketch, feature]);
   const cursor = rolling ? items.findIndex(item => item.id === through) : items.length-1;
@@ -1678,7 +1683,7 @@ export function App({
                               )
                               .map(
                                 (s, i) =>
-                                  s.kind === "sketch" && hasSketchProfile(s) && (
+                                  s.kind === "sketch" && usableProfile(s) && (
                                     <option key={s.id} value={s.id}>
                                       {s.name || "Sketch " + (i + 1)}
                                     </option>
@@ -1941,7 +1946,9 @@ export function App({
             <h3>Sketch on a face</h3>
             <p>
               In any module, choose Add feature → New sketch. Click a face, draw a profile and
-              enter its dimensions. Curved faces use a tangent plane at the
+              enter its dimensions. Line and Arc each draw one edge. Join endpoints
+              to shade a closed profile, or use Polyline for a connected path.
+              Curved faces use a tangent plane at the
               point you click. Choose Pocket cut, Extrude or Sketch only, then select a new
               face to continue. Select a sketch in the timeline to preview it on the model,
               then choose Edit sketch to change the drawing.

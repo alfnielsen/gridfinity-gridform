@@ -26,7 +26,9 @@ const gridFeature = z.discriminatedUnion("kind", [
   z.object({ ...feature, kind: z.literal("offset"), offsets, fill, linkedOffsets: bool.optional() }),
   z.object({ ...feature, kind: z.literal("floor"), thickness: num, includeOffsets: bool,
     chamfer: num, color: color.optional(), openCells: pt.array().optional() }),
-  z.object({ ...feature, kind: z.literal("wall"), sides: side.array(), height: num, thickness: num, radius: num }),
+  z.object({ ...feature, kind: z.literal("stackable-bottom"),
+    style: z.enum(["full-edges", "corners-only", "box-fitting"]) }),
+  z.object({ ...feature, kind: z.literal("wall"), cornerLayerHolder: bool.optional(), sides: side.array(), height: num, thickness: num, radius: num }),
   z.object({ ...feature, kind: z.literal("handle"), side, width: num, height: num, offset: num, radius: num,
     style: z.enum(["grip", "tee", "cutout", "ring", "disc", "vee", "hooks", "pull"]),
     thickness: num.optional(), matchWallThickness: bool.optional(), baseThickness: num.optional(),
@@ -50,6 +52,8 @@ const partition = z.object({
   heightMode: z.enum(["full", "custom", "tab"]).optional(), height: num.optional(),
 });
 const wall = z.union([
+  z.object({ kind: z.literal("cutout"), width: num.positive(), depth: num.positive().optional(),
+    angle: num.min(0).max(60).optional(), topRadius: num.nonnegative(), bottomRadius: num.nonnegative() }),
   z.object({ kind: z.literal("pattern"), pattern: z.enum(["hexagon", "diamond"]),
     finish: z.enum(["engraved", "through"]), size: z.enum(["small", "medium", "large"]).optional() }),
   z.object({ kind: z.enum(["window", "transparent"]), width: num, paneHeight: num.optional(),
@@ -96,7 +100,7 @@ const entity = z.discriminatedUnion("kind", [
   z.object({ ...shape, kind: z.literal("circle"), radius: num }),
   z.object({ ...shape, kind: z.literal("polygon"), radius: num, sides: z.int().min(3).max(64), angle: num }),
   z.object({ ...shape, kind: z.literal("text"), text: str, size: num, font: font.optional(), align: align.optional() }),
-  z.object({ ...shape, kind: z.literal("path"), segments: segment.array() }),
+  z.object({ ...shape, kind: z.literal("path"), segments: segment.array(), standalone: bool.optional() }),
 ]);
 const axis = z.enum(["horizontal", "vertical"]);
 const centerline = z.object({ axis });

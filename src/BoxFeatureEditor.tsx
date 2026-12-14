@@ -84,6 +84,7 @@ function detail(p: Params, mode: BoxMode, f: BoxFeature) {
   if (isWallSide(kind)) {
     const wall = p.walls?.[kind];
     if (!wall) return "Plain";
+    if (wall.kind === "cutout") return "Cut-out";
     if (wall.kind === "pattern") return wallPatterns[wall.pattern];
     return wall.kind === "window" ? "Glass slot" : "Transparent";
   }

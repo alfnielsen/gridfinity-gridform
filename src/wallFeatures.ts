@@ -1,7 +1,7 @@
 import {
-  boxSettings, defaultBottomRecess, gridPitch, type Partition, patternSizes, round, stackingLipHeight, type Params, type Pt, type Side, type WallFeature,
+  boxSettings, defaultBottomRecess, gridPitch, type Partition, patternSizes, rad, round, stackingLipHeight, type Params, type Pt, type Side, type WallFeature,
 } from "./model";
-import type { PresetKernel } from "./presetSolid";
+import type { PresetKernel, SideArc } from "./presetSolid";
 
 export const defaultWallThickness = 1.25;
 export const minWallThickness = 0.65;
@@ -170,18 +170,70 @@ export function wallArea(p: Params, mode: "box" | "custom", side: Side) {
     ? glassTopZ(nominal, stackable, pane.thickness) - guideSkin - 2 * guideOverlap
     : Math.min(nominal - 0.1, top - wallThickness);
   const maxScoopGap = highestSill - scoopTop;
-  const aboveScoop = pane && pane.kind !== "pattern" && pane.aboveScoop && scoop > 0.1 && maxScoopGap >= 0;
+  const aboveScoop = pane && isPane(pane) && pane.aboveScoop && scoop > 0.1 && maxScoopGap >= 0;
   const bottom = aboveScoop ? scoopTop + Math.min(maxScoopGap, Math.max(0, pane.scoopGap ?? 0)) : defaultBottom;
   let patternBottom = surfaceZ + (side === "front" ? scoop : 0);
   const solidBacking = surfaceOffset === 0 || top - patternBottom < 2;
   if (solidBacking) patternBottom = shoulderZ;
   const needsRelief = solidBacking || (side === "back" && p.label && patternBottom < nominal);
   return { left, right, bottom, top, outer, nominal, stackable, patternBottom, needsRelief, wallThickness,
-    aboveScoop, maxScoopGap, scoopTop };
+    aboveScoop, maxScoopGap, scoopTop, cutoutBottom: surfaceOffset ? surfaceZ : shoulderZ };
 }
 
 type WallArea = ReturnType<typeof wallArea>;
 type Pattern = Extract<WallFeature, { kind: "pattern" }>;
+type Pane = Extract<WallFeature, { kind: "window" | "transparent" }>;
+type Cutout = Extract<WallFeature, { kind: "cutout" }>;
+
+export function isPane(feature: WallFeature): feature is Pane {
+  return feature.kind === "window" || feature.kind === "transparent";
+}
+
+export function cutoutFit(area: WallArea, cut: Cutout) {
+  const maxWidth = area.right - area.left;
+  const width = Math.min(maxWidth, Math.max(3, cut.width));
+  const maxDepth = area.top - area.cutoutBottom;
+  const minDepth = Math.min(1, maxDepth);
+  const depth = Math.min(maxDepth, Math.max(minDepth, cut.depth ?? maxDepth));
+  const bottom = depth === maxDepth ? area.cutoutBottom : area.top - depth;
+  const maxAngle = Math.min(60, Math.atan((width / 2 - 0.5) / depth) * 180 / Math.PI);
+  const angle = Math.min(maxAngle, Math.max(0, cut.angle ?? 0));
+  const a = rad(angle);
+  // Each fillet consumes r * tan(half the turn) along the horizontal edge.
+  // Reserve a short straight segment on each side and across the bottom.
+  const tangent = Math.tan((Math.PI / 2 - a) / 2);
+  const halfBase = width / 2 - depth * Math.tan(a);
+  const radiusLimit = Math.min((halfBase - 0.1) / tangent, depth * 0.99 / (1 - Math.sin(a)));
+  const total = cut.topRadius + cut.bottomRadius;
+  const scale = total > radiusLimit ? radiusLimit / total : 1;
+  const topRadius = cut.topRadius * scale;
+  const bottomRadius = cut.bottomRadius * scale;
+  const flatWidth = 2 * (halfBase - (topRadius + bottomRadius) * tangent);
+  const clipped = Math.abs(width - cut.width) > 0.005 || Math.abs(depth - (cut.depth ?? maxDepth)) > 0.005
+    || Math.abs(angle - (cut.angle ?? 0)) > 0.005 || total > radiusLimit + 0.005;
+  return { width, maxWidth, depth, minDepth, maxDepth, bottom, angle, maxAngle, topRadius, bottomRadius,
+    flatWidth, radiusLimit, clipped };
+}
+
+export function cutoutPath(area: WallArea, cut: Cutout): (Pt | SideArc)[] {
+  const { width, flatWidth, bottom, angle, topRadius, bottomRadius } = cutoutFit(area, cut);
+  const center = (area.left + area.right) / 2;
+  const { top } = area;
+  const a = rad(angle);
+  const halfPi = Math.PI / 2;
+  const path: (Pt | SideArc)[] = [[center - width / 2, top + 0.1]];
+  function corner(u: number, z: number, r: number, from: number, to: number) {
+    const point = (t: number): Pt => [center + u + r * Math.cos(t), z + r * Math.sin(t)];
+    path.push(point(from));
+    if (r > 0) path.push({ center: [center + u, z], mid: point((from + to) / 2), end: point(to) });
+  }
+  corner(-width / 2, top - topRadius, topRadius, halfPi, a);
+  corner(-flatWidth / 2, bottom + bottomRadius, bottomRadius, -Math.PI + a, -halfPi);
+  corner(flatWidth / 2, bottom + bottomRadius, bottomRadius, -halfPi, -a);
+  corner(width / 2, top - topRadius, topRadius, Math.PI - a, halfPi);
+  path.push([center + width / 2, top + 0.1]);
+  return path;
+}
 
 export function patternLayout(area: WallArea, feature: Pattern) {
   const hex = feature.pattern === "hexagon";
@@ -227,7 +279,7 @@ export function maxPaneWidth(area: WallArea, glass: boolean) {
 }
 
 // A saved pane also follows the available span when the footprint changes.
-export function fittedPaneWidth(area: WallArea, pane: Exclude<WallFeature, Pattern>) {
+export function fittedPaneWidth(area: WallArea, pane: Pane) {
   return Math.min(pane.width, maxPaneWidth(area, pane.kind === "window"));
 }
 
@@ -240,7 +292,7 @@ function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: nu
     if (recess.matchSides) {
       for (const side of sides) {
         const pane = p.walls?.[side];
-        if (!pane || pane.kind === "pattern") continue;
+        if (!pane || !isPane(pane)) continue;
         const area = wallArea(p, mode, side);
         const size = fittedPaneWidth(area, pane) - (pane.kind === "window" ? 2 * guideOverlap : 0);
         const center = (area.left + area.right) / 2 * (side === "right" || side === "back" ? -1 : 1);
@@ -303,7 +355,7 @@ export function glassWindowFit(area: WallArea, thickness = defaultGlassThickness
   return { bottom: seatZ - guideSkin, seatZ, slotDepth, cutHeight, minHeight, maxHeight };
 }
 
-export function paneFit(area: WallArea, pane: Exclude<WallFeature, Pattern>) {
+export function paneFit(area: WallArea, pane: Pane) {
   if (pane.kind === "window") {
     const fit = glassWindowFit(area, pane.thickness, pane.paneHeight);
     return { bottom: fit.seatZ, top: fit.seatZ + fit.cutHeight, height: fit.cutHeight,
@@ -331,6 +383,11 @@ export function applyWallFeature<S>(
   const orient = (shape: S) => rotation[side] ? k.rotateZ(shape, rotation[side]) : shape;
   const block = (width: number, lo: number, hi: number, from: number, to: number) =>
     orient(k.block([outer + from, center - width / 2, lo], [outer + to, center + width / 2, hi]));
+
+  if (feature.kind === "cutout") {
+    const depth = area.stackable ? seatInset : wallThickness;
+    return k.cut(body, orient(k.sidePrism(cutoutPath(area, feature), outer - 0.1, depth + 0.1)));
+  }
 
   if (feature.kind === "pattern") {
     const { centers, polygon } = patternLayout(area, feature);

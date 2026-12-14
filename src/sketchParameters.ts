@@ -1,5 +1,5 @@
-import { socketHeight } from "./gridFeatures";
-import { activeFloor, hardwareLayout, printedFeetRise } from "./gridHardware";
+import { gridRise, socketHeight } from "./gridFeatures";
+import { activeFloor } from "./gridHardware";
 import {
   boxSettings,
   cross,
@@ -33,12 +33,12 @@ export function binParameters(p: Params, mode: Mode) {
   };
 }
 
-// Project the nominal module center onto the sketch plane. A floor and
-// printed feet raise the grid sockets without changing their dimensions.
+// The floor, printed pads and stacking rails raise the socket array
+// without changing its nominal dimensions.
 export function moduleCenterInSketch(face: FaceRef, p: Params, mode: Mode): Pt {
   const baseZ =
     mode === "grid"
-      ? (activeFloor(p)?.thickness ?? 0) + printedFeetRise(hardwareLayout(p))
+      ? (activeFloor(p)?.thickness ?? 0) + gridRise(p)
       : 0;
   const height = binParameters(p, mode).binHeight;
   const delta: Vec = [

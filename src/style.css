@@ -1441,6 +1441,16 @@ h3 {
   color: var(--state);
   fill: color-mix(in srgb, var(--state) 12%, transparent);
 }
+#trim-preview path,
+#extend-preview path {
+  stroke: #d5392e;
+  stroke-width: 5px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+#extend-preview path {
+  stroke: #008554;
+}
 .vector.selected {
   stroke-width: 0.6;
   fill: color-mix(in srgb, var(--state) 22%, transparent);
@@ -1835,6 +1845,10 @@ h3 {
 .sketch-handle:hover .handle-dot {
   fill: #f4a16d;
   stroke: #793e21;
+}
+.edge-hit {
+  stroke: transparent;
+  cursor: pointer;
 }
 .reference-hit {
   stroke: transparent;
@@ -2795,6 +2809,17 @@ h3 {
 }
 .grid-settings .segmented, .grid-check, .grid-sides {
   margin-top: 10px;
+}
+.segmented.rail-styles button {
+  flex-direction: column;
+  gap: 5px;
+  height: 65px;
+  padding: 0;
+  font-size: 11.5px;
+}
+.segmented.rail-styles button svg {
+  width: 48px;
+  height: 32px;
 }
 .segmented.handle-styles {
   display: grid;

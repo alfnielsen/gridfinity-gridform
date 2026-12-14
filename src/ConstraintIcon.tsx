@@ -1,7 +1,31 @@
-import type { Relation } from "./model";
+import type { Entity, Relation } from "./model";
 
-export type RelationTool = Exclude<Relation["kind"], "spaceX" | "spaceY">;
-export const relationNames: Record<Relation["kind"], string> = {
+type CurvePointTool = "pointOnArc" | "pointOnCircle" | "pointOnEllipse";
+type ConstraintKind =
+  | Exclude<Relation["kind"], "pointOnCurve">
+  | CurvePointTool;
+export type RelationTool = Exclude<ConstraintKind, "spaceX" | "spaceY">;
+export function isCurvePointTool(tool: string | null): tool is CurvePointTool {
+  return (
+    tool === "pointOnArc" ||
+    tool === "pointOnCircle" ||
+    tool === "pointOnEllipse"
+  );
+}
+
+// The three tools share the same saved relation and solver equation.
+export function constraintKind(
+  r: Relation,
+  entities: Entity[],
+): ConstraintKind {
+  if (r.kind !== "pointOnCurve") return r.kind;
+  const target = entities.find((e) => e.id === r.b.entity);
+  if (target?.kind === "circle") return "pointOnCircle";
+  if (target?.kind === "ellipse") return "pointOnEllipse";
+  return "pointOnArc";
+}
+
+export const relationNames: Record<ConstraintKind, string> = {
   spaceX: "Equal X spacing",
   spaceY: "Equal Y spacing",
   distance: "Distance",
@@ -10,7 +34,9 @@ export const relationNames: Record<Relation["kind"], string> = {
   gap: "Parallel gap",
   circleGap: "Circle / arc gap",
   fix: "Fix / Unfix",
-  pointOnCurve: "Point on curve",
+  pointOnArc: "Point on arc",
+  pointOnCircle: "Point on circle",
+  pointOnEllipse: "Point on ellipse",
   midpoint: "Midpoint",
   equal: "Equal",
   collinear: "Collinear",
@@ -31,7 +57,7 @@ export const relationNames: Record<Relation["kind"], string> = {
 };
 // The palette and on-canvas markers use the same 16-unit symbols.
 export const constraintPaths: Record<
-  Relation["kind"] | "unfix" | "smart" | "fully",
+  ConstraintKind | "unfix" | "smart" | "fully",
   string
 > = {
   smart: "M1 11L11 1L15 5L5 15Z M4 8L6 10 M6.5 5.5L8 7 M9 3L11 5",
@@ -65,8 +91,10 @@ export const constraintPaths: Record<
   centerline:
     "M8 1V4 M8 12V15 M1 8H4 M12 8H15 M8 5a3 3 0 1 1 0 6a3 3 0 1 1 0-6",
   pointOnLine: "M1 8H5 M11 8H15 M8 5a3 3 0 1 1 0 6a3 3 0 1 1 0-6",
-  pointOnCurve:
-    "M1 13Q1 7 5 6 M11 6Q15 7 15 13 M8 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6",
+  pointOnCircle:
+    "M10 2.4a6 6 0 1 0 3.6 3.6 M14.5 3.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0",
+  pointOnEllipse: "M5.5 5a6.5 4 0 1 0 5 0 M10 4.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0",
+  pointOnArc: "M1 13Q1 7 5 6 M11 6Q15 7 15 13 M8 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6",
 };
 
 export function ConstraintIcon({

@@ -10,6 +10,7 @@ import { gridFeatureList, handleFit, noOffset } from "./gridFeatures";
 import { hardwareLayout, isHardware } from "./gridHardware";
 import {
   boxInterior,
+  cutoutFit,
   fittedPaneWidth,
   paneFit,
   partitionOverlap,
@@ -176,7 +177,11 @@ export function inspectFeatures(
       }
       if (isWallSide(f.kind)) {
         const pane = p.walls?.[f.kind];
-        if (pane && pane.kind !== "pattern") {
+        if (pane?.kind === "cutout") {
+          link(id, parent("edge"));
+          if (cutoutFit(wallArea(p, mode, f.kind), pane).clipped)
+            warn(id, "The cut-out dimensions were reduced to fit this wall.");
+        } else if (pane && pane.kind !== "pattern") {
           const area = wallArea(p, mode, f.kind);
           if (fittedPaneWidth(area, pane) < pane.width)
             warn(id, "The pane width was fitted to this wall.");

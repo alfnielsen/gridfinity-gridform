@@ -921,6 +921,19 @@ function sketchSystem(
   };
 }
 
+// A trim can remove a constraint's contact point even when both referenced
+// curves survive. Check it without moving any geometry to recover the contact.
+export function relationSatisfied(
+  entities: Entity[], relation: Relation, boundary: Boundary[], boxCenter: Pt,
+) {
+  try {
+    const { evaluate } = sketchSystem(entities, [relation], boundary, boxCenter);
+    return evaluate(entities).every(n => Math.abs(n) < 1e-5);
+  } catch {
+    return false;
+  }
+}
+
 // Process implicit closure first, then relations in sketch order. Each pivot
 // identifies a row that removes a degree of freedom. Keep the basis reduced
 // so we can also tell which pivot variables depend on free variables.

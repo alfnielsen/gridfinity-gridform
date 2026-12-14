@@ -1,6 +1,7 @@
 import { boxFeatureList, boxId, isSuppressed, isWallSide } from "./boxFeatures";
 import {
   gridBounds,
+  gridRise,
   gridCorner,
   gridFeatureList,
   gridSides,
@@ -12,7 +13,7 @@ import {
   socketHeight,
   type GridFeature,
 } from "./gridFeatures";
-import { activeFloor, printedFeetRise, hardwareLayout } from "./gridHardware";
+import { activeFloor, hardwareLayout } from "./gridHardware";
 import {
   gridPitch,
   maxSurfaceOffset,
@@ -28,6 +29,7 @@ import {
 } from "./model";
 import {
   boxInterior,
+  cutoutFit,
   defaultGlassThickness,
   dividerHeight,
   fittedPaneWidth,
@@ -247,7 +249,7 @@ export function directDimensions(
   const w = p.cols * gridPitch,
     h = p.rows * gridPitch;
   const plans = mode === "grid" ? hardwareLayout(p) : [];
-  const rise = printedFeetRise(plans);
+  const rise = gridRise(p, plans);
   if (id === "base") {
     const z =
       mode === "grid"
@@ -633,12 +635,13 @@ export function directDimensions(
       const point = plans.find((plan) => plan.feature.id === id)?.points[0];
       if (!point) return result;
       const [x, y] = point;
+      const padZ = f.kind === "feet" && f.style === "printed" ? rise - f.height : rise;
       add(
         "Diameter",
         f.diameter,
         f.kind === "feet" ? 2 : 1,
         f.kind === "magnets" ? 15 : f.kind === "feet" ? 30 : 14,
-        [x + f.diameter / 2, y, f.kind === "feet" ? 0 : deck],
+        [x + f.diameter / 2, y, f.kind === "feet" ? padZ : deck],
         [0.5, 0, 0],
         (n) =>
           edit(
@@ -657,7 +660,7 @@ export function directDimensions(
           f.depth,
           0.2,
           12,
-          [x, y, f.kind === "feet" ? f.depth : deck - f.depth],
+          [x, y, f.kind === "feet" ? rise + f.depth : deck - f.depth],
           f.kind === "feet" ? up : down,
           (n) => edit({ ...f, depth: n }),
         );
@@ -677,12 +680,12 @@ export function directDimensions(
           f.inset,
           4,
           20,
-          [x, y, 0],
+          [x, y, padZ],
           [x < 0 ? 1 : -1, y < 0 ? 1 : -1, 0],
           (n) => edit({ ...f, inset: n }),
         );
       } else if (f.kind !== "mounts" || f.layout !== "tabs") {
-        const origin: Vec = [x, y, f.kind === "mounts" ? deck : 0];
+        const origin: Vec = [x, y, f.kind === "mounts" ? deck : padZ];
         add("X offset", f.x ?? 0, -17, 17, origin, [1, 0, 0], (n) =>
           edit({ ...f, x: n }),
         );
@@ -761,11 +764,26 @@ export function directDimensions(
     if (pane && pane.kind !== "pattern") {
       const area = wallArea(p, mode, side),
         center = (area.left + area.right) / 2;
+      // The wall prism's local Y axis runs opposite the handle's positive direction.
+      const at = (u: number, z: number) =>
+        sidePoint(side, -area.outer, u - center, z);
+      const [x, y] = outward[side];
+      if (pane.kind === "cutout") {
+        const cut = cutoutFit(area, pane);
+        add(
+          "Cut-out width", cut.width, 3, cut.maxWidth,
+          at(cut.width / 2, area.top), [-y / 2, x / 2, 0],
+          (width) => ({ walls: { ...p.walls, [side]: { ...pane, width } } }),
+        );
+        add(
+          "Cut-out depth", cut.depth, cut.minDepth, cut.maxDepth,
+          at(0, cut.bottom), down,
+          (depth) => ({ walls: { ...p.walls, [side]: { ...pane, depth } } }),
+        );
+        return result;
+      }
       const width = fittedPaneWidth(area, pane);
       const fit = paneFit(area, pane);
-      const at = (u: number, z: number) =>
-        sidePoint(side, -area.outer, center + u, z);
-      const [x, y] = outward[side];
       add(
         "Pane width",
         width,

@@ -29,6 +29,17 @@ export type Side = "left" | "right" | "front" | "back";
 /** Box walls, lettering, partitions and the bottom recess. */
 export type WallFeature =
   | {
+      kind: "cutout";
+      /** Overall opening at the rim, including the two upper arcs. */
+      width: number;
+      /** Measured down from the rim. Omit to follow the floor. */
+      depth?: number;
+      /** Degrees from vertical on each side. Omit for straight sides. */
+      angle?: number;
+      topRadius: number;
+      bottomRadius: number;
+    }
+  | {
       kind: "pattern";
       pattern: "hexagon" | "diamond";
       finish: "engraved" | "through";
@@ -176,6 +187,7 @@ type Floor = {
 };
 export type Wall = {
   kind: "wall";
+  cornerLayerHolder?: boolean;
   sides: Side[];
   height: number;
   thickness: number;
@@ -218,6 +230,7 @@ export type GridFeature = {
 } & (
   | ({ kind: "offset" } & Pick<Params, "offsets" | "fill" | "linkedOffsets">)
   | Floor
+  | { kind: "stackable-bottom"; style: "full-edges" | "corners-only" | "box-fitting" }
   | Wall
   | Handle
   | Hardware
@@ -249,7 +262,12 @@ export type Entity = {
       font?: LabelFont;
       align?: TextAlignment;
     }
-  | { kind: "path"; segments: Segment[] }
+  | {
+      kind: "path";
+      segments: Segment[];
+      /** A single editable edge. Ordinary paths retain their implicit closing line. */
+      standalone?: boolean;
+    }
 );
 export type FaceRef = {
   index: number;

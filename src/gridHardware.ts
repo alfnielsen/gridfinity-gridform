@@ -273,8 +273,8 @@ export function applyHardware<S>(
   thickness: number,
   plans: HardwarePlan[],
   k: PresetKernel<S>,
+  floorZ: number,
 ) {
-  let rise = 0;
   for (const { feature: f, points, error } of plans) {
     if (error) throw Error(error);
     if (!points.length) continue;
@@ -303,9 +303,10 @@ export function applyHardware<S>(
     } else if (f.style === "recess") {
       panel = k.cut(panel, repeat(k.cylinder(r, f.depth + 0.1, [0, 0, -0.1])));
     } else {
-      rise = f.height;
-      panel = k.fuse(panel, repeat(k.cylinder(r, rise, [0, 0, -rise])));
+      const pads = repeat(k.cylinder(r, f.height, [0, 0, -f.height]));
+      k.region?.("Printed feet", "#424b43", () => k.copyAt(pads, [0, 0, floorZ]));
+      panel = k.fuse(panel, pads);
     }
   }
-  return { panel, rise };
+  return panel;
 }

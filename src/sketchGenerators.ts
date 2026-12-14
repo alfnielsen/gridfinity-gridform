@@ -204,8 +204,8 @@ function offset(e: Entity, d: number, id: string, guide: boolean): Entity {
         scale(minus(c.a, c.center), radius / c.radius),
       );
       return {
+        ...e,
         ...base,
-        kind: "path",
         x,
         y,
         construction: true,

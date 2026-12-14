@@ -19,12 +19,13 @@ export function sketchPreviewLines(mesh: ModelMesh, sketch: Sketch) {
   // mirrors and patterns. Open paths and guides don't contribute to that solid.
   const profile = mesh.features?.profiles[sketch.id];
   const lines = profile?.slice() ?? [];
+  const included = new Set(mesh.features?.profileEdges?.[sketch.id]);
   const u = planeX(face.normal);
   const v = cross(face.normal, u);
   const world = ([x, y]: Pt) =>
     face.origin.map((o, i) => o + x * u[i] + y * v[i]);
   for (const entity of entities) {
-    if (profile?.length && isProfile(entity)) continue;
+    if (profile?.length && (isProfile(entity) || included.has(entity.id))) continue;
     for (const curve of sketchGeometry(entity).curves) {
       if (curve.kind === "line") {
         lines.push(...world(curve.a), ...world(curve.b));

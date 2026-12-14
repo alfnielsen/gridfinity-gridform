@@ -1,7 +1,9 @@
+import { rad } from "./sketchProfiles";
+export { rad, segmentAt, isStandalone, canFormProfile, isProfile, hasSketchProfile } from "./sketchProfiles";
 import type { ShapeMesh } from "replicad";
 import type {
   BottomRecess, EdgeRef, Entity, FaceRef, GridformProject as Project, LabelFont,
-  LabelLettering, Params, Partition, Pt, Relation, Segment, Sketch, Step, Vec,
+  LabelLettering, Params, Partition, Pt, Relation, Sketch, Step, Vec,
 } from "./gridform-model";
 export type * from "./gridform-model";
 export type { GridformProject as Project } from "./gridform-model";
@@ -58,11 +60,6 @@ export const defaultBottomRecess: BottomRecess = {
   material: "box",
   color: "#397a78",
 };
-// An isolated straight line can drive dimensions and tangency without
-// contributing an open contour to a pocket or extrusion.
-export const canFormProfile = (e: Entity) =>
-  e.kind !== "path" || e.segments.length > 1 || e.segments[0]?.kind === "arc";
-export const isProfile = (e: Entity) => !e.construction && canFormProfile(e);
 export function relationRefs(r: Relation) {
   return [
     r.a,
@@ -70,22 +67,6 @@ export function relationRefs(r: Relation) {
     ...("b" in r ? [r.b] : []),
     ...(r.kind === "symmetric" ? [r.axis] : []),
   ];
-}
-export function hasSketchProfile(s: Pick<Sketch, "entities" | "generators">) {
-  return (
-    s.entities.some(isProfile) ||
-    !!s.generators?.some(
-      (g) =>
-        g.kind === "offset" &&
-        !g.guide &&
-        s.entities.some(
-          (e) =>
-            g.sources.includes(e.id) &&
-            (e.kind !== "path" || e.segments.length > 1) &&
-            !e.projection,
-        ),
-    )
-  );
 }
 // Legacy projects store only the Cut-out operations.
 export function stepsFor(doc: Project): Step[] {
@@ -99,6 +80,7 @@ export type SurfaceMesh = Pick<ShapeMesh, "vertices" | "triangles" | "normals">;
 export type FeatureGeometry = {
   owners: Record<number,string>;
   profiles: Record<string,number[]>;
+  profileEdges?: Record<string, string[]>;
   supports: Record<string,string>;
 };
 export type ModelMesh = ShapeMesh & {
@@ -165,32 +147,6 @@ export function initialProject(): Project {
 }
 export const uid = () => crypto.randomUUID();
 export const round = (n: number) => Number(n.toFixed(2));
-export const rad = (n: number) => (n * Math.PI) / 180;
-export function segmentAt(start: Pt, s: Segment) {
-  const a = rad(s.angle);
-  if (s.kind === "line") {
-    const direction =
-      s.constraint === "horizontal"
-        ? Math.cos(a) < 0
-          ? Math.PI
-          : 0
-        : s.constraint === "vertical"
-          ? Math.sin(a) < 0
-            ? -Math.PI / 2
-            : Math.PI / 2
-          : a;
-    const end: Pt = [
-      start[0] + s.length * Math.cos(direction),
-      start[1] + s.length * Math.sin(direction),
-    ];
-    return { end, mid: start };
-  }
-  const point = (fraction: number): Pt => [
-    start[0] + s.radius * (Math.cos(a + rad(s.sweep) * fraction) - Math.cos(a)),
-    start[1] + s.radius * (Math.sin(a + rad(s.sweep) * fraction) - Math.sin(a)),
-  ];
-  return { end: point(1), mid: point(0.5) };
-}
 export function polygonPoints(e: Extract<Entity, { kind: "polygon" }>): Pt[] {
   return Array.from({ length: e.sides }, (_, i) => [
     e.x + e.radius * Math.cos(rad(e.angle) + (i * 2 * Math.PI) / e.sides),

@@ -9,6 +9,7 @@ import {
   EyeOff,
   Fence,
   Layers3,
+  Layers2,
   RectangleHorizontal,
 } from "lucide-react";
 import { round, type Params, type Side } from "./model";
@@ -19,6 +20,7 @@ import {
   addGridFeature,
   withSupportFloor,
   gridCorner,
+  gridOffset,
   gridFeatureNames,
   gridFeatureList,
   gridSides,
@@ -32,12 +34,15 @@ import {
   type GridKind,
 } from "./gridFeatures";
 
+import { holderHeight, holderSeat, type StackableBottom } from "./gridStacking";
+import { shoulderZ } from "./wallFeatures";
 import { CellPicker, GridHardwareFields } from "./GridHardwareFields";
 import {
   activeFloor,
   hardwareDefaults,
   hardwareLayout,
   isHardware,
+  printedFeetRise,
   requiredThickness,
 } from "./gridHardware";
 
@@ -46,6 +51,7 @@ function libraryCaption(params: Params, kind: GridKind) {
     kind === "offset" ||
     kind === "floor" ||
     kind === "wall" ||
+    kind === "stackable-bottom" ||
     kind === "handle"
   )
     return library[kind].caption;
@@ -63,7 +69,8 @@ function libraryCaption(params: Params, kind: GridKind) {
 const library = {
   offset: { icon: Frame, caption: "Extend the grid to fit your drawer" },
   floor: { icon: Layers3, caption: "Close the underside of the sockets" },
-  wall: { icon: Fence, caption: "Raise a rim on selected sides" },
+  wall: { icon: Fence, caption: "Raise a rim with optional corner holders" },
+  "stackable-bottom": { icon: Layers2, caption: "Fit the grid onto boxes or corner holders" },
   handle: {
     icon: RectangleHorizontal,
     caption: "Add a grip, pull, stem handle or finger opening",
@@ -73,6 +80,34 @@ const library = {
   feet: { icon: Footprints, caption: "Recesses or printed pads" },
 };
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
+const bottomStyles = {
+  "full-edges": "Full edges",
+  "corners-only": "Corners only",
+  "box-fitting": "Box-fitting",
+};
+const bottomNotes = {
+  "full-edges": "A continuous rail fits one box spanning the entire grid.",
+  "corners-only": "Four L-shaped feet rest on the outer corners.",
+  "box-fitting": "Corner feet and a short rail at the center of each 42 mm cell leave gaps for adjacent box walls.",
+};
+
+// Show the underside even when the viewport is looking down at the sockets.
+function RailIcon({ style }: { style: StackableBottom["style"] }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 126 84" fill="none" stroke="currentColor">
+      <path d="M4 4H122V80H4Z M42 4V80 M84 4V80 M4 42H122" strokeWidth="3" opacity=".24" />
+      {style === "full-edges" ? (
+        <rect x="4" y="4" width="118" height="76" rx="6" strokeWidth="8" />
+      ) : (
+        <path d="M4 13V4H13 M113 4H122V13 M122 71V80H113 M13 80H4V71" strokeWidth="8" strokeLinejoin="round" />
+      )}
+      {style === "box-fitting" && (
+        <path d="M17 4H29 M56 4H70 M97 4H109 M17 80H29 M56 80H70 M97 80H109 M4 17V29 M4 55V67 M122 17V29 M122 55V67" strokeWidth="8" />
+      )}
+    </svg>
+  );
+}
+
 const handleStyles = {
   grip: "Raised grip",
   tee: "T profile",
@@ -105,6 +140,7 @@ function detail(p: Params, f: GridFeature) {
     return plan.points.length + " × Ø" + f.diameter + " mm" +
       (plan.tabCenters.length ? " · Corner tabs" : "");
   }
+  if (f.kind === "stackable-bottom") return bottomStyles[f.style];
   if (f.kind === "floor") return f.thickness + " mm thick";
   if (f.kind === "wall")
     return (
@@ -114,7 +150,8 @@ function detail(p: Params, f: GridFeature) {
         ? "All sides"
         : f.sides.length === 1
           ? title(f.sides[0])
-          : f.sides.length + " sides")
+          : f.sides.length + " sides") +
+      (f.cornerLayerHolder ? " · Corner holders" : "")
     );
   return (
     title(f.side) +
@@ -313,6 +350,31 @@ function Fields({
         <p className="field-note">The floor extends below the sockets.</p>
       </>
     );
+  if (f.kind === "stackable-bottom")
+    return (
+      <>
+        <h4>Rail layout</h4>
+        <div className="segmented rail-styles" role="group" aria-label="Rail layout">
+          {(Object.keys(bottomStyles) as StackableBottom["style"][]).map((style) => (
+            <button key={style} aria-pressed={f.style === style}
+              className={f.style === style ? "selected" : ""}
+              onClick={() => edit({ ...f, style }, "Stackable bottom · " + bottomStyles[style])}>
+              <RailIcon style={style} />
+              {bottomStyles[style]}
+            </button>
+          ))}
+        </div>
+        <p className="field-note">{bottomNotes[f.style]}</p>
+        <p className="field-note">
+          The {shoulderZ} mm box profile follows the socket array and leaves outer offsets clear.
+        </p>
+        {printedFeetRise(hardwareLayout(params)) > shoulderZ && (
+          <p className="field-note grid-warning" role="status">
+            Printed feet extend below the rails. Check clearance inside the boxes below.
+          </p>
+        )}
+      </>
+    );
   if (f.kind === "wall")
     return (
       <>
@@ -368,6 +430,32 @@ function Fields({
           Height starts at the socket rim. Each selected side adds {f.thickness}{" "}
           mm to the outside.
         </p>
+        <label className="grid-check">
+          <input
+            type="checkbox"
+            checked={!!f.cornerLayerHolder}
+            onChange={(e) => edit({ ...f, cornerLayerHolder: e.target.checked })}
+          />
+          Corner layer holder
+        </label>
+        {f.cornerLayerHolder && (
+          <>
+            <p className="field-note">
+              A flat grid rests {holderHeight} mm above the wall. A stackable bottom
+              nests on the inner ledge {holderSeat} mm above the wall.
+            </p>
+            {f.sides.length < 4 && (
+              <p className="field-note grid-warning" role="status">
+                Holders form where two walls meet. Select all sides for four supports.
+              </p>
+            )}
+            {Object.values(gridOffset(params).offsets).some(Boolean) && (
+              <p className="field-note grid-warning" role="status">
+                Holders follow the outer offsets. Use zero offsets here to fit a stackable bottom of the same cell count.
+              </p>
+            )}
+          </>
+        )}
       </>
     );
   const fit = handleFit(params, f);

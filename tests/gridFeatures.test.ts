@@ -123,6 +123,86 @@ test("walls add clearance outside the grid on each selected side", () => {
   }
 });
 
+test("box-fitting adds a 14 mm section at every cell center and keeps the seams open", () => {
+  const bottom = newGridFeature("stackable-bottom");
+  if (bottom.kind !== "stackable-bottom") throw Error();
+  expect(bottom.style).toBe("box-fitting");
+  for (const [cols, rows] of [[1, 1], [1, 3], [3, 2]]) {
+    const p = { ...grid([bottom]), cols, rows };
+    const fitted = preview(p, "grid");
+    const only = preview({ ...p, gridFeatures: [{ ...bottom, style: "corners-only" }] }, "grid");
+    const full = preview({ ...p, gridFeatures: [{ ...bottom, style: "full-edges" }] }, "grid");
+    expect(fitted.bounds[0][2]).toBe(0);
+    expect(fitted.bounds[1][2]).toBeCloseTo(9.4);
+    expect(full.volume).toBeGreaterThan(fitted.volume);
+    // At Z = 0 the rail spans 3.2 to 5.6 mm from the cell edge.
+    const bed = new Set<string>();
+    for (let i = 0; i < fitted.vertices.length; i += 3) {
+      const [x, y, z] = fitted.vertices.slice(i, i + 3);
+      if (Math.abs(z) < 0.001) bed.add([x, y].map(n => n.toFixed(1)).join(","));
+    }
+    for (const sign of [-1, 1]) {
+      for (let i = 0; i < cols; i++) {
+        const x = (i - (cols - 1) / 2) * 42;
+        const y = sign * (rows * 21 - 3.2);
+        for (const end of [x - 7, x + 7]) expect(bed.has(end.toFixed(1) + "," + y.toFixed(1))).toBe(true);
+      }
+      for (let j = 0; j < rows; j++) {
+        const x = sign * (cols * 21 - 3.2);
+        const y = (j - (rows - 1) / 2) * 42;
+        for (const end of [y - 7, y + 7]) expect(bed.has(x.toFixed(1) + "," + end.toFixed(1))).toBe(true);
+      }
+    }
+    // Trapezoidal area of the two bevels and the straight waist.
+    const area = 0.8 * 2.8 + 1.8 * 3.2 + 2.15 * (3.2 + 5.35) / 2;
+    expect(fitted.volume - only.volume).toBeCloseTo(2 * (cols + rows) * 14 * area, 4);
+  }
+});
+
+test("corner holders require adjacent walls and follow asymmetric offsets", () => {
+  const wall = newGridFeature("wall");
+  if (wall.kind !== "wall") throw Error();
+  const p = grid();
+  p.offsets = { left: 8, right: 0, front: 2, back: 5 };
+  for (const sides of [["front"], ["left", "right"], ["front", "left"], gridSides] as const) {
+    const rim = { ...wall, sides: [...sides] };
+    const plain = preview({ ...p, gridFeatures: [rim] }, "grid");
+    const raised = preview({ ...p, gridFeatures: [{ ...rim, cornerLayerHolder: true }] }, "grid");
+    const count = sides.length === 4 ? 4 : sides[0] === "front" && sides.length === 2 ? 1 : 0;
+    expect(raised.bounds[1][2]).toBeCloseTo(28.65 + (count ? 9.8 : 0));
+    if (!count) expect(raised.volume).toBeCloseTo(plain.volume, 5);
+    else {
+      const xs = raised.vertices.filter((_, i, a) => i % 3 === 0 && a[i + 2] > 38);
+      expect(Math.min(...xs)).toBeCloseTo(-73.4);
+      expect(Math.max(...xs)).toBeCloseTo(count === 4 ? 65.4 : -59);
+    }
+  }
+});
+
+test("stacking features round-trip, pick independently, and share the floor datum with printed pads", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const wall = newGridFeature("wall");
+  const bottom = newGridFeature("stackable-bottom");
+  if (wall.kind !== "wall" || bottom.kind !== "stackable-bottom") throw Error();
+  wall.cornerLayerHolder = true;
+  const floor = newGridFeature("floor");
+  const pads = { id: "p", ...hardwareDefaults.feet, style: "printed" } as const;
+  p.gridFeatures = [wall, floor, pads, bottom];
+  const mesh = preview(p, "grid");
+  const pick = createFeaturePicker(doc, mesh);
+  expect(pick([0, -38, 0], 0)).toBe(bottom.id);
+  expect(pick([58, 38, 41], 0)).toBe(wall.id);
+  expect(pick([0, 0, 4.75], 0)).toBe(floor.id);
+  expect(directDimensions(doc, "base", mesh)[0].anchor[2]).toBeCloseTo(11);
+  expect(mesh.bounds[1][2]).toBeCloseTo(44.8);
+  const padZ = mesh.coloredParts![0].vertices.filter((_, i) => i % 3 === 2);
+  expect(Math.min(...padZ)).toBeCloseTo(2.75);
+  expect(parseModel(JSON.stringify(modelFile("Layers", doc))).project.presets.grid).toEqual(p);
+  bottom.suppressed = true;
+  expect(preview(p, "grid").bounds[1][2]).toBeCloseTo(42.05);
+});
+
 test("grips adapt to smaller grids, and finger openings follow their supporting wall", () => {
   const wall = {
     id: "w",

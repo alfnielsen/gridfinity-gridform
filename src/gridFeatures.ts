@@ -6,10 +6,13 @@ import {
   cornerTabs,
   hardwareLayout,
   isHardware,
+  printedFeetRise,
   requiredThickness,
   hardwareDefaults,
 } from "./gridHardware";
 import { gridPitch, round, uid, type Params, type Side } from "./model";
+import { addHolders, bottomRails, stackableBottom } from "./gridStacking";
+import { shoulderZ } from "./wallFeatures";
 import type { PresetKernel } from "./presetSolid";
 import { hookProfile, pullProfile } from "./handleHook";
 
@@ -18,6 +21,7 @@ export const gridFeatureNames = {
   offset: "Outer offset",
   floor: "Floor",
   wall: "Outer wall",
+  "stackable-bottom": "Stackable bottom",
   handle: "Handle",
   magnets: "Magnet pockets",
   mounts: "Mounting holes",
@@ -76,6 +80,8 @@ export function newGridFeature(kind: GridKind): GridFeature {
       return { id, ...hardwareDefaults[kind] };
     case "floor":
       return { id, kind, thickness: 1.6, includeOffsets: true, chamfer: 0 };
+    case "stackable-bottom":
+      return { id, kind, style: "box-fitting" };
     case "wall":
       return {
         id,
@@ -164,6 +170,10 @@ export { gridPitch };
 export const gridCorner = 3.8,
   socketHeight = 4.65;
 export const socketBase = [36.2, 36.2, 1.1] as const;
+// Both printed pads and stacking rails start at the floor underside.
+export function gridRise(p: Params, plans = hardwareLayout(p)) {
+  return Math.max(printedFeetRise(plans), stackableBottom(p) ? shoulderZ : 0);
+}
 export function gridBounds(p: Params) {
   const o = gridOffset(p).offsets;
   return {
@@ -397,7 +407,8 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
   const floor = activeFloor(p);
   const wall = gridWall(p);
   const lift = floor?.thickness ?? 0;
-  let rise = 0;
+  const plans = hardwareLayout(p);
+  const rise = gridRise(p, plans);
   let shape = base;
   if (floor) {
     // Raise the unmodified sockets first, keeping the finished part on Z = 0.
@@ -432,7 +443,6 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
       );
       panel = k.cut(panel, cuts.length === 1 ? cuts[0] : k.group(cuts));
     }
-    const plans = hardwareLayout(p);
     for (const { feature, tabCenters, error } of plans) {
       if (error || feature.kind !== "mounts" || !tabCenters.length) continue;
       const { offset, radius } = cornerTabs(feature);
@@ -440,13 +450,12 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
       const cuts = tabCenters.map(([x, y]) => k.copyAt(tool, [x, y, 0]));
       panel = k.cut(panel, cuts.length === 1 ? cuts[0] : k.group(cuts));
     }
-    const hardware = applyHardware(panel, lift, plans, k);
-    rise = hardware.rise;
-    shape = k.fuse(k.translate(shape, 0, 0, lift), hardware.panel);
     if (floor.color)
       k.region?.("Grid floor", floor.color, () =>
         k.translate(slab(), 0, 0, rise),
       );
+    panel = applyHardware(panel, lift, plans, k, rise);
+    shape = k.fuse(k.translate(shape, 0, 0, lift), panel);
   }
   const top = lift + socketHeight;
   const bottom = floor?.includeOffsets && !floor.chamfer ? 0 : lift;
@@ -482,6 +491,7 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
         ),
       );
     }
+    rim = addHolders(k, rim, w, d, gridCorner, wall, top + wall.height);
     shape = k.fuse(shape, k.translate(rim, cx, cy, 0));
   }
   for (const handle of features) {
@@ -618,12 +628,9 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
     const opening = k.rotateX(k.prism(width, height, radius, -0.5, t + 1), 90);
     shape = finish(k.cut(shape, place(k.translate(opening, 0, 0, center))));
   }
-  // Printed feet extend below the floor. Keep the lowest surface on the bed.
-  if (rise) {
-    shape = k.translate(shape, 0, 0, rise);
-    k.region?.("Printed feet", "#424b43", () =>
-      k.block([-w, -d, -0.1], [w, d, rise]),
-    );
-  }
+  if (rise) shape = k.translate(shape, 0, 0, rise);
+  const stack = stackableBottom(p);
+  if (stack)
+    shape = k.fuse(shape, k.translate(bottomRails(k, p, stack), 0, 0, rise - shoulderZ));
   return shape;
 }

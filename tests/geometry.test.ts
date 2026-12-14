@@ -14,6 +14,7 @@ import { buildModel, modelMesh, meshOptions, printBodies, type BodyOperation } f
 import { strFromU8, unzipSync } from "fflate";
 import { threeMF } from "../src/threeMF";
 import { projectEdge } from "../src/sketchGenerators";
+import { edgePicker, applyEdgeEdit } from "../src/sketchEdgeEdit";
 import { smartDimension } from "../src/smartDimension";
 import { createFeaturePicker, featureHighlight } from "../src/featureHighlight";
 import { binarySTL } from "../src/export";
@@ -184,6 +185,77 @@ test("suppressing a source sketch pauses its cuts in the exported solid without 
   doc.steps[2] = { ...doc.steps[2], suppressed: false };
   expect(original - measureVolume(buildModel(doc))).toBeCloseTo(36 * Math.PI, 4);
 });
+
+test("independent edges cut and extrude only their closed area", () => {
+  const doc = fixture("custom");
+  const volume = measureVolume(buildModel(doc));
+  const cap: Entity = {
+    id: "cap", kind: "path", standalone: true, x: -4, y: 3,
+    segments: [{ kind: "arc", radius: 4, angle: 180, sweep: -180 }],
+  };
+  const line = (id: string, x: number, y: number, angle: number, length: number): Entity => ({
+    id, kind: "path", standalone: true, x, y,
+    segments: [{ kind: "line", constraint: "angle", angle, length }],
+  });
+  const s = sketchOnTop(doc, [cap, line("left", -4, 3, -90, 6), line("right", 4, 3, -90, 6)], 21);
+  doc.steps.push(s, { id: "cut", kind: "cut", sketch: s.id, depth: 2 });
+  expect(() => buildModel(doc)).toThrow("closed profile");
+  s.entities.push(line("base", -4, -3, 0, 8), { ...cap, id: "open", y: -12 });
+  const features: FeatureGeometry = { owners: {}, profiles: {}, supports: {} };
+  const cut = buildModel(doc, {}, undefined, false, features);
+  expect(features.profileEdges?.[s.id].sort()).toEqual(["base", "cap", "left", "right"]);
+  expect(volume - measureVolume(cut)).toBeCloseTo(2 * (48 + 8 * Math.PI), 4);
+  checkSTL(binarySTL(modelMesh(cut)));
+
+  // An arc only forms a semicircular boss when its chord is actually drawn.
+  s.entities = [line("chord", -4, 3, 0, 8), cap];
+  doc.steps[1] = { id: "boss", kind: "extrude", sketch: s.id, depth: 3 };
+  expect(measureVolume(buildModel(doc)) - volume).toBeCloseTo(24 * Math.PI, 4);
+  s.entities = [cap, { ...cap, id: "lower", segments: [{ ...cap.segments[0], sweep: 180 }] }];
+  expect(measureVolume(buildModel(doc)) - volume).toBeCloseTo(48 * Math.PI, 4);
+}, 30000);
+
+test("trimmed circle and line form an exportable semicircular pocket", () => {
+  const doc = fixture("custom");
+  const volume = measureVolume(buildModel(doc));
+  const s = sketchOnTop(doc, [circle(6), {
+    id: "line", kind: "path", standalone: true, x: -10, y: 0,
+    segments: [{ kind: "line", constraint: "angle", angle: 0, length: 20 }],
+  }], 21);
+  for (const point of [[0, -6], [-8, 0], [8, 0]] as Pt[]) {
+    const pick = edgePicker("trim", s.entities, s.relations ?? [])(point, 0.1);
+    if (!pick || "reason" in pick) throw Error(pick?.reason ?? "Missing pick");
+    const next = applyEdgeEdit(s.entities, s.relations ?? [], pick);
+    s.entities = next.entities;
+    s.relations = next.relations;
+  }
+  doc.steps.push(s, { id: "pocket", kind: "cut", sketch: s.id, depth: 3 });
+  const cut = buildModel(doc);
+  expect(volume - measureVolume(cut)).toBeCloseTo(54 * Math.PI, 4);
+  checkSTL(binarySTL(modelMesh(cut)));
+}, 30000);
+
+test("extending both ends of a chord to an arc produces a semicircular extrusion", () => {
+  const doc = fixture("custom");
+  const volume = measureVolume(buildModel(doc));
+  const s = sketchOnTop(doc, [
+    { id: "cap", kind: "path", standalone: true, x: 6, y: 0,
+      segments: [{ kind: "arc", radius: 6, angle: 0, sweep: 180 }] },
+    { id: "chord", kind: "path", standalone: true, x: -3, y: 0,
+      segments: [{ kind: "line", constraint: "horizontal", angle: 0, length: 6 }] },
+  ], 21);
+  for (const x of [-3, 3]) {
+    const pick = edgePicker("extend", s.entities, s.relations ?? [])([x, 0], 0.1);
+    if (!pick || "reason" in pick) throw Error(pick?.reason ?? "Missing pick");
+    const next = applyEdgeEdit(s.entities, s.relations ?? [], pick);
+    s.entities = next.entities;
+    s.relations = next.relations;
+  }
+  doc.steps.push(s, { id: "boss", kind: "extrude", sketch: s.id, depth: 2 });
+  const boss = buildModel(doc);
+  expect(measureVolume(boss) - volume).toBeCloseTo(36 * Math.PI, 4);
+  checkSTL(binarySTL(modelMesh(boss)));
+}, 30000);
 
 test("a mirrored half-outline cuts a single pocket and reflects a separate circle", () => {
   const doc = fixture("custom");
@@ -1378,6 +1450,47 @@ test("3MF keeps only surviving extrusions as closed parts in one aligned assembl
   expect(printBodies(cut, "Box", revised).map(p => p.name)).toEqual(["Box", "Top edge"]);
 }, 30000);
 
+test("wall cut-outs open the full rim and wall with tangent arcs and no pane", () => {
+  const doc = fixture("box"), p = doc.presets.box;
+  const cut = { kind: "cutout", width: 26, topRadius: 2, bottomRadius: 3 } as const;
+  for (const angle of [0, 15]) {
+    p.walls = { front: { ...cut, angle } };
+    const operations: BodyOperation[] = [];
+    const body = buildModel(doc, {}, operations);
+    expect(solidCount(body)).toBe(1);
+    expect(printBodies(body, "Box", operations).map(p => p.name)).toEqual(["Box", "Top edge"]);
+    const probe = (x: number, z: number, width = 0.1, height = 0.1) =>
+      measureVolume(body.intersect(makeBox([x, -20.75, z], [x + width, -18, z + height])) as typeof body);
+    expect(probe(-1, 6.8, 2, 18)).toBeCloseTo(0, 6);
+    expect(probe(0, 6.6)).toBeGreaterThan(0);
+    expect(probe(11.9, 24.7)).toBeCloseTo(0, 6);
+    expect(probe(11.9, 23)).toBeGreaterThan(0);
+    expect(probe(9, 12) > 0).toBe(angle > 0);
+    if (!angle) {
+      expect(probe(10.5, 6.9)).toBeGreaterThan(0);
+      expect(probe(10.5, 9.8)).toBeCloseTo(0, 6);
+    }
+    checkSTL(binarySTL(body.mesh(meshOptions)));
+  }
+}, 15000);
+
+test("a full cut-out clears the front scoop while a shorter cut leaves a sill", () => {
+  const doc = fixture("box"), p = doc.presets.box;
+  const cut = { kind: "cutout", width: 20, topRadius: 0, bottomRadius: 0 } as const;
+  p.scoop = true;
+  p.topEdge = "flat";
+  p.walls = { front: cut, right: { ...cut, depth: 8 } };
+  const body = buildModel(doc);
+  const overlap = (lo: [number, number, number], hi: [number, number, number]) =>
+    measureVolume(body.intersect(makeBox(lo, hi)) as typeof body);
+  expect(overlap([-9, -21, 6.8], [9, -8, 21])).toBeCloseTo(0, 6);
+  expect(overlap([11, -19, 7], [12, -18, 8])).toBeCloseTo(1, 6);
+  // The scoop shifts the usable span on the right wall toward the back.
+  expect(overlap([19, -5, 13], [21, 13, 21])).toBeCloseTo(0, 6);
+  expect(overlap([19.5, -5, 12], [20.75, 13, 13])).toBeCloseTo(22.5, 6);
+  checkSTL(binarySTL(body.mesh(meshOptions)));
+}, 15000);
+
 test("wall patterns engrave or perforate and a glass pane slides from above into retaining guides", () => {
   const doc = fixture("box"), p = doc.presets.box;
   const plain = measureVolume(buildModel(doc));
@@ -1763,6 +1876,44 @@ test("a projected face edge follows a wider deck and drives a cut without cuttin
 }, 30000);
 
 describe("grid features", () => {
+  for (const style of ["flat", "box-fitting"] as const) {
+    test(`corner holders seat a ${style} grid without interference`, () => {
+      const doc = fixture("grid");
+      const p = doc.presets.grid;
+      p.gridFeatures = [{
+        id: "w", kind: "wall", sides: ["left", "right", "front", "back"],
+        height: 24, thickness: 2.4, radius: 5, cornerLayerHolder: true,
+      }];
+      const tray = buildModel(doc);
+      expect(solidCount(tray)).toBe(1);
+      expect(checkSTL(binarySTL(tray.mesh(meshOptions)))[2]).toBeCloseTo(38.45, 4);
+      p.gridFeatures = style === "flat" ? [] : [{ id: "b", kind: "stackable-bottom", style }];
+      const upper = buildModel(doc);
+      // A floating or interfering foot fails one of these two checks.
+      const seat = style === "flat" ? 38.45 : 34.65;
+      const overlap = (z: number) => measureVolume(tray.intersect(upper.clone().translateZ(z)));
+      expect(overlap(seat)).toBeCloseTo(0, 5);
+      expect(overlap(seat - 0.05)).toBeGreaterThan(1);
+    }, 30000);
+  }
+  test("box-fitting rails clear adjacent box lips while full edges span a single box", () => {
+    const doc = fixture("grid");
+    doc.presets.grid.cols = 2;
+    const lower = fixture("box");
+    const single = buildModel(lower).translateX(-21);
+    lower.presets.box.cols = 2;
+    const wide = buildModel(lower);
+    for (const style of ["full-edges", "corners-only", "box-fitting"] as const) {
+      doc.presets.grid.gridFeatures = [{ id: "b", kind: "stackable-bottom", style }];
+      const upper = buildModel(doc).translateZ(21);
+      expect(solidCount(upper)).toBe(1);
+      expect(checkSTL(binarySTL(upper.mesh(meshOptions)))[2]).toBeCloseTo(9.4, 4);
+      expect(measureVolume(upper.intersect(wide))).toBeCloseTo(0, 5);
+      const volume = measureVolume(upper.intersect(single));
+      if (style === "full-edges") expect(volume).toBeGreaterThan(1);
+      else expect(volume).toBeCloseTo(0, 5);
+    }
+  }, 30000);
   test("selected sockets stay open through a chamfered floor", () => {
     const doc = fixture("grid"), p = doc.presets.grid;
     p.cols = 3;

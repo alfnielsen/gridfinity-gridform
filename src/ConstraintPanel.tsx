@@ -19,7 +19,9 @@ const geometry = [
   "midpoint",
   "centerline",
   "pointOnLine",
-  "pointOnCurve",
+  "pointOnArc",
+  "pointOnCircle",
+  "pointOnEllipse",
   "fix",
 ] as const;
 const dimensions = [

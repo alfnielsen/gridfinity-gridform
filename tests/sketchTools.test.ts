@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
 import { type Boundary, type Entity, type Pt, isProfile } from "../src/model";
 import { sketchGeometry, length, minus, angle } from "../src/sketchGeometry";
-import { attachment, inferPick, inferredEdge } from "../src/sketchInference";
+import {
+  attachment,
+  inferPick,
+  inferredEdge,
+  inferenceLabel,
+} from "../src/sketchInference";
 import { smartDimension } from "../src/smartDimension";
 import {
   analyzeSketch,
@@ -405,4 +410,92 @@ test("a path can infer tangency going from a line to an arc and back", () => {
   });
   expect(end.tangent).toEqual({ entity: "path", curve: 1 });
   expect(angle(minus(end.point, [12, 8]))).toBeCloseTo(180, 4);
+});
+
+test("snapping to either end of a separate line can infer a tangent arc", () => {
+  const edge = { ...line("bar"), standalone: true };
+  for (const sign of [-1, 1]) {
+    const x = sign === 1 ? 12 : 0;
+    const start: Pt = [x, 0];
+    const pick = inferPick({
+      tool: "arc",
+      entities: [edge],
+      start,
+      startAttach: { entity: edge.id, handle: sign === 1 ? "node1" : "node0" },
+      through: [x + sign * 4.1, 4],
+      point: [x, 8],
+      tolerance: 1,
+    });
+    expect(pick.tangent).toEqual({ entity: edge.id, curve: 0 });
+    expect(pick.arc).toMatchObject({
+      kind: "arc",
+      radius: 4,
+      sweep: sign * 180,
+    });
+  }
+});
+
+test("line and arc endpoints snap to a circle rim and follow radius edits", () => {
+  for (const tool of ["line", "arc"]) {
+    const pick = inferPick({
+      tool,
+      entities: [circle],
+      start: [16, 5],
+      through: tool === "arc" ? [12, 10] : undefined,
+      point: [9.06, 9.08],
+      tolerance: 0.25,
+    });
+    expect(inferenceLabel(pick)).toBe("Point on circle");
+    expect(pick.point[0]).toBeCloseTo(9, 6);
+    expect(pick.point[1]).toBeCloseTo(9, 6);
+    const rules = attachment(pick, { entity: "bar", handle: "node1" });
+    expect(rules[0]).toMatchObject({ kind: "pointOnCurve", b: edge("circle") });
+    const [bar] = solveSketch(
+      [
+        { ...line("bar", -3, 9), standalone: true },
+        { ...circle, radius: 8 },
+      ],
+      rules,
+      [],
+      "circle",
+    );
+    const end = sketchGeometry(bar).handles[1].point;
+    expect(length(minus(end, [circle.x, circle.y]))).toBeCloseTo(8, 4);
+  }
+});
+
+test("arc snaps respect both sweep directions and prioritize endpoints and midpoints", () => {
+  for (const sign of [-1, 1]) {
+    const target = {
+      ...arc,
+      standalone: true,
+      segments: [
+        { kind: "arc" as const, radius: 4, angle: 0, sweep: 180 * sign },
+      ],
+    };
+    const pick = (point: Pt, tolerance = 0.3) =>
+      inferPick({
+        tool: "line",
+        point,
+        tolerance,
+        entities: [target],
+      });
+    const hit = pick([2.46, 3.28 * sign]);
+    expect(inferenceLabel(hit)).toBe("Point on arc");
+    expect(length(hit.point)).toBeCloseTo(4, 6);
+    const [rule] = attachment(hit, { entity: "bar", handle: "node0" });
+    expect(rule).toMatchObject({ kind: "pointOnCurve", b: edge("arc") });
+    const [bar] = solveSketch(
+      [line("bar", 3, -6 * sign), target],
+      [rule],
+      [],
+      "arc",
+    );
+    expect(bar.x).toBeCloseTo(4, 4);
+    expect(bar.y).toBeCloseTo(0, 4);
+    expect(pick([2.4, -3.2 * sign]).attach).toBeUndefined();
+    expect(pick([2.4, 3.2 * sign], 0).attach).toBeUndefined();
+    expect(inferenceLabel(pick([4, sign * 0.1]))).toBe("Coincident");
+    expect(inferenceLabel(pick([0.1, sign * 4]))).toBe("Midpoint");
+  }
 });

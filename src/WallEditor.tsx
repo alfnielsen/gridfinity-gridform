@@ -1,6 +1,6 @@
 import { numberField } from "./numberField";
 import { round, patternSizes, wallPatterns, type Params, type Side, type WallFeature } from "./model";
-import { defaultGlassThickness, fittedPaneWidth, glassClearance, maxPaneWidth, paneFit, wallArea } from "./wallFeatures";
+import { cutoutFit, defaultGlassThickness, fittedPaneWidth, glassClearance, isPane, maxPaneWidth, paneFit, wallArea } from "./wallFeatures";
 
 type Props = {
   params: Params;
@@ -12,7 +12,8 @@ type Props = {
 export function WallEditor({ params, mode, side, onChange }: Props) {
   const feature = params.walls?.[side];
   const area = wallArea(params, mode, side);
-  const fit = feature && feature.kind !== "pattern" ? paneFit(area, feature) : undefined;
+  const fit = feature && isPane(feature) ? paneFit(area, feature) : undefined;
+  const cut = feature?.kind === "cutout" ? cutoutFit(area, feature) : undefined;
   const title = side[0].toUpperCase() + side.slice(1);
   function edit(value: WallFeature | undefined, label: string) {
     const walls = { ...params.walls };
@@ -24,8 +25,12 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
     if (kind === "plain") return edit(undefined, "Plain");
     if (kind === "pattern")
       return edit({ kind, pattern: "hexagon", finish: "engraved" }, "Hexagon pattern");
-    const previous = feature && feature.kind !== "pattern" ? feature : undefined;
-    const width = Math.min(previous?.width ?? 40, maxPaneWidth(area, kind === "window"));
+    const previous = feature && isPane(feature) ? feature : undefined;
+    const width = Math.min(previous?.width ?? cut?.width ?? 40, maxPaneWidth(area, kind === "window"));
+    if (kind === "cutout") {
+      const radius = Math.min(3, width / 6, (area.top - area.cutoutBottom) / 3);
+      return edit({ kind, width, topRadius: radius, bottomRadius: radius }, "Cut-out");
+    }
     edit({ ...previous, kind, width }, kind === "window" ? "Glass window" : "Transparent window");
   }
   return (
@@ -35,6 +40,7 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
         <select value={feature?.kind ?? "plain"} onChange={e => changeKind(e.target.value as WallFeature["kind"] | "plain")}>
           <option value="plain">Plain</option>
           <option value="pattern">Pattern</option>
+          <option value="cutout">Cut-out</option>
           <option value="window">Window (glass)</option>
           <option value="transparent">Transparent window</option>
         </select>
@@ -65,7 +71,40 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
           })}
         </div>
       </>}
-      {feature && feature.kind !== "pattern" && fit && <>
+      {feature?.kind === "cutout" && cut && <>
+        <p className="field-note">Cuts through the wall from the rim down. Width includes both top arcs.</p>
+        <div className="segmented" role="group" aria-label="Cut-out sides">
+          {(["Straight", "Angled"] as const).map(name => {
+            const angled = name === "Angled";
+            const selected = angled === (feature.angle !== undefined);
+            return <button key={name} className={selected ? "selected" : ""} aria-pressed={selected}
+              onClick={() => !selected && edit({ ...feature, angle: angled ? Math.min(15, cut.maxAngle) : undefined },
+                name + " sides")}>{name}</button>;
+          })}
+        </div>
+        {numberField("Width at rim (mm)", cut.width,
+          n => edit({ ...feature, width: round(n) }, "Cut-out width · " + round(n) + " mm"), 3, cut.maxWidth)}
+        <label className="toggle-row">
+          <span>Full depth</span>
+          <input type="checkbox" checked={feature.depth === undefined}
+            onChange={e => edit({ ...feature, depth: e.target.checked ? undefined : cut.maxDepth },
+              e.target.checked ? "Full depth" : "Custom cut-out depth")} />
+          <i />
+        </label>
+        {feature.depth !== undefined && numberField("Cut-out depth (mm)", cut.depth,
+          n => edit({ ...feature, depth: round(n) }, "Cut-out depth · " + round(n) + " mm"), cut.minDepth, cut.maxDepth)}
+        {feature.angle !== undefined && numberField("Angle from vertical (°)", cut.angle,
+          n => edit({ ...feature, angle: round(n) }, "Side angle · " + round(n) + "°"), 0.1, cut.maxAngle)}
+        {numberField("Top arc radius (mm)", cut.topRadius,
+          n => edit({ ...feature, topRadius: round(n), bottomRadius: cut.bottomRadius }, "Top arc · " + round(n) + " mm"),
+          0, cut.radiusLimit - cut.bottomRadius)}
+        {numberField("Bottom arc radius (mm)", cut.bottomRadius,
+          n => edit({ ...feature, bottomRadius: round(n), topRadius: cut.topRadius }, "Bottom arc · " + round(n) + " mm"),
+          0, cut.radiusLimit - cut.topRadius)}
+        <p className="field-note">{round(cut.depth)} mm deep · {round(cut.flatWidth)} mm flat at the bottom.
+          {" "}Set a radius to 0 for sharp corners.</p>
+      </>}
+      {feature && isPane(feature) && fit && <>
         {numberField("Pane width (mm)", fittedPaneWidth(area, feature),
           n => edit({ ...feature, width: round(n) }, "Pane width · " + round(n) + " mm"),
           3, maxPaneWidth(area, feature.kind === "window"))}

@@ -8,8 +8,9 @@ import {
   defaultPartition,
   initialProject,
   transparentColor,
+  type WallFeature,
 } from "../src/model";
-import { maxPaneWidth, patternLayout, scoopRadius, wallArea } from "../src/wallFeatures";
+import { cutoutFit, maxPaneWidth, patternLayout, scoopRadius, wallArea } from "../src/wallFeatures";
 import { createFeaturePicker, featureHighlight } from "../src/featureHighlight";
 import { boxFeatureChange } from "../src/boxFeatures";
 import { newGridFeature } from "../src/gridFeatures";
@@ -299,6 +300,51 @@ test("tab supports follow the selected material for full width, center, and side
       expect(preview({ ...clear, ...changed }, "box").coloredParts!.some(part => part.name === "Tab support"))
         .toBe(false);
   }
+});
+
+test("wall cut-outs preview straight and tapered through cuts on every side without panes", () => {
+  const box = { ...initialProject().presets.box, topEdge: "flat" as const };
+  const cut = { kind: "cutout", width: 30, depth: 10, topRadius: 0, bottomRadius: 0 } as const;
+  const plain = preview(box, "box").volume;
+  for (const side of ["front", "right", "back", "left"] as const) {
+    const show = (feature: WallFeature) =>
+      preview({ ...box, walls: { [side]: feature } }, "box");
+    const straight = show(cut);
+    expect(straight.panes).toHaveLength(0);
+    expect(plain - straight.volume).toBeCloseTo(30 * 10 * 1.25, 4);
+    expect(plain - show({ ...cut, angle: 45 }).volume).toBeCloseTo(20 * 10 * 1.25, 4);
+    const rounded = show({ ...cut, topRadius: 2, bottomRadius: 3 });
+    const area = 26 * 10 + 2 * (2 ** 2 - 3 ** 2) * (1 - Math.PI / 4);
+    expect(Math.abs(plain - rounded.volume - area * 1.25)).toBeLessThan(0.04);
+  }
+});
+
+test("clearing a rounded front cut-out through the scoop preserves the center divider", () => {
+  const { box } = initialProject().presets;
+  const cut = { kind: "cutout", width: 40, topRadius: 3, bottomRadius: 4, angle: 15 } as const;
+  const addedVolume = (scoop: boolean) => {
+    const p = { ...box, scoop, walls: { front: cut } };
+    const partition = { ...defaultPartition, enabled: true };
+    return preview({ ...p, partition }, "box").volume - preview(p, "box").volume;
+  };
+  expect(addedVolume(true)).toBeCloseTo(addedVolume(false), 4);
+});
+
+test("cut-outs fit the radii, width and angle when resized and keep the floor intact", () => {
+  const { box, custom } = initialProject().presets;
+  const cut = { kind: "cutout", width: 50, topRadius: 8, bottomRadius: 8, angle: 45 } as const;
+  const p = { ...box, cols: 1, units: 10, walls: { front: cut } };
+  const fit = cutoutFit(wallArea(p, "box", "front"), cut);
+  expect(fit.clipped).toBe(true);
+  expect(fit.width).toBeCloseTo(31.5);
+  expect(fit.flatWidth).toBeGreaterThan(0);
+  expect(fit.bottom).toBeCloseTo(6.8);
+  expect(fit.angle).toBeLessThan(45);
+  expect(preview(p, "box").volume).toBeLessThan(preview({ ...p, walls: {} }, "box").volume);
+  const shallow = { ...custom, surfaceOffset: 0.5 };
+  expect(cutoutFit(wallArea(shallow, "custom", "front"), cut).depth).toBeCloseTo(0.5);
+  expect(preview({ ...custom, walls: { left: cut } }, "custom").volume)
+    .toBeLessThan(preview(custom, "custom").volume);
 });
 
 test("wall previews show a glass seat, perforations and separate pane geometry", () => {

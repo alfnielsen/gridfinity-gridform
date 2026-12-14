@@ -1,5 +1,6 @@
 import {
   uid,
+  isStandalone,
   type CurveRef,
   type Entity,
   type PointRef,
@@ -13,6 +14,7 @@ import {
   length,
   minus,
   nearestOnSegment,
+  radialProjection,
   plus,
   scale,
   sketchGeometry,
@@ -22,6 +24,7 @@ import { tangentSide } from "./sketchConstraints";
 export type DrawingPick = {
   point: Pt;
   attach?: PointRef | CurveRef;
+  onCurve?: "circle" | "arc";
   axis?: "horizontal" | "vertical";
   tangent?: CurveRef;
   arc?: Segment;
@@ -37,6 +40,7 @@ type Drawing = {
   start?: Pt;
   through?: Pt;
   path?: Path;
+  startAttach?: DrawingPick["attach"];
 };
 
 // Limit angular snaps by both the screen distance and the length of the
@@ -49,6 +53,7 @@ export function inferPick({
   start,
   through,
   path,
+  startAttach,
 }: Drawing): DrawingPick {
   const plain = { point };
   if (
@@ -87,44 +92,80 @@ export function inferPick({
     return result;
   }
 
-  // A vertex or midpoint is a stronger signal than a nearby direction.
+  // Prefer a nearby vertex or midpoint over a sliding curve attachment.
   // Skip the path's temporary closing edge: extending it changes that edge.
   let nearest = tolerance,
-    hit: DrawingPick | undefined;
-  const consider = (p: Pt, pick: DrawingPick) => {
-    const error = length(minus(p, point));
-    if (error < nearest && (!start || length(minus(p, start)) > 0.001)) {
+    curveDistance = tolerance;
+  let hit: DrawingPick | undefined, curveHit: DrawingPick | undefined;
+  const consider = (pick: DrawingPick) => {
+    const error = length(minus(pick.point, point));
+    if (
+      error >= tolerance ||
+      (start && length(minus(pick.point, start)) <= 0.001)
+    )
+      return;
+    if (pick.onCurve) {
+      if (error >= curveDistance) return;
+      curveDistance = error;
+      curveHit = pick;
+    } else if (error < nearest) {
       nearest = error;
       hit = pick;
     }
   };
   if (path && path.segments.length >= 2) {
     const origin: Pt = [path.x, path.y];
-    consider(origin, { point: origin, close: true });
+    consider({ point: origin, close: true });
   }
   for (const e of entities) {
     if (e.id === path?.id) continue;
     const g = sketchGeometry(e);
     for (const h of g.handles) {
       if (h.id.startsWith("mid")) continue;
-      consider(h.point, {
+      consider({
         point: h.point,
         attach: { entity: e.id, handle: h.id },
       });
     }
     g.curves.forEach((c, curve) => {
+      if (!hit && (tool === "line" || tool === "arc") && c.kind !== "line") {
+        const circle =
+          c.kind === "arc"
+            ? c
+            : e.kind === "circle"
+              ? { center: c.center, radius: e.radius, start: 0, sweep: 360 }
+              : null;
+        const p = circle && radialProjection(point, circle);
+        if (p)
+          consider({
+            point: p,
+            attach: { entity: e.id, curve },
+            onCurve: c.kind === "arc" ? "arc" : "circle",
+          });
+      }
       if (c.kind === "ellipse") return;
       const mid = c.kind === "line" ? scale(plus(c.a, c.b), 0.5) : c.mid;
-      consider(mid, { point: mid, attach: { entity: e.id, curve } });
+      consider({ point: mid, attach: { entity: e.id, curve } });
     });
   }
   if (hit) return hit;
+  if (curveHit) return curveHit;
   if (!start) return plain;
   const delta = minus(point, start),
     distance = length(delta);
   const limit = Math.min(tolerance, distance * 0.055);
-  const previous = path && { entity: path.id, curve: path.segments.length - 1 };
-  const last = path && sketchGeometry(path).curves[path.segments.length - 1];
+  // Snapping to either end of an independent edge can also start a tangent.
+  const source =
+    path ??
+    (startAttach && "handle" in startAttach
+      ? entities.find((e) => e.id === startAttach.entity && isStandalone(e))
+      : undefined);
+  const previous =
+    source?.kind === "path"
+      ? { entity: source.id, curve: source.segments.length - 1 }
+      : undefined;
+  const last =
+    source && previous && sketchGeometry(source).curves[previous.curve];
 
   if (tool === "line") {
     if (last?.kind === "arc") {
@@ -166,7 +207,13 @@ export function inferPick({
   if (tool === "arc" && through && last?.kind === "line") {
     // A tangent arc's center lies on the normal through the joint and
     // on the chord bisector. Keep the end point and choose the drawn sweep.
-    const d = minus(last.b, last.a);
+    const d =
+      !path &&
+      startAttach &&
+      "handle" in startAttach &&
+      startAttach.handle === "node0"
+        ? minus(last.a, last.b)
+        : minus(last.b, last.a);
     const n = scale([-d[1], d[0]], 1 / length(d));
     const divisor = 2 * dot2(delta, n);
     if (Math.abs(divisor) < 1e-6) return plain;
@@ -191,7 +238,7 @@ export function attachment(
   if (!b) return [];
   return [
     "curve" in b
-      ? { id: uid(), kind: "midpoint", a, b }
+      ? { id: uid(), kind: pick.onCurve ? "pointOnCurve" : "midpoint", a, b }
       : { id: uid(), kind: "coincident", a, b },
   ];
 }
@@ -229,6 +276,7 @@ export function inferenceLabel(pick: DrawingPick) {
   if (pick.close) return "Close path";
   if (pick.tangent) return "Tangent";
   if (pick.axis) return pick.axis === "horizontal" ? "Horizontal" : "Vertical";
+  if (pick.onCurve) return "Point on " + pick.onCurve;
   if (pick.attach) return "curve" in pick.attach ? "Midpoint" : "Coincident";
   return "";
 }

@@ -13,6 +13,8 @@ import {
   Hexagon,
   MousePointer2,
   ListChecks,
+  ArrowRightToLine,
+  Scissors,
   Slash,
   Spline,
   Square,
@@ -23,6 +25,7 @@ import {
   defaultFont,
   textAlignments,
   isProfile,
+  isStandalone,
   canFormProfile,
   polygonPoints,
   round,
@@ -54,6 +57,8 @@ import {
   minus,
   plus,
 } from "./sketchGeometry";
+import { edgeLoops } from "./sketchProfiles";
+import { edgePicker, applyEdgeEdit, type EdgePick } from "./sketchEdgeEdit";
 import {
   attachment,
   inferPick,
@@ -112,6 +117,8 @@ import {
 } from "./sketchConstraints";
 import {
   ConstraintIcon,
+  constraintKind,
+  isCurvePointTool,
   relationNames,
   type RelationTool,
 } from "./ConstraintIcon";
@@ -128,9 +135,23 @@ type Tool =
   | "circle"
   | "ellipse"
   | "polygon"
+  | "trim"
+  | "extend"
+  | "polyline"
+  | "polyarc"
   | "line"
   | "arc"
   | "text";
+function PolylineIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M3 19 9 5l6 12 6-12" strokeLinejoin="round" />
+      <circle cx="3" cy="19" r="2" />
+      <circle cx="21" cy="5" r="2" />
+    </svg>
+  );
+}
 const tools = [
   ["select", "Select", MousePointer2],
   ["rect", "Rectangle", Square],
@@ -139,7 +160,10 @@ const tools = [
   ["polygon", "Polygon", Hexagon],
   ["line", "Line", Slash],
   ["arc", "Arc", Spline],
+  ["polyline", "Polyline", PolylineIcon],
   ["text", "Text", Type],
+  ["trim", "Trim", Scissors],
+  ["extend", "Extend", ArrowRightToLine],
 ] as const;
 const names = {
   rect: "Rectangle",
@@ -149,25 +173,23 @@ const names = {
   text: "Text",
   path: "Path",
 };
+function vectorName(e: Entity) {
+  if (isStandalone(e))
+    return e.segments[0].kind === "line" ? "Line" : "Arc";
+  return names[e.kind];
+}
 const distanceModes = {
   direct: "Straight-line",
   horizontal: "Horizontal",
   vertical: "Vertical",
 } satisfies Record<DistanceMode, string>;
-function relationLabel(r: Relation, index: number) {
-  let name = relationNames[r.kind];
-  if (r.kind === "distance" && r.mode && r.mode !== "direct")
-    name = distanceModes[r.mode] + " distance";
-  if (r.kind === "fix") name = "shape" in r ? "Fixed shape" : "Fixed point";
-  return name + " " + (index + 1);
-}
 const sameTarget = (a: object, b: object) =>
   JSON.stringify(a) === JSON.stringify(b);
 const clone = <T,>(v: T): T => structuredClone(v);
 function endOf(e: Extract<Entity, { kind: "path" }>) {
   return e.segments.reduce((p, s) => segmentAt(p, s).end, [e.x, e.y] as Pt);
 }
-function outlinePath({ edges }: MirrorOutline) {
+function outlinePath(edges: MirrorOutline["edges"]) {
   let d = "M" + edges[0].a;
   for (const e of edges) {
     d +=
@@ -235,15 +257,9 @@ function glyph(e: Entity) {
             ? " L" + p.join(" ")
             : ` A${s.radius} ${s.radius} 0 ${Math.abs(s.sweep) > 180 ? 1 : 0} ${s.sweep > 0 ? 1 : 0} ${p.join(" ")}`;
       }
-      return (
-        <path
-          d={
-            e.projection || (e.construction && e.segments.length === 1)
-              ? d
-              : d + " Z"
-          }
-        />
-      );
+      const open = isStandalone(e) || e.projection ||
+        (e.construction && e.segments.length === 1);
+      return <path fill={open ? "none" : undefined} d={open ? d : d + " Z"} />;
     }
   }
 }
@@ -303,6 +319,13 @@ export function SketchEditor({
   const [imagePreview, setImagePreview] = useState<Sketch["referenceImage"]>();
   const [preview, setPreview] = useState<Entity[] | null>(null);
   const entities = preview ?? draft.entities;
+  function relationLabel(r: Relation, index: number) {
+    let name = relationNames[constraintKind(r, entities)];
+    if (r.kind === "distance" && r.mode && r.mode !== "direct")
+      name = distanceModes[r.mode] + " distance";
+    if (r.kind === "fix") name = "shape" in r ? "Fixed shape" : "Fixed point";
+    return name + " " + (index + 1);
+  }
   const { relations, variables, generators, op, depth, snap, mirrorAxis } =
     draft;
   const { referenceImage } = draft;
@@ -349,6 +372,7 @@ export function SketchEditor({
     const outlines = new Map<string, MirrorOutline>();
     if (mirrorAxis)
       for (const e of expanded.all) {
+        if (isStandalone(e)) continue;
         const outline = joinedMirrorOutline(e, mirrorAxis, boxCenter);
         if (outline) outlines.set(e.id, outline);
       }
@@ -385,9 +409,24 @@ export function SketchEditor({
   const [clicks, setClicks] = useState<DrawingPick[]>([]),
     [pathId, setPath] = useState(""),
     [hoverPick, setHoverPick] = useState<DrawingPick | null>(null);
+  const pickEdgeEdit = useMemo(
+    () => tool === "trim" || tool === "extend"
+      ? edgePicker(tool, entities, relations, generators)
+      : null,
+    [tool, entities, relations, generators],
+  );
+  const [edgeHover, setEdgeHover] = useState<EdgePick>(null);
+  const [editNotice, setEditNotice] = useState("");
   const [construction, setConstruction] = useState(false);
   const [automatic, setAutomatic] = useState(true);
-  const hasProfile = expanded.all.some(isProfile);
+  const loops = useMemo(
+    () => edgeLoops(expanded.all, mirrorAxis, boxCenter),
+    [expanded, mirrorAxis, boxCenter],
+  );
+  const hasProfile = loops.length > 0 || expanded.all.some(isProfile);
+  const polyline = tool === "polyline" || tool === "polyarc";
+  const addingArc = tool === "polyarc" && !!pathId;
+  const drawTool = polyline ? (addingArc ? "arc" : "line") : tool;
   const [showIcons, setShowIcons] = useState(true);
   const [issue, setIssue] = useState<{
     message: string;
@@ -471,7 +510,7 @@ export function SketchEditor({
       change(
         gesture.handle
           ? "Move sketch point"
-          : "Move " + names[gesture.entity.kind].toLowerCase(),
+          : "Move " + vectorName(gesture.entity).toLowerCase(),
         { entities: gesture.preview },
       );
     setPreview(null);
@@ -488,7 +527,7 @@ export function SketchEditor({
       setImagePreview(undefined);
       setEditingGenerator(null);
       setTool((t) =>
-        t === "moveImage" || t === "project" || t === "smart" || t in relationNames
+        t === "moveImage" || t === "trim" || t === "extend" || t === "project" || t === "smart" || t in relationNames
           ? "select"
           : t,
       );
@@ -632,7 +671,7 @@ export function SketchEditor({
     if (!removed.length) return;
     const label =
       removed.length === 1
-        ? "Delete " + names[removed[0].kind].toLowerCase()
+        ? "Delete " + vectorName(removed[0]).toLowerCase()
         : "Delete " + removed.length + " shapes";
     // One solver pass and history entry, even for a multi-selection.
     if (!apply(next.entities, next.relations, undefined, label)) return;
@@ -719,7 +758,7 @@ export function SketchEditor({
             : r.kind === "symmetric" && "entity" in r.axis
               ? [r.a.entity, r.axis.entity]
               : r.a.entity,
-        (replace ? "Edit " : "Add ") + relationNames[r.kind].toLowerCase(),
+        (replace ? "Edit " : "Add ") + relationNames[constraintKind(r, entities)].toLowerCase(),
       )
     )
       return;
@@ -965,7 +1004,7 @@ export function SketchEditor({
         relationTool === "centerline" ||
         relationTool === "pointOnLine" ||
         relationTool === "midpoint" ||
-        relationTool === "pointOnCurve"
+        isCurvePointTool(relationTool)
       ) {
         const reference = "handle" in t ? picked : t;
         const point =
@@ -977,7 +1016,7 @@ export function SketchEditor({
           relationTool !== "centerline"
         )
           applyRelation({
-            kind: relationTool,
+            kind: isCurvePointTool(relationTool) ? "pointOnCurve" : relationTool,
             id: uid(),
             a: point,
             b: reference,
@@ -1209,7 +1248,39 @@ export function SketchEditor({
     );
     return [...(lines.length ? lines : [entity]), ...axes];
   }
+  function edgeAt(ev: React.PointerEvent) {
+    if (!pickEdgeEdit) return null;
+    // Use the unrounded pointer so grid snapping cannot choose the wrong side.
+    const matrix = world.current!.getScreenCTM()!;
+    const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(matrix.inverse());
+    return pickEdgeEdit([p.x, p.y], 7 / Math.hypot(matrix.a, matrix.b));
+  }
+  function canvasDown(ev: React.PointerEvent) {
+    if (!pickEdgeEdit) return clicked(drawingPick(ev));
+    if (ev.button !== 0) return;
+    const pick = edgeAt(ev);
+    if (!pick || "reason" in pick) {
+      setEdgeHover(pick);
+      return;
+    }
+    try {
+      const next = applyEdgeEdit(entities, relations, pick, boundary, boxCenter);
+      const action = tool === "extend" ? "Extend" : "Trim";
+      if (apply(next.entities, next.relations, undefined, action + " " + pick.target.kind)) {
+        setEdgeHover(null);
+        setEditNotice(next.dropped
+          ? "Removed " + next.dropped + (next.dropped === 1 ? " constraint" : " constraints") + " · Undo to restore"
+          : "");
+      }
+    } catch (error) {
+      setError((error as Error).message);
+    }
+  }
   function movePointer(ev: React.PointerEvent) {
+    if (pickEdgeEdit) {
+      setEdgeHover(edgeAt(ev));
+      return;
+    }
     if (tool === "moveImage") return;
     const gesture = drag.current;
     if (!gesture) {
@@ -1263,7 +1334,7 @@ export function SketchEditor({
       key === "text"
         ? "Edit sketch text"
         : "Edit " +
-            (current ? names[current.kind].toLowerCase() + " " : "") +
+            (current ? vectorName(current).toLowerCase() + " " : "") +
             key,
     );
   }
@@ -1276,7 +1347,7 @@ export function SketchEditor({
       boxCenter[0] + quantize(p.x - boxCenter[0]),
       boxCenter[1] + quantize(p.y - boxCenter[1]),
     ];
-    if (mirrorAxis && (tool === "line" || tool === "arc")) {
+    if (mirrorAxis && (drawTool === "line" || drawTool === "arc")) {
       const axis = mirrorAxis === "vertical" ? 0 : 1;
       const scale = world.current!.getScreenCTM()!;
       if (
@@ -1291,7 +1362,9 @@ export function SketchEditor({
     setImagePreview(undefined);
     setTool(t);
     setMulti(false);
-    if (t === "moveImage" || (t !== "select" && selection.length > 1)) select("");
+    if (t === "moveImage" || t === "trim" || t === "extend" || (t !== "select" && selection.length > 1)) select("");
+    setEdgeHover(null);
+    setEditNotice("");
     setPicked(null);
     setSymmetryAxis(null);
     setActiveId("");
@@ -1299,7 +1372,7 @@ export function SketchEditor({
     setClicks([]);
     setHoverPick(null);
     setError("");
-    if (!["line", "arc"].includes(t)) setPath("");
+    if (t !== "polyline" && t !== "polyarc") setPath("");
   }
   function add(e: Entity, extra: Relation[] = []) {
     const vector = construction ? { ...e, construction: true } : e;
@@ -1308,7 +1381,7 @@ export function SketchEditor({
         [...entities, vector],
         [...relations, ...extra],
         entities.map((x) => x.id),
-        "Add " + names[e.kind].toLowerCase(),
+        "Add " + vectorName(e).toLowerCase(),
       )
     )
       return false;
@@ -1346,11 +1419,12 @@ export function SketchEditor({
       return { point: p };
     const matrix = world.current.getScreenCTM()!;
     return inferPick({
-      tool,
+      tool: drawTool,
       entities,
       point: p,
       tolerance: 7 / Math.hypot(matrix.a, matrix.b),
       start: activeStart,
+      startAttach: clicks[0]?.attach,
       path: activePath,
       through,
     });
@@ -1358,7 +1432,7 @@ export function SketchEditor({
   const cursor = hoverPick?.point;
   const suggestion = hoverPick && inferenceLabel(hoverPick);
   const previewArc =
-    tool === "arc" && activeStart && through && cursor
+    drawTool === "arc" && activeStart && through && cursor
       ? (hoverPick?.arc ?? arcThrough(activeStart, through, cursor))
       : null;
   function clicked(pick: DrawingPick) {
@@ -1396,14 +1470,14 @@ export function SketchEditor({
       r = Math.hypot(dx, dy),
       angle = (Math.atan2(dy, dx) * 180) / Math.PI;
     if (r < 0.001) return;
-    if (tool === "line" || tool === "arc") {
-      if (tool === "arc" && !through) {
+    if (drawTool === "line" || drawTool === "arc") {
+      if (drawTool === "arc" && !through) {
         setClicks([...clicks, pick]);
         setHoverPick(null);
         return;
       }
       const seg: Segment | null =
-        tool === "line"
+        drawTool === "line"
           ? { kind: "line", length: r, angle, constraint: "angle" }
           : (pick.arc ?? arcThrough(start, through!, p));
       if (!seg) {
@@ -1412,6 +1486,7 @@ export function SketchEditor({
       }
       const e: Entity = {
         ...activePath,
+        ...(!polyline && { standalone: true }),
         id,
         kind: "path",
         x: activePath?.x ?? start[0],
@@ -1438,14 +1513,17 @@ export function SketchEditor({
         setHoverPick(null);
         if (Math.hypot(p[0] - activePath.x, p[1] - activePath.y) < 0.01)
           setPath("");
-      } else if (
-        add(e, [
+      } else {
+        const added = add(e, [
           ...attach(clicks[0], "node0"),
           ...mirrorNode(id, 0, start),
           ...extra,
-        ])
-      )
-        setPath(id);
+        ]);
+        if (added && polyline) {
+          setTool("polyline");
+          setPath(id);
+        }
+      }
       return;
     }
     if (tool === "rect" || tool === "ellipse") {
@@ -1596,9 +1674,9 @@ export function SketchEditor({
             };
             return (
               <div className="segment" key={i}>
-                <b>
-                  {seg.kind === "line" ? "Line" : "Arc"} {i + 1}
-                </b>
+                {!isStandalone(e) && (
+                  <b>{seg.kind === "line" ? "Line" : "Arc"} {i + 1}</b>
+                )}
                 {seg.kind === "line" ? (
                   <>
                     {numberField(
@@ -1652,8 +1730,17 @@ export function SketchEditor({
       </>
     );
   };
+  function curvePointHint(target: string) {
+    if (!picked) return "Choose a sketch point and " + target + " in either order.";
+    return "handle" in picked
+      ? "Click " + target + " to place the point."
+      : "Choose the sketch point to constrain.";
+  }
+  const editHint = edgeHover && "reason" in edgeHover ? edgeHover.reason : editNotice;
   const hints: Record<Tool, string> = {
     moveImage: "Drag the image to position it. Choose Done to resume sketching.",
+    trim: editHint || "Click the red section to trim. Esc to finish.",
+    extend: editHint || "Click near a line or arc end to extend it. Esc to finish.",
     project:
       "Click a straight or circular face edge to create a linked construction guide.",
     select: multi
@@ -1688,11 +1775,9 @@ export function SketchEditor({
         ? "Choose a line or arc."
         : "Choose the point to center."
       : "Choose a point and a line or arc.",
-    pointOnCurve: picked
-      ? "handle" in picked
-        ? "Choose a circle, arc or ellipse."
-        : "Choose the point to place on the curve."
-      : "Choose a point and a circle, arc or ellipse.",
+    pointOnArc: curvePointHint("an arc"),
+    pointOnCircle: curvePointHint("a circle’s rim"),
+    pointOnEllipse: curvePointHint("an ellipse’s rim"),
     concentric: picked
       ? "Choose the curve to center on the first."
       : "Choose two circles, arcs or ellipses.",
@@ -1741,10 +1826,16 @@ export function SketchEditor({
     ellipse: "Click the corners of the ellipse bounds.",
     circle: "Click the center, then a point on the circle.",
     polygon: "Click the center, then a vertex.",
-    line: mirrorAxis
+    line: activeStart ? "Click the endpoint of the line." : "Click the start and end of one line.",
+    polyline: mirrorAxis
       ? "Start and end on the mirror centerline to draw a half-outline."
       : "Click points to draw connected lines.",
-    arc: "Click the start, a point on the arc, and the end.",
+    polyarc: addingArc
+      ? "Click a point on the curve, then the end."
+      : "Click points to draw connected lines.",
+    arc: through ? "Click the endpoint of the arc." : activeStart
+      ? "Click a point on the curve."
+      : "Click the start, a point on the arc, and the end.",
     text: "Click to place the text baseline.",
   };
   const drawing = (
@@ -1833,7 +1924,7 @@ export function SketchEditor({
               {tools.map(([key, label, Icon]) => (
                 <button
                   key={key}
-                  className={tool === key ? "chosen" : ""}
+                  className={tool === key || (key === "polyline" && polyline) ? "chosen" : ""}
                   title={label}
                   aria-label={label}
                   onClick={() => changeTool(key)}
@@ -1911,8 +2002,11 @@ export function SketchEditor({
             onPointerUp={releaseDrag}
             onPointerCancel={releaseDrag}
             onLostPointerCapture={releaseDrag}
-            onPointerDown={tool === "moveImage" ? undefined : (e) => clicked(drawingPick(e))}
-            onPointerLeave={() => setHoverPick(null)}
+            onPointerDown={tool === "moveImage" ? undefined : canvasDown}
+            onPointerLeave={() => {
+              setHoverPick(null);
+              setEdgeHover(null);
+            }}
           >
             <defs>
               {joined.size > 0 && (
@@ -1975,6 +2069,9 @@ export function SketchEditor({
                     ))}
                 </g>
               )}
+              <g fill="var(--free)" fillOpacity={0.12} pointerEvents="none">
+                {loops.map((edges, i) => <path key={i} d={outlinePath(edges)} />)}
+              </g>
               <g id="sketch-vectors">
                 {expanded.all.map((e) => {
                   const generator = copies.get(e.id);
@@ -1990,7 +2087,7 @@ export function SketchEditor({
                             ? "generated"
                             : status(e.id)) +
                         (selection.includes(e.id) ? " selected" : "") +
-                        (isProfile(e) ? "" : " construction")
+                        (e.construction || !canFormProfile(e) ? " construction" : "")
                       }
                       onPointerDown={(ev) => {
                         if (generator) {
@@ -2011,7 +2108,7 @@ export function SketchEditor({
                       {joined.has(e.id) ? (
                         <path
                           id={"outline-" + e.id}
-                          d={outlinePath(joined.get(e.id)!)}
+                          d={outlinePath(joined.get(e.id)!.edges)}
                         />
                       ) : (
                         glyph(e)
@@ -2051,6 +2148,12 @@ export function SketchEditor({
                 onPointDrag={startDrag}
                 onRelation={inspectRelation}
               />
+              {pickEdgeEdit && edgeHover && "preview" in edgeHover && (
+                <g id={tool + "-preview"} pointerEvents="none">
+                  {glyph(edgeHover.preview)}
+                  {mirrorAxis && <g transform={mirrorTransform}>{glyph(edgeHover.preview)}</g>}
+                </g>
+              )}
               {suggestion && cursor && (
                 <circle
                   cx={cursor[0]}
@@ -2150,6 +2253,7 @@ export function SketchEditor({
                   !relationTool &&
                   tool !== "moveImage" &&
                   tool !== "select" &&
+                  !pickEdgeEdit &&
                   tool !== "project" && <strong>Construction</strong>}
                 {tool === "smart" && !picked && (
                   <strong>Smart dimension</strong>
@@ -2157,7 +2261,7 @@ export function SketchEditor({
                 {hints[tool]}
               </>
             )}
-            {tool === "moveImage" && (
+            {(tool === "moveImage" || pickEdgeEdit) && (
               <button onClick={() => changeTool("select")}>Done</button>
             )}
             {tool === "project" && (
@@ -2166,6 +2270,11 @@ export function SketchEditor({
             {sizePick && (
               <button onClick={() => chooseTarget(sizePick)}>
                 Set {roundSize ?? "length"}
+              </button>
+            )}
+            {polyline && pathId && (
+              <button onClick={() => changeTool(tool === "polyline" ? "polyarc" : "polyline")}>
+                {tool === "polyline" ? "Add arc" : "Add line"}
               </button>
             )}
             {pathId && (
@@ -2268,7 +2377,7 @@ export function SketchEditor({
                   <p>
                     {requiresProfile
                       ? "This feature needs at least one closed profile."
-                      : "Add a profile or choose Sketch only to save guides."}
+                      : "Join endpoints to close a profile, or choose Sketch only."}
                   </p>
                 )}
               {entities.map((e, i) => (
@@ -2303,11 +2412,11 @@ export function SketchEditor({
                     ) : (
                       <CircleDot size={13} />
                     )}
-                    {e.projection ? "Projection" : names[e.kind]} {i + 1}
+                    {e.projection ? "Projection" : vectorName(e)} {i + 1}
                   </button>
                   <button
                     aria-label={"Construction geometry " + (i + 1)}
-                    aria-pressed={!isProfile(expanded.originals[i])}
+                    aria-pressed={!!expanded.originals[i].construction || !canFormProfile(e)}
                     disabled={
                       !!e.projection ||
                       !canFormProfile(e) ||
@@ -2319,7 +2428,7 @@ export function SketchEditor({
                         : expanded.originals[i] !== e
                           ? "The offset provides the active profile"
                           : !canFormProfile(e)
-                            ? "A single line is always construction geometry"
+                            ? "A polyline needs another segment to form a profile"
                             : e.construction
                               ? "Use as profile"
                               : "Make construction geometry"
@@ -2342,6 +2451,7 @@ export function SketchEditor({
                   <div className="eyebrow">DIMENSIONS & RELATIONS</div>
                   {relations.map((r, i) => {
                     const label = relationLabel(r, i);
+                    const kind = constraintKind(r, entities);
                     const refLabel = (t: Target | { entity: string }) => {
                       if ("axis" in t)
                         return (
@@ -2355,12 +2465,12 @@ export function SketchEditor({
                       );
                       const kind = entities[index].kind;
                       if (!("curve" in t || "handle" in t))
-                        return names[kind] + " " + (index + 1);
+                        return vectorName(entities[index]) + " " + (index + 1);
                       const part =
                         "handle" in t
                           ? pointLabel(t.handle, kind)
                           : "edge " + (t.curve + 1);
-                      return names[kind] + " " + (index + 1) + " · " + part;
+                      return vectorName(entities[index]) + " " + (index + 1) + " · " + part;
                     };
                     return (
                       <div
@@ -2377,7 +2487,7 @@ export function SketchEditor({
                       >
                         <div className="relation-title">
                           <button onClick={() => inspectRelation(r.id)}>
-                            <ConstraintIcon kind={r.kind} size={15} />
+                            <ConstraintIcon kind={kind} size={15} />
                             <span>{label}</span>
                           </button>
                           {"value" in r && (
@@ -2399,7 +2509,7 @@ export function SketchEditor({
                                   relations.filter((x) => x.id !== r.id),
                                   undefined,
                                   "Remove " +
-                                    relationNames[r.kind].toLowerCase(),
+                                    relationNames[kind].toLowerCase(),
                                 )
                               )
                                 return;

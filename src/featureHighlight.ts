@@ -1,13 +1,15 @@
+import { bottomRegions, holderRegions } from "./gridStacking";
 import { stepsFor } from "./model";
 import { boxFeatureList, boxId, isSuppressed, isWallSide } from "./boxFeatures";
 import {
   gridBounds,
+  gridRise,
   gridFeatureList,
   handleFit,
   socketBase,
   socketHeight,
 } from "./gridFeatures";
-import { activeFloor, cornerTabs, printedFeetRise, hardwareLayout, isHardware } from "./gridHardware";
+import { activeFloor, cornerTabs, hardwareLayout, isHardware } from "./gridHardware";
 import {
   gridPitch,
   stackingLipHeight,
@@ -102,7 +104,7 @@ function gridMask(p: Params, id: string): Region[] | Test {
   const { width: w, depth: h, cx, cy } = gridBounds(p);
   const floor = activeFloor(p);
   const plans = hardwareLayout(p);
-  const rise = printedFeetRise(plans);
+  const rise = gridRise(p, plans);
   const deck = rise + (floor?.thickness ?? 0);
   const top = deck + socketHeight;
   const width = p.cols * gridPitch,
@@ -147,8 +149,14 @@ function gridMask(p: Params, id: string): Region[] | Test {
       ]);
     return regions;
   }
-  if (f.kind === "wall")
-    return f.sides.map((side) =>
+  if (f.kind === "stackable-bottom") {
+    // Exclude the coplanar underside of the floor between the rails.
+    const rails = bottomRegions(p, f.style, rise);
+    for (const [, hi] of rails) hi[2] -= 2 * tolerance;
+    return rails;
+  }
+  if (f.kind === "wall") {
+    const sides = f.sides.map((side) =>
       sideRegion(
         side,
         cx,
@@ -163,6 +171,10 @@ function gridMask(p: Params, id: string): Region[] | Test {
         top + f.height,
       ),
     );
+    for (const [lo, hi] of holderRegions(w, h, f, top + f.height))
+      sides.push([[lo[0] + cx, lo[1] + cy, lo[2]], [hi[0] + cx, hi[1] + cy, hi[2]]]);
+    return sides;
+  }
   if (f.kind === "handle") {
     const fit = handleFit(p, f);
     if (fit.issue) return [];
@@ -215,7 +227,7 @@ function gridMask(p: Params, id: string): Region[] | Test {
     f.kind === "magnets"
       ? deck - f.depth
       : f.kind === "feet" && f.style === "printed"
-        ? 0
+        ? rise - f.height
         : rise;
   const high =
     f.kind === "feet" ? rise + (f.style === "recess" ? f.depth : 0) : deck;
@@ -428,7 +440,7 @@ export function createFeaturePicker(doc: Project, mesh: ModelMesh) {
             rank:
               f.kind === "floor" || f.kind === "offset"
                 ? 0
-                : f.kind === "wall"
+                : f.kind === "wall" || f.kind === "stackable-bottom"
                   ? 1
                   : 2,
             mask: gridMask(p, f.id),

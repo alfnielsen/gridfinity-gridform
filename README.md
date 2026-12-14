@@ -146,6 +146,11 @@ Choose **Base grid**, then **Add feature** in the timeline. Select a timeline en
 - **Outer offset** extends the grid on one or more sides. Choose **Linked** to use the left offset for all four sides.
 - **Floor** adds a solid layer below the sockets. Adjust thickness and bottom chamfer, include the outer offsets, or give the floor a separate 3MF color. Under **Cell coverage**, click individual cells to leave their sockets open. Selections stay relative to the front left as you resize the grid. Suppress the floor to restore the original open grid.
 - **Outer wall** raises a rim above the socket tops. Select any combination of sides and set the height, thickness and outside corner radius. The wall adds its thickness to the footprint on each selected side. Check **Model envelope** against the available drawer space.
+  - Enable **Corner layer holder** to support another grid where two selected walls meet. Select all four sides for four supports. A flat grid rests on the tops, 9.8 mm above the wall. A grid with a stackable bottom nests inside the tapered corners and rests on ledges 6 mm above the wall. The holders follow the outer offsets. For a stackable grid with the same cell count, leave the lower grid’s offsets at zero.
+- **Stackable bottom** adds a 4.75 mm tapered box profile under the outer sockets, with or without a floor. Outer offsets stay clear. Choose a **Rail layout** to match the layer below.
+  - **Box-fitting** (default) adds four L-shaped corners and a 14 mm section centered on every 42 mm cell along each outer edge. The gaps clear the walls of neighboring boxes.
+  - **Full edges** runs continuously around the perimeter for one stackable box spanning the entire grid.
+  - **Corners only** keeps just the four L-shaped feet. Check bridging and supports in your slicer, especially on wider grids.
 - **Handle** adds a grip on the grid edge or above a wall. Choose a style and adjust the dimensions in the panel or viewport. Width and center offset fit the available space automatically. Check bridging and support settings in your slicer.
   - **Match wall thickness** starts on for new handles with adjustable thickness. The thickness follows the active wall on the chosen side, within the profile’s limits. Turn matching off to set it separately. The manual value also applies when that side has no wall. Base thickness stays independent.
   - **Curve out** adds a circular bend at the grid or wall top. Set the inside **Bend radius** and **Bend angle** from 0° (upright) to 90° (horizontal). The opening and stem dimensions follow the tilted handle. On a finger opening, the wall bends above the slot. The Curved pull uses its own bend at the tip.
@@ -167,16 +172,19 @@ Use **Duplicate** on a handle to place a second one on the opposite side, or ano
 Adding hardware to an open grid also adds an editable 3.2 mm floor. If the current floor is too thin, the feature library shows the thickness it will use. Undo reverses both changes together. Suppressing or deleting the floor pauses its hardware. Removing hardware leaves the floor in place.
 
 - **Magnet pockets** cut into the top of the floor. The defaults match the Box pattern with four 6.5 mm diameter pockets per cell, 2.4 mm deep on a 26 mm pitch. Choose either diagonal for two magnets per cell.
-- **Mounting holes** offers two layouts. **Single hole** places one hole per selected cell with X and Y offsets from its center. **Corner tabs** opens the center of each selected cell and leaves four rounded supports. Starting from the defaults, you get a 3.4 mm through hole in each tab with a 6.5 mm counterbore 2.4 mm deep. The holes are 26 mm apart. Larger heads move the holes closer together to clear the socket walls. Magnet pockets and rubber feet skip cells with tabs.
-  Both layouts accept M3, M4 and M5 presets, custom dimensions and a choice of straight holes, 90° countersinks or cylindrical counterbores.
+- Under **Mounting holes**, choose **Single hole** to position one hole using X and Y offsets from each cell center. Choose **Corner tabs** to open the center and keep four rounded supports. Both layouts accept M3, M4 and M5 presets, custom dimensions and a choice of straight holes, 90° countersinks or cylindrical counterbores.
 - **Rubber feet** makes recesses for adhesive pads or adds printed feet. Choose **Bottom** in the camera menu to see the underside. Four-corner placement measures the inset from the grid edges before outer offsets. Other placements use one foot per selected cell with editable X and Y offsets. Printed feet export as a separate 3MF part for material assignment. Check the raised underside for support in your slicer.
 
-Under **Placement**, choose every cell, corners or **Pick cells**. Open sockets are skipped. The editor checks for 0.5 mm clearance between features and reserves 0.8 mm below blind cuts. Use the floor adjustment button if you increase a cut depth and need more material. Check the final dimensions and fit against your hardware before printing.
+Under **Placement**, choose every cell, corners or **Pick cells**. Open sockets are skipped. Magnet pockets and rubber feet also skip cells with tabs. The editor checks for 0.5 mm clearance between features and reserves 0.8 mm below blind cuts. Use the floor adjustment button if you increase a cut depth and need more material. Check the final dimensions and fit against your hardware before printing.
+
+![Open 3 × 2 base grid with four rounded mounting tabs and recessed through holes per cell](docs/images/grid-corner-tabs.png)
+
+To make this grid, choose **Add feature → Mounting holes → Corner tabs**. Each tab has a 3.4 mm through hole with a 6.5 mm counterbore 2.4 mm deep. The holes are 26 mm apart. Larger heads move the holes closer together to clear the socket walls.
 
 </details>
 
 <details>
-<summary><strong>Box walls, labels, partitions and windows</strong></summary>
+<summary><strong>Box walls, cut-outs, labels, partitions and windows</strong></summary>
 
 Under **Box walls**, **Standard wall thickness** is shared by Box and Cut-out. The default is 1.25 mm. Choose 0.65–2.6 mm to adjust the shell, partition, transparent panes, tab top, ribs and transparent bottom together. The foot profile, stacking seat and 0.6 mm crown stay fixed.
 
@@ -186,7 +194,7 @@ Both box presets offer **Flat** and **Stackable** top edges. Set **Surface offse
 
 Add **Label tab** for a rear shelf below the stacking seat. On flush or shallow inserts, a small relief exposes the shelf. **Tab width** can cover the whole box, the left half or the right half. The text and its padding stay inside the selected area.
 
-**Tab support** defaults to **Full width**, a wedge under the selected area. Choose **Center rib** for a single rib beneath the shelf. A half tab covers the entire center rib. Enable **Side wall ribs** to support the shelf along the side walls it touches. A rear glass slot or through pattern extends the center rib to the floor. Check the bridge paths across the rib in your slicer before printing.
+**Tab support** defaults to **Full width**, a wedge under the selected area. Choose **Center rib** for a single rib beneath the shelf. A half tab covers the entire center rib. Enable **Side wall ribs** to support the shelf along the side walls it touches. A rear cut-out, glass slot or through pattern extends the center rib to the floor. Check the bridge paths across the rib in your slicer before printing.
 
 Leave **Label text** empty for a blank tab, or enter a line of text and press Enter. Choose Barlow or IBM Plex Mono in regular or bold under **Font**. Existing labels use Barlow. **Font size** sets the letter size in millimeters. **Text height** sets the Z depth for engraved lettering or the Z height for raised lettering.
 
@@ -208,11 +216,15 @@ On Box, **Match Finger Scoop** trims the front row of openings where the scoop m
 
 Choose **Box color**, **Transparent** or **Custom color** for the recess ceiling. A transparent ceiling matches the standard wall thickness and extends one wall thickness beyond the opening on every side. This leaves a ledge under the clear panel, including around the rounded corners. With the default 1.25 mm wall, a 16 × 16 mm opening takes an 18.5 × 18.5 mm panel. Changing the wall thickness recalculates the overlap and cut depth. Other materials allow manual depth. **Bottom support** leaves box-colored ribs from the print bed to the underside of the ceiling. Choose **None**, **Cross**, **Vertical** (front to back) or **Horizontal** (left to right). Use 3MF to assign clear or colored filament to the separate **Recess ceiling** part.
 
-### Wall patterns and windows
+### Wall patterns, cut-outs and windows
 
 Choose **Add feature** and select **Front wall**, **Right wall**, **Back wall** or **Left wall**. The same side buttons appear under **Box walls**. Each side starts plain and has its own timeline entry. Suppress, rename or delete one side without affecting the others. **Duplicate** copies its settings to the opposite side if free, then another unused side. When all four sides are present the copy starts suppressed on the original side.
 
 Select a wall in the timeline and choose its **Wall feature**. **Pattern** fits staggered rows of hexagons or diamonds up to the top edge, with the last row opening into the rim. Choose **Small**, **Medium**, or **Large** and either engrave the symbols 0.4 mm deep or cut through the full wall and stacking lip. Where a solid insert, shallow floor, or label shelf backs the pattern, a narrow channel gives the through-holes an exit.
+
+**Cut-out** opens the wall through the rim, without a pane or guides. **Full depth** follows the inside floor. On a flush insert, it cuts the outer wall down to the shoulder above the feet. Turn off **Full depth** to leave a sill, or drag the depth handle in the preview.
+
+Choose **Straight** for vertical sides or **Angled** to narrow the opening toward the bottom. The angle is measured from vertical on each side. **Width at rim** includes both top arcs. Set the top and bottom arc radii independently, with 0 for a sharp corner. The editor fits the angle and radii to the available space and shows the remaining flat width at the bottom.
 
 For **Window (glass)**, set the pane width and glass thickness. On stackable boxes, the side guides follow the rim’s stepped and tapered cross section. The editor uses the glass thickness to calculate a rectangular pane height that clears the stacking socket. On flat boxes, the recommended pane height is flush with the top. Slide the glass down through the rim into the side guides until it reaches the bottom stop. The slot allows 0.2 mm clearance at each side and face.
 
@@ -231,7 +243,15 @@ With **Finger scoop** enabled on a box, select the front window and turn on **St
 
 In **Base grid**, **Box** or **Cut-out**, choose **Add feature → New sketch** and click a face. Draw a profile and choose **Pocket cut** to remove material, **Extrude** to add it, or **Sketch only** to save the drawing for later. On an open grid, add a **Floor** first if you want to sketch inside a socket. The centerlines cross at the module center projected onto the selected plane. Curved faces use a tangent plane at the picked point.
 
-In the sketch editor, place a rectangle or ellipse with opposite corners. Place a circle or regular polygon with a center and perimeter point. Click points to join lines. An arc uses a start, a point on the curve, and an endpoint. Continue a path with another line or arc, or choose **Close path** to add the closing segment. Select a text shape and choose **Font** to set its typeface independently. Sketch text uses the same four choices as the label tab and defaults to Barlow. **Alignment** places the start, center, or end of the text at the shape’s anchor on its baseline. Each shape defaults to left alignment.
+In the sketch editor, place a rectangle or ellipse with opposite corners. Place a circle or regular polygon with a center and perimeter point. Each **Line** takes two clicks, one at each end. For **Arc**, click the start, a point on the curve, then the end. Each edge stays separately editable. Snap endpoints together in any order to form a closed outline. The enclosed area shades in when it is ready for **Pocket cut** or **Extrude**. Open edges stay unfilled.
+
+Use **Polyline** to draw a connected path as one vector. After the first segment, switch between **Add arc** and **Add line** below the drawing. Choose **Close path** to finish with a straight closing segment.
+
+Choose **Trim** (scissors) and hover over a line, arc or circle. Click to remove the red section between intersections or from an intersection to a free end. A circle needs two distinct intersections. For a semicircle, draw a line through the circle’s center, trim one half of the circle, then trim both overhanging ends of the line. The closed profile shades in. Press **Esc** or choose **Done** to finish. Each click can be undone separately, including any constraints removed with the section.
+
+Choose **Extend** beside **Trim** and hover near the end of an individual line or arc. The green preview follows the line’s direction or the arc’s curvature to the first intersection with another line, arc or circle. Click to extend and attach the endpoint. If the other edge overhangs the joint, use **Trim** to remove the excess. Press **Esc** or choose **Done** to finish.
+
+Select a text shape and choose **Font** to set its typeface independently. Sketch text uses the same four choices as the label tab and defaults to Barlow. **Alignment** places the start, center, or end of the text at the shape’s anchor on its baseline. Each shape defaults to left alignment.
 
 Select a vector to edit its anchor and dimensions. Connected segments share endpoints. Lines support length and angle, horizontal, or vertical constraints. Arcs support radius, start angle, and sweep. Dimension changes take effect on Enter or when the field loses focus.
 
@@ -331,9 +351,9 @@ For a 90° arc join, choose **Perpendicular**, click the curved stroke near the 
 
 ### Construction geometry and automatic constraints
 
-The compass button in the toolbar toggles construction mode for new vectors. The matching button in each vector row converts an existing shape between profile and construction geometry. Dashed guides can drive dimensions and relations. Cuts and extrusions ignore them. An isolated straight line is always a guide. Choose **Sketch only** to save a drawing made entirely of guides. A sketch used by an existing feature needs at least one profile.
+The compass button in the toolbar toggles construction mode for new vectors. The matching button in each vector row converts an existing shape between profile and construction geometry. Dashed guides can drive dimensions and relations. Cuts and extrusions ignore them. Choose **Sketch only** to save open lines, arcs or guides before closing a profile. A sketch used by an existing feature needs at least one profile.
 
-**Auto constraints** is on by default. Watch the hint below the drawing for the proposed relation. Hold **Alt** (Option on Mac) while clicking to skip it for that pick, or clear the checkbox to turn off inference. Grid snapping is independent. A new point can join an existing handle or snap to a line or arc midpoint. Lines can snap horizontally or vertically. Tangency is available between lines and circles, between circles, and at connected line–arc joints. Delete an inferred relation from the sidebar to release it.
+**Auto constraints** is on by default. Watch the hint below the drawing for the proposed relation. Hold **Alt** (Option on Mac) while clicking to skip it for that pick, or clear the checkbox to turn off inference. Grid snapping is independent. A new point can join an existing handle or snap to a line or arc midpoint. When drawing a line or arc, you can also snap either endpoint to a circle’s rim or the drawn part of an arc. Lines can snap horizontally or vertically. Tangency is available between lines and circles, between circles, and at connected line–arc joints. Delete an inferred relation from the sidebar to release it.
 
 Choose **Constraints → Point on centerline**, then click a sketch point and the horizontal or vertical guide. The point can slide along that guide. Apply the other guide to the same point to pin it at the module center.
 
@@ -367,7 +387,9 @@ Select a relation in **Dimensions & relations** to highlight its references. The
 | Concentric | Choose two circles, arcs or ellipses to share a center. Their sizes remain independent. |
 | Collinear | Choose two straight edges to keep them on the same infinite line. |
 | Symmetric | Choose a module centerline or a straight sketch edge as the axis, then two points or two matching edges. For ellipses use a module centerline. Select circle centers to mirror position alone, or select circumferences to link radii too. |
-| Point on curve | Choose a point and a circle, ellipse or arc in either order. The point can slide along the curve and stays within the ends of an arc. |
+| Point on arc | Pick a sketch point and the curved stroke in either order. The point can slide along the arc between its endpoints. |
+| Point on circle | Pick a sketch point and a circle’s rim in either order. The point follows the circumference when the circle moves or changes size. |
+| Point on ellipse | Pick a sketch point and the ellipse’s rim in either order. The point can slide along the ellipse. |
 
 ### Drive a position, size or angle
 

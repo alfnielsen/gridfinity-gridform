@@ -1,8 +1,9 @@
 import { addGridFeatures, gridCorner, gridOffset, gridPitch as pitch, socketHeight, socketBase } from "./gridFeatures";
 import {
   activePartitions, dividerHeight, partitionSpan, applyWallFeature, boxInterior, fittedPaneWidth, labelReach, paneFit, seatInset,
-  shelfTipThickness, shoulderZ, wallArea, wallProfile,
+  cutoutPath, shelfTipThickness, shoulderZ, wallArea,
 } from "./wallFeatures";
+import { footProfile, socketProfile } from "./gridStacking";
 import type { Font } from "opentype.js";
 import type { HookProfile } from "./handleHook";
 import {
@@ -122,11 +123,7 @@ function boxCavity<S>(
       floor,
       top + 0.2 - floor,
     );
-  const sections: Section[] = wallProfile(floor, top, true, wall).map(([inset, z]) =>
-    [w - 2 * inset, h - 2 * inset, 3.75 - inset, z],
-  );
-  sections.push([w - 1.2, h - 1.2, 3.15, top + 4]);
-  return k.profile(sections);
+  return k.profile(socketProfile(w, h, top, floor, wall));
 }
 export function labelPosition(
   font: Font,
@@ -259,12 +256,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     top - shoulderZ + (stackable ? stackingLipHeight : 0),
   );
   const feet = k.repeat(p, "feet", () => {
-    let foot = k.profile([
-      [35.6, 35.6, 0.8, 0],
-      [37.2, 37.2, 1.6, 0.8],
-      [37.2, 37.2, 1.6, 2.6],
-      [41.5, 41.5, 3.75, 4.75],
-    ]);
+    let foot = k.profile(footProfile(pitch, pitch));
     if (p.magnets)
       for (const x of [-13, 13])
         for (const y of [-13, 13])
@@ -347,7 +339,12 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
         -w / 2,
         span,
       );
-      const scoop = gap > 0 ? k.group([curve, k.copyAt(curve, [span + gap, 0, 0])]) : curve;
+      let scoop = gap > 0 ? k.group([curve, k.copyAt(curve, [span + gap, 0, 0])]) : curve;
+      if (pane?.kind === "cutout") {
+        // Clear the scoop separately so the cut doesn't reach into a nearby divider.
+        const opening = k.sidePrism(cutoutPath(area, pane), front - 0.3, r + 0.4);
+        scoop = k.cut(scoop, k.rotateZ(opening, 90));
+      }
       voidShape = k.cut(voidShape, scoop);
     }
   }
@@ -385,7 +382,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
         throw Error(`The text would cut through the tab. Use a depth below ${wall} mm or full-width support.`);
       // A rear opening can remove the base of a diagonal rib. Start it on the floor there.
       const rear = p.walls?.back;
-      const openBack = rear?.kind === "window" || (rear?.kind === "pattern" && rear.finish === "through");
+      const openBack = rear?.kind === "window" || rear?.kind === "cutout" || (rear?.kind === "pattern" && rear.finish === "through");
       const rib = openBack
         ? k.block([-wall / 2, shelfFront, cavityFloor], [wall / 2, back, underside])
         : wedge(underside, wall);

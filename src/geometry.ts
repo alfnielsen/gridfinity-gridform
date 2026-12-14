@@ -49,10 +49,12 @@ import {
 
 import {
   joinedMirrorOutline,
+  type OutlineEdge,
   sketchGeometry,
   projectBoundary,
   outlineFromBoundary,
 } from "./sketchGeometry";
+import { edgeLoops } from "./sketchProfiles";
 import { solveSketch } from "./sketchConstraints";
 import type { Boundary, Sketch } from "./model";
 const rect = (w: number, h: number, r: number) =>
@@ -181,6 +183,20 @@ const cad: Omit<PresetKernel<Shape3D>, "pane"> = {
   },
   letter: letterTab,
 };
+
+function drawOutline(edges: OutlineEdge[]): Drawing {
+  const pen = draw(edges[0].a);
+  for (const edge of edges) {
+    if (edge.kind === "arc") pen.threePointsArcTo(edge.b, edge.mid);
+    else {
+      // Distinguish an explicit chord from the arc with the same endpoints.
+      if (edges.length === 2)
+        pen.lineTo([(edge.a[0] + edge.b[0]) / 2, (edge.a[1] + edge.b[1]) / 2]);
+      pen.lineTo(edge.b);
+    }
+  }
+  return pen.close();
+}
 
 function drawing(e: Entity): Drawing {
   switch (e.kind) {
@@ -615,18 +631,13 @@ export function buildModel(
         const profiles = entities.filter(isProfile).map((e) => {
           if (!s.mirrorAxis) return drawing(e);
           const joined = joinedMirrorOutline(e, s.mirrorAxis, center);
-          if (joined) {
-            const pen = draw(joined.edges[0].a);
-            for (const edge of joined.edges) {
-              if (edge.kind === "arc") pen.threePointsArcTo(edge.b, edge.mid);
-              else pen.lineTo(edge.b);
-            }
-            return pen.close();
-          }
+          if (joined) return drawOutline(joined.edges);
           const original = drawing(e);
           const direction: Pt = s.mirrorAxis === "horizontal" ? [1, 0] : [0, 1];
           return original.fuse(original.mirror(direction, center, "plane"));
         });
+        const loops = edgeLoops(entities, s.mirrorAxis, center);
+        for (const loop of loops) profiles.push(drawOutline(loop));
         if (!profiles.length) continue;
         const plane = new Plane(face.origin, planeX(face.normal), face.normal);
         const profile = profiles.reduce((a, b) => a.fuse(b));
@@ -637,6 +648,10 @@ export function buildModel(
             const patch = "faces" in placed ? placed.faces() : placed.face();
             patch.mesh(meshOptions);
             features.profiles[s.id] = patch.meshEdges(meshOptions).lines;
+            if (loops.length) {
+              features.profileEdges ??= {};
+              features.profileEdges[s.id] = loops.flat().map(edge => edge.id);
+            }
           } catch { /* No displayable outline. */ }
         }
         sketches.set(s.id, {

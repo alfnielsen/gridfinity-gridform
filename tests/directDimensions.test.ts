@@ -24,6 +24,26 @@ test("base handles use the grid pitch and whole cell and height limits", () => {
   expect(height.change(dimensionValue(height, 99))).toEqual({ units: 24 });
 });
 
+test("cut-out handles measure the rim opening and depth down to the floor", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const cut = { kind: "cutout", width: 40, angle: 15, topRadius: 2, bottomRadius: 4 } as const;
+  doc.presets.box.walls = { front: cut, back: cut };
+  const [width, depth] = directDimensions(doc, "front", null);
+  expect(width.label).toBe("Cut-out width");
+  expect(width.anchor).toEqual([20, -41.75, 24.8]);
+  expect(depth.anchor[2]).toBeCloseTo(6.8);
+  expect(depth.max).toBe(18);
+  expect(depth.axis).toEqual([0, 0, -1]);
+  expect(depth.change(7)).toEqual({ walls: { front: { ...cut, depth: 7 }, back: cut } });
+  doc.presets.box.scoop = true;
+  doc.presets.box.walls.right = cut;
+  const [sideWidth, sideDepth] = directDimensions(doc, "right", null);
+  const center = (14.2 * 0.72 + 1.25 + 1 - 5) / 2;
+  expect(sideDepth.anchor[1]).toBeCloseTo(center);
+  expect(sideWidth.anchor[1]).toBeCloseTo(center + 20);
+});
+
 test("the pane height handle moves the free edge and preserves the other walls", () => {
   const doc = initialProject();
   doc.mode = "box";

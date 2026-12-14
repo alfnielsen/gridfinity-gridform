@@ -153,7 +153,7 @@ export function sketchGeometry(e: Entity) {
   return { handles, curves };
 }
 
-type OutlineEdge =
+export type OutlineEdge =
   | { kind: "line"; a: Pt; b: Pt }
   | { kind: "arc"; a: Pt; b: Pt; mid: Pt; radius: number; sweep: number };
 export type MirrorOutline = { edges: OutlineEdge[]; seamEdges: Set<number> };
@@ -322,14 +322,20 @@ export function nearestOnSegment(p: Pt, a: Pt, b: Pt): Pt {
     t = dot2(minus(p, a), v) / (dot2(v, v) || 1);
   return plus(a, scale(v, Math.max(0, Math.min(1, t))));
 }
+// A radial snap is valid only on the drawn part of a circular arc.
+export function radialProjection(
+  p: Pt, { center, radius, start, sweep }: NonNullable<Boundary["arc"]>,
+): Pt | null {
+  const v = minus(p, center);
+  const a = length(v) ? angle(v) : start;
+  const along = (((Math.sign(sweep) * (a - start)) % 360) + 360) % 360;
+  return along <= Math.abs(sweep) + 1e-7 ? plus(center, polar(radius, a)) : null;
+}
+
 export function nearestOnBoundary(p: Pt, edge: Boundary) {
   if (edge.arc) {
-    const { center, radius, start, sweep } = edge.arc;
-    const v = minus(p, center),
-      a = angle(v),
-      along = (((Math.sign(sweep) * (a - start)) % 360) + 360) % 360;
-    if (along <= Math.abs(sweep) + 1e-7)
-      return plus(center, polar(radius, length(v) ? a : start));
+    const projected = radialProjection(p, edge.arc);
+    if (projected) return projected;
     const first = edge.points[0],
       last = edge.points.at(-1)!;
     return length(minus(p, first)) <= length(minus(p, last)) ? first : last;

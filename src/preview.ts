@@ -255,16 +255,21 @@ export function previewBuilder(api: ManifoldToplevel) {
             points.push(segment);
             continue;
           }
-          // The scoop follows a clockwise quarter-circle from the floor to the wall.
           const [cy, cz] = segment.center;
-          const radius = cz - points[points.length - 1][1];
-          for (let i = 1; i <= 12; i++) {
-            const angle = -Math.PI / 2 - (i * Math.PI) / 24;
+          const [y, z] = points[points.length - 1];
+          const radius = Math.hypot(y - cy, z - cz);
+          const start = Math.atan2(z - cz, y - cy);
+          // Both the scoop and the wall corners use the short arc, in either direction.
+          const delta = Math.atan2(segment.end[1] - cz, segment.end[0] - cy) - start;
+          const sweep = Math.atan2(Math.sin(delta), Math.cos(delta));
+          for (let i = 1; i < 12; i++) {
+            const angle = start + sweep * i / 12;
             points.push([
               cy + radius * Math.cos(angle),
               cz + radius * Math.sin(angle),
             ]);
           }
+          points.push(segment.end);
         }
         if (signedArea(points) < 0) points.reverse();
         const extrusion = keep(M.extrude(points, depth));
