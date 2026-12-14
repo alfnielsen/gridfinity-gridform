@@ -9,6 +9,14 @@ import {
 } from "../src/calibrationLine";
 import { angle, length, minus } from "../src/sketchGeometry";
 import {
+  alignImage,
+  flipImage,
+  imageAngle,
+  imageExtents,
+  imageTransform,
+  sketchAngle,
+} from "../src/imageOrientation";
+import {
   maxCalibrationZoom,
   navigateCalibration,
 } from "../src/calibrationView";
@@ -53,6 +61,10 @@ test("calibration frames the full image without sketch overlays or fading", () =
   expect(html).toContain('viewBox="-20 -45 60 30"');
   expect(html).toMatch(/<image [^>]*opacity="1"/);
   expect(html).toContain("Known length (mm)");
+  expect(html).toContain('aria-label="Align image horizontally"');
+  expect(html).toContain('aria-label="Align image vertically"');
+  expect(html).toContain('aria-label="Flip image horizontally"');
+  expect(html).toContain('aria-label="Flip image vertically"');
   expect(html).toContain('aria-label="Horizontal"');
   expect(html).toContain('aria-label="Vertical"');
   expect(html).toContain("Angle (°)");
@@ -62,6 +74,59 @@ test("calibration frames the full image without sketch overlays or fading", () =
   expect(html).toContain('aria-label="Fit image"');
   expect(html).not.toContain("sketch-vectors");
   expect(html).not.toContain("dots");
+});
+
+test("alignment takes the shortest turn, keeps the picked pixels and preserves scale", () => {
+  const image = calibrateImage(reference, [-5, 37.5], [25, 22.5], 50)!;
+  const points = calibrationPoints(image);
+  const degrees = angle(minus(points[1], points[0]));
+  const horizontal = alignImage(image, points, 0);
+  expect(horizontal.rotation).toBeCloseTo(26.56505118);
+  expect(sketchAngle(horizontal, degrees)).toBeCloseTo(0);
+  const vertical = alignImage(image, points, 90);
+  expect(vertical.rotation).toBeCloseTo(-63.43494882);
+  expect(sketchAngle(vertical, degrees)).toBeCloseTo(-90);
+  expect(alignImage(image, [points[1], points[0]], 90).rotation).toBeCloseTo(
+    vertical.rotation!,
+  );
+  expect(calibrationPoints(vertical)).toEqual(points);
+  expect(vertical.width).toBe(image.width);
+  expect(vertical.source).toBe(image.source);
+  expect([vertical.x, vertical.y]).toEqual([image.x, image.y]);
+});
+
+test("rotation and reflections preserve the line lock in image coordinates", () => {
+  const rotated = { ...reference, rotation: 30 };
+  const flipped = flipImage(rotated, "flipX");
+  expect(sketchAngle(rotated, 12)).toBe(42);
+  expect(sketchAngle(flipped, 12)).toBe(-42);
+  expect(imageAngle(flipped, -42)).toBe(12);
+  expect(imageTransform(flipped)).toBe(
+    "translate(10 -30) rotate(30) scale(-1 1) translate(-10 30)",
+  );
+  const both = flipImage(flipped, "flipY");
+  expect(sketchAngle(both, 12)).toBe(42);
+  expect(imageTransform(both)).toContain("scale(-1 -1)");
+  for (const image of [rotated, flipped, both]) {
+    const points = rotateCalibrationLine(image, calibrationPoints(image), 12);
+    const aligned = alignImage(image, points, 0);
+    expect(sketchAngle(aligned, 12)).toBeCloseTo(0);
+  }
+});
+
+test("fit and calibration framing use the rotated image bounds", () => {
+  const face = { left: -20, right: 40, bottom: 10, top: 50 };
+  const vertical = fitImage(2, face, 90);
+  expect(vertical.width).toBeCloseTo(40);
+  expect(imageExtents({ ...reference, rotation: 90 }).width).toBeCloseTo(30);
+  const diagonal = imageExtents({
+    ...reference,
+    ...fitImage(2, face, -45),
+    rotation: -45,
+  });
+  expect(diagonal.width).toBeCloseTo(40);
+  expect(diagonal.height).toBeCloseTo(40);
+  expect(imageTransform(reference)).toBeUndefined();
 });
 
 test("the center moves the line, the ends resize it and a miss redraws", () => {

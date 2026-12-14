@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Pt, SketchImage } from "./model";
+import { imageExtents } from "./imageOrientation";
 import { length, minus, plus, scale } from "./sketchGeometry";
 
 type View = { center: Pt; zoom: number };
@@ -21,8 +22,9 @@ export function navigateCalibration(
   const zoom = Math.max(1, Math.min(maxCalibrationZoom, view.zoom * factor));
   const anchor = plus(view.center, scale(from, 1 / view.zoom));
   const [x, y] = minus(anchor, scale(to, 1 / zoom));
-  const halfWidth = image.width / 2;
-  const halfHeight = halfWidth / image.source.aspect;
+  const { width, height } = imageExtents(image);
+  const halfWidth = width / 2;
+  const halfHeight = height / 2;
   return {
     zoom,
     center: [

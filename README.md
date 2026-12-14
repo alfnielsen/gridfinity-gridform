@@ -2,7 +2,7 @@
 
 Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. Start with a preset, adjust the fit in 3D and export an STL or 3MF file for your slicer. No CAD experience is required.
 
-**[Try Gridform in your browser](https://alfnielsen.github.io/gridfinity-module-maker/)**
+[![Try Gridform in your browser](docs/images/try-gridform.svg)](https://alfnielsen.github.io/gridfinity-module-maker/)
 
 [![License: MIT](public/license-mit.svg)](LICENSE) [![GitHub Repo stars](public/github-repo.svg)](https://github.com/alfnielsen/gridfinity-module-maker)
 
@@ -10,18 +10,38 @@ Gridform is an open-source app for designing **Gridfinity base grids, boxes and 
 https://img.shields.io/github/stars/alfnielsen/gridfinity-module-maker?style=flat&logo=github&logoColor=white&label=Repo%20%E2%98%85&color=007ec6
 -->
 
-[Handles](#base-grid-handles) · [Boxes](#box-designs) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
-
-![Gridform editor showing a divided box labeled M3 SCREWS, with the feature timeline on the left and editable dimensions on the 3D model](docs/images/gridform-editor.png)
+[Base grids](#base-grids) · [Boxes](#boxes) · [Handles](#base-grid-handles) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
 
 ## What you can make
 
 Gridfinity is a modular storage system. A base grid holds your boxes and inserts in place so you can rearrange a drawer without reprinting the whole organizer.
 
-| Base grid | Box | Cut-out |
+### Base grids
+
+Choose **Base grid** and set **Columns** and **Rows**. Each cell measures 42 × 42 mm. The grids and boxes below use the same scale.
+
+| 1 × 1 grid | 2 × 1 grid | 3 × 2 grid |
+| :---: | :---: | :---: |
+| ![Open base grid with one square cell](docs/images/base-grid-1x1.png) | ![Open base grid with two cells side by side](docs/images/base-grid-2x1.png) | ![Open base grid with three columns and two rows](docs/images/base-grid.png) |
+| 42 × 42 mm | 84 × 42 mm | 126 × 84 mm |
+
+### Boxes
+
+Choose **Box** and set the footprint in cells. Increase **Height units** by 1U to add 7 mm. The heights below include the stacking rim.
+
+| 1 × 1 box · 2U | 2 × 1 box · 3U | 3 × 2 box · 4U |
+| :---: | :---: | :---: |
+| ![Shallow square box with one open compartment](docs/images/box-1x1-2u.png) | ![Undivided rectangular box spanning two cells](docs/images/box-2x1-3u.png) | ![Deep, open box spanning all six cells of a three-by-two grid](docs/images/box-3x2-4u.png) |
+| 17.8 mm tall | 24.8 mm tall | 31.8 mm tall |
+
+A **3 × 2** grid fits one large box, three **2 × 1** boxes or six **1 × 1** boxes. You can also mix sizes by placing a **2 × 1** box beside a **1 × 1** box in each row.
+
+### Adding features
+
+| Grid with magnet pockets | Labeled box | Cut-out insert |
 | --- | --- | --- |
-| ![Open grid with three columns and two rows](docs/images/base-grid.png) | ![Stackable box with a divider, label and hexagon pattern](docs/images/box.png) | ![Solid insert with nine round pockets in three sizes](docs/images/cut-out.png) |
-| Fit a grid to your drawer. Fill gaps along the edges, add handles, or make room for magnets and mounting screws. | Sort small parts with dividers, label tabs and finger scoops. Add a window to see inside a stack. | Give each tool its own recess. Draw the shape directly or trace a photo scaled to a known measurement. |
+| ![Three-by-two grid with four round magnet pockets in the floor of each cell](docs/images/grid-magnet-pockets.png) | ![Stackable box with a divider, label and hexagon pattern](docs/images/box.png) | ![Solid insert with nine round pockets in three sizes](docs/images/cut-out.png) |
+| Choose **Add feature → Magnet pockets** to add a floor with four recesses per cell. | Sort small parts with dividers, label tabs and finger scoops. Add a window to see inside a stack. | Give each tool its own recess. Draw the shape directly or trace a photo scaled to a known measurement. |
 
 ### Base grid handles
 
@@ -71,6 +91,8 @@ Compare how **Pocket cut** and **Extrude** use the same sketch.
 - **Export for printing.** Choose **STL** for a single mesh or **3MF** to assign different filaments to parts such as the rim, lettering and windows in your slicer.
 
 ## Make your first box
+
+![Gridform editor showing a divided box labeled M3 SCREWS, with the feature timeline on the left and editable dimensions on the 3D model](docs/images/gridform-editor.png)
 
 To recreate the screw organizer in the editor screenshot, [run Gridform locally](#run-locally) and choose **Box**.
 
@@ -209,9 +231,13 @@ To trace a photo or drawing, choose **Add reference image** in the open sketch r
 
 Choose **Move image** and drag the image on the sketch. **Center X** and **Center Y** update as you drag. The image keeps its scale and your vectors stay in place. Each drag is one undoable move. Choose **Done** or another drawing tool when finished.
 
+Open **Rotate & flip** to enter an image rotation in degrees, turn the image 90° left or right, or flip it horizontally or vertically. Positive angles rotate counterclockwise around the image center. The image keeps its scale, and **Fit to face** accounts for the rotation.
+
 Choose **Calibrate image** to show the full image beside the timeline. The reference line starts 15% down from the top and spans 70% of the image width. Drag the line between its endpoints to move it without changing its length or angle. Drag either endpoint to adjust it, or drag elsewhere on the image to draw a new line. The length follows the current scale until you enter a known distance in millimeters. You can then fine-tune the endpoints without changing that distance.
 
-Choose **Horizontal** (0°) or **Vertical** (90°), or enter an **Angle** in degrees counterclockwise from horizontal. This locks the direction when you drag an endpoint or redraw the line. Click the lock to return to free dragging. Rotating keeps the measured span whenever it fits within the image. If the span is too long, the line shortens to fit. A known length you entered stays unchanged.
+To straighten a photo, draw the reference line along a slanted edge. At the top, under **Align image to line**, choose **Horizontal** or **Vertical**. The image and line turn together using the shortest rotation. Choose **Apply scale** to keep the result. You can also align to a saved line under **Rotate & flip**.
+
+To change the line alone, use the lower **Horizontal** (0°) or **Vertical** (90°) buttons, or enter an **Angle** in degrees counterclockwise from horizontal. This locks the direction when you drag an endpoint or redraw the line. Click the lock to return to free dragging. Rotating keeps the measured span whenever it fits within the image. If the span is too long, the line shortens to fit. A known length you entered stays unchanged.
 
 For precise placement, scroll over a detail to zoom or use **+** and **−**. Hold Space and drag, drag with the middle or right mouse button, or toggle **Pan** using the hand icon. On touchscreens, pinch to zoom and drag with two fingers to pan. **Fit image** restores the full view and exits Pan. These controls leave the measurement unchanged.
 
@@ -431,6 +457,10 @@ Open the local URL printed by Vite.
 | `bun run build` | Type-check the app and build the static site in `dist/`. |
 | `bun run preview` | Serve the built site locally. |
 
+### Deploy to own server
+
+After `bun install`, run `bun run build` in the project directory. Upload the entire contents of `dist/` to your web server and serve them as a static website over HTTP or HTTPS. The server doesn't need Bun.
+
 ### Deploy to GitHub Pages
 
 In the repository, open **Settings → Pages** and choose **GitHub Actions** as the source.
@@ -439,7 +469,7 @@ To publish the current version of `main`, open **Actions → Promote main to rel
 
 Direct pushes to `release` also publish the site. To redeploy the existing release, open **Actions → Deploy Gridform to GitHub Pages → Run workflow** and select `release`.
 
-The build uses relative URLs so it works under `/gridfinity-module-maker/` or at a domain root. For other static hosts, serve the entire contents of `dist/` over HTTP or HTTPS. Keep `index.html`, the SVGs and `assets/` together. The browser loads JavaScript modules, workers and WebAssembly, so opening the HTML directly via `file://` won't work.
+The build uses relative URLs so it works under `/gridfinity-module-maker/` or at a domain root.
 
 ### How Gridform works
 

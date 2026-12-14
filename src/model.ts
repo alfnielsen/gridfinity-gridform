@@ -278,7 +278,11 @@ export type SketchImage = {
   source: { name: string; dataUrl: string; aspect: number };
   // Fractions from the image's top left, independent of placement and scale.
   calibration?: [Pt, Pt];
+  // The angle lock is relative to the source, before rotation and flips.
   calibrationAngle?: number;
+  rotation?: number;
+  flipX?: boolean;
+  flipY?: boolean;
   opacity: number;
   width: number;
   x: number;

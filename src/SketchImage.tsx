@@ -1,5 +1,7 @@
 import {
   Expand,
+  FlipHorizontal2,
+  FlipVertical2,
   Hand,
   ImagePlus,
   Lock,
@@ -10,6 +12,8 @@ import {
   MoveVertical,
   Plus,
   Replace,
+  RotateCcw,
+  RotateCw,
   Ruler,
   Trash2,
 } from "lucide-react";
@@ -21,18 +25,27 @@ import {
   translateCalibrationLine,
 } from "./calibrationLine";
 import { maxCalibrationZoom, useCalibrationView } from "./calibrationView";
+import {
+  alignImage,
+  flipImage,
+  imageAngle,
+  imageExtents,
+  imageTransform,
+  sketchAngle,
+} from "./imageOrientation";
 import type { Pt, SketchImage } from "./model";
 import { numberField } from "./numberField";
 import { angle, length, minus, plus } from "./sketchGeometry";
 
 type Bounds = { left: number; right: number; bottom: number; top: number };
 
-export function fitImage(aspect: number, face: Bounds) {
+export function fitImage(aspect: number, face: Bounds, rotation = 0) {
   const { left, right, bottom, top } = face;
+  const unit = imageExtents({ width: 1, source: { aspect }, rotation });
   return {
     x: (left + right) / 2,
     y: (bottom + top) / 2,
-    width: Math.min(right - left, (top - bottom) * aspect),
+    width: Math.min((right - left) / unit.width, (top - bottom) / unit.height),
   };
 }
 
@@ -76,6 +89,97 @@ export function calibrateImage(
     calibration: [fraction(start), fraction(end)],
     calibrationAngle,
   };
+}
+
+function ImageOrientation({
+  image,
+  line,
+  change,
+}: {
+  image: SketchImage;
+  line?: [Pt, Pt];
+  change: (label: string, next: SketchImage) => void;
+}) {
+  const rotation = image.rotation ?? 0;
+  function rotate(degrees: number) {
+    change("Rotate reference image", { ...image, rotation: degrees % 360 });
+  }
+  return (
+    <div
+      className="image-orientation"
+      role="group"
+      aria-label="Image orientation"
+    >
+      {numberField("Image rotation (°)", rotation, rotate)}
+      <div className="orientation-buttons">
+        <button
+          type="button"
+          aria-label="Rotate image left"
+          title="Rotate image left 90°"
+          onClick={() => rotate(rotation + 90)}
+        >
+          <RotateCcw />
+        </button>
+        <button
+          type="button"
+          aria-label="Rotate image right"
+          title="Rotate image right 90°"
+          onClick={() => rotate(rotation - 90)}
+        >
+          <RotateCw />
+        </button>
+        <button
+          type="button"
+          aria-label="Flip image horizontally"
+          title="Flip image horizontally"
+          aria-pressed={!!image.flipX}
+          onClick={() =>
+            change("Flip image horizontally", flipImage(image, "flipX"))
+          }
+        >
+          <FlipHorizontal2 />
+        </button>
+        <button
+          type="button"
+          aria-label="Flip image vertically"
+          title="Flip image vertically"
+          aria-pressed={!!image.flipY}
+          onClick={() =>
+            change("Flip image vertically", flipImage(image, "flipY"))
+          }
+        >
+          <FlipVertical2 />
+        </button>
+      </div>
+      {line && (
+        <div className="align-image">
+          Align image to line
+          <div className="orientation-buttons">
+            <button
+              type="button"
+              aria-label="Align image horizontally"
+              title="Rotate the image until the reference line is horizontal"
+              onClick={() =>
+                change("Align image horizontally", alignImage(image, line, 0))
+              }
+            >
+              <MoveHorizontal /> Horizontal
+            </button>
+            <button
+              type="button"
+              aria-label="Align image vertically"
+              title="Rotate the image until the reference line is vertical"
+              onClick={() =>
+                change("Align image vertically", alignImage(image, line, 90))
+              }
+            >
+              <MoveVertical /> Vertical
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function CalibrationLine({ start, end }: { start: Pt; end: Pt }) {
@@ -126,7 +230,7 @@ function CalibrationLine({ start, end }: { start: Pt; end: Pt }) {
 }
 
 export function ImageCalibration({
-  image,
+  image: initialImage,
   apply,
   cancel,
 }: {
@@ -134,8 +238,9 @@ export function ImageCalibration({
   apply: (image: SketchImage) => void;
   cancel: () => void;
 }) {
-  const { x, y, width, source } = image;
-  const height = width / source.aspect;
+  const [image, setImage] = useState(initialImage);
+  const { x, y } = image;
+  const { width, height } = imageExtents(image);
   const [points, setPoints] = useState(() => calibrationPoints(image));
   const [start, end] = points;
   const [lockedAngle, setLockedAngle] = useState(image.calibrationAngle);
@@ -143,10 +248,12 @@ export function ImageCalibration({
     text: string;
     original: [Pt, Pt];
   }>();
-  const currentAngle = lockedAngle ?? angle(minus(end, start));
+  const localAngle = lockedAngle ?? angle(minus(end, start));
+  const currentAngle = Number(sketchAngle(image, localAngle).toFixed(6));
   function setDirection(degrees: number, original = points) {
-    setLockedAngle(degrees);
-    setPoints(rotateCalibrationLine(image, original, degrees));
+    const local = imageAngle(image, degrees);
+    setLockedAngle(local);
+    setPoints(rotateCalibrationLine(image, original, local));
   }
   const [value, setValue] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
@@ -226,6 +333,14 @@ export function ImageCalibration({
 
   return (
     <section className="image-calibration" aria-label="Calibrate image">
+      <ImageOrientation
+        image={image}
+        line={points}
+        change={(_, next) => {
+          setImage(next);
+          view.reset();
+        }}
+      />
       <svg
         ref={view.svg}
         className={view.panning ? "panning" : undefined}
@@ -250,10 +365,12 @@ export function ImageCalibration({
           drag.current = null;
         }}
       >
-        <g ref={drawing} transform={view.transform}>
+        <g transform={view.transform}>
           <ImageUnderlay image={image} opacity={100} />
-          <g transform="scale(1 -1)">
-            <CalibrationLine start={start} end={end} />
+          <g ref={drawing} transform={imageTransform(image)}>
+            <g transform="scale(1 -1)">
+              <CalibrationLine start={start} end={end} />
+            </g>
           </g>
         </g>
       </svg>
@@ -317,7 +434,7 @@ export function ImageCalibration({
             type="button"
             title="Horizontal · 0°"
             aria-label="Horizontal"
-            aria-pressed={lockedAngle !== undefined && lockedAngle % 180 === 0}
+            aria-pressed={lockedAngle !== undefined && currentAngle % 180 === 0}
             onClick={() => setDirection(0)}
           >
             <MoveHorizontal />
@@ -327,7 +444,7 @@ export function ImageCalibration({
             title="Vertical · 90°"
             aria-label="Vertical"
             aria-pressed={
-              lockedAngle !== undefined && Math.abs(lockedAngle % 180) === 90
+              lockedAngle !== undefined && Math.abs(currentAngle % 180) === 90
             }
             onClick={() => setDirection(90)}
           >
@@ -340,7 +457,7 @@ export function ImageCalibration({
               type="number"
               step="any"
               title="Degrees counterclockwise from horizontal"
-              value={angleEdit?.text ?? Number(currentAngle.toFixed(6))}
+              value={angleEdit?.text ?? currentAngle}
               onFocus={(event) => event.target.select()}
               onChange={(event) => {
                 const original = angleEdit?.original ?? points;
@@ -368,9 +485,7 @@ export function ImageCalibration({
             aria-label="Lock angle"
             aria-pressed={lockedAngle !== undefined}
             onClick={() =>
-              setLockedAngle(
-                lockedAngle === undefined ? currentAngle : undefined,
-              )
+              setLockedAngle(lockedAngle === undefined ? localAngle : undefined)
             }
           >
             {lockedAngle === undefined ? <LockOpen /> : <Lock />}
@@ -451,6 +566,7 @@ export function ImageUnderlay({
   return (
     <image
       href={source.dataUrl}
+      transform={imageTransform(image)}
       x={x - width / 2}
       y={-y - height / 2}
       width={width}
@@ -484,8 +600,9 @@ export function ImageMoveTarget({
   } | null>(null);
   const height = image.width / image.source.aspect;
   function point(event: React.PointerEvent<SVGRectElement>): Pt {
+    // Drag in the sketch frame even when the hit target itself is rotated.
     const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(
-      event.currentTarget.getScreenCTM()!.inverse(),
+      (event.currentTarget.parentNode as SVGGElement).getScreenCTM()!.inverse(),
     );
     return [p.x, p.y];
   }
@@ -504,6 +621,11 @@ export function ImageMoveTarget({
   return (
     <rect
       className="image-move-target"
+      transform={
+        image.rotation
+          ? `rotate(${image.rotation} ${image.x} ${image.y})`
+          : undefined
+      }
       x={image.x - image.width / 2}
       y={image.y - height / 2}
       width={image.width}
@@ -681,6 +803,14 @@ export function SketchImageControls({
               Move image
             </button>
           </div>
+          <details>
+            <summary>Rotate &amp; flip</summary>
+            <ImageOrientation
+              image={image}
+              line={image.calibration && calibrationPoints(image)}
+              change={change}
+            />
+          </details>
           <details ref={details}>
             <summary>Size &amp; position</summary>
             {numberField(
@@ -698,7 +828,10 @@ export function SketchImageControls({
             <button
               className="secondary"
               onClick={() =>
-                adjust("Fit image to face", fitImage(image.source.aspect, face))
+                adjust(
+                  "Fit image to face",
+                  fitImage(image.source.aspect, face, image.rotation),
+                )
               }
             >
               Fit to face

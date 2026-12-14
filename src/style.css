@@ -1175,10 +1175,48 @@ h3 {
 }
 .image-move-target { cursor: grab; }
 .image-move-target:active { cursor: grabbing; }
+.image-orientation, .align-image {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  font-size: 13px;
+}
+.image-orientation .number-field { margin: 0; }
+.image-orientation .number-field input { width: 82px; padding: 6px; }
+.orientation-buttons {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #cdd2c4;
+  background: #fcfcf8;
+  border-radius: 8px;
+}
+.orientation-buttons button {
+  color: #43503c;
+  border-radius: 4px;
+  min-width: 32px;
+  height: 31px;
+  padding: 0 7px;
+  gap: 5px;
+}
+.orientation-buttons button:hover { background: #e6eadf; }
+.orientation-buttons button[aria-pressed="true"] { background: #f8e3d2; color: #994a27; }
+.orientation-buttons svg { width: 16px; height: 16px; stroke-width: 1.65; }
+.sketch-image .image-orientation { margin-top: 8px; }
+.sketch-image .image-orientation .number-field { width: 100%; }
+.image-calibration > .image-orientation {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 10px;
+  column-gap: 14px;
+}
 .sketch-options > fieldset { display: contents; }
 .image-calibration {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
   background: #eff1e8;
@@ -1483,8 +1521,16 @@ h3 {
     height: max(510px, 70dvh);
   }
   .sketching .workspace:has(.image-calibration) {
-    height: 72%;
+    height: 78%;
   }
+  .image-calibration > .image-orientation,
+  .image-calibration form { padding: 5px; gap: 5px; }
+  .image-calibration > svg { padding: 9px; }
+  .image-calibration .number-field { font-size: 13px; gap: 4px; }
+  .image-calibration form > .number-field input { width: 82px; padding: 6px; }
+  .image-calibration .calibration-angle input { width: 66px; }
+  .image-calibration .view-tools button { width: 27px; }
+  .image-calibration .image-actions button { padding-inline: 8px; }
   .workbench:has(.image-calibration) > .inspector {
     flex: 1;
     overflow: auto;
