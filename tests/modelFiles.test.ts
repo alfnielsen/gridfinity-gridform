@@ -18,7 +18,11 @@ test("JSON preserves presets, suppressed features, sketch images and parameter b
   for (const kind of boxKinds("box"))
     Object.assign(box, boxFeatureChange(box, "box", kind, "add"));
   Object.assign(box, boxFeatureChange(box, "box", "label", "toggle"));
-  box.walls = { front: { kind: "cutout", width: 30, depth: 12, angle: 15, topRadius: 2, bottomRadius: 4 } };
+  box.walls = {
+    front: { kind: "cutout", width: 30, depth: 12, angle: 15, topRadius: 2, bottomRadius: 4 },
+    left: { kind: "open", cornerRadius: 6 },
+    right: { kind: "open" },
+  };
   Object.assign(box, boxFeatureChange(box, "box", "front", "toggle"));
   project.presets.custom.walls = { right: { kind: "cutout", width: 22, offset: -8, bottomOffset: 2, topRadius: 3, bottomRadius: 0 } };
   const sketch: Sketch = {

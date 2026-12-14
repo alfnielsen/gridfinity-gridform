@@ -3,6 +3,7 @@ import init from "replicad-opencascadejs/src/replicad_with_exceptions.js";
 import {
   drawRectangle,
   getFont,
+  importSTEP,
   iterTopo,
   loadFont,
   makeBox,
@@ -17,7 +18,7 @@ import { projectEdge } from "../src/sketchGenerators";
 import { edgePicker, applyEdgeEdit } from "../src/sketchEdgeEdit";
 import { smartDimension } from "../src/smartDimension";
 import { createFeaturePicker, featureHighlight } from "../src/featureHighlight";
-import { binarySTL } from "../src/export";
+import { binarySTL, exportModel } from "../src/export";
 import { glassWindowFit, patternLayout, wallArea } from "../src/wallFeatures";
 import {
   bodyColor,
@@ -170,6 +171,24 @@ test("separate cuts of the same depth keep separate highlighted floors", () => {
     face.normal[2] > 0.999 && Math.abs(face.origin[2] - 19) < 0.001);
   expect(floors.map(([hash]) => features.owners[Number(hash)]).sort()).toEqual(["first","second"]);
 }, 30000);
+
+for (const mode of ["grid", "box", "custom"] as const) {
+  test(`STEP preserves the ${mode} solid and its volume in millimeters`, async () => {
+    const doc = fixture(mode);
+    if (mode === "custom") {
+      const sketch = sketchOnTop(doc, [circle(3)], 21);
+      doc.steps = [sketch, { kind: "cut", id: "pocket", depth: 2, sketch: sketch.id }];
+    }
+    const expected = buildModel(doc);
+    const file = exportModel(doc, "step");
+    const header = new TextDecoder().decode(file.slice(0, 1024));
+    expect(header).toContain("AUTOMOTIVE_DESIGN");
+    expect(header).toContain("PRODUCT('Gridform ");
+    const restored = await importSTEP(new Blob([file]));
+    expect([...iterTopo(restored.wrapped, "solid")]).toHaveLength(1);
+    expect(measureVolume(restored)).toBeCloseTo(measureVolume(expected), 4);
+  }, 30000);
+}
 
 test("suppressing a source sketch pauses its cuts in the exported solid without activating duplicate cuts", () => {
   const doc = fixture("custom");

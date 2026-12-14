@@ -1,6 +1,6 @@
 # Gridform
 
-Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. Choose a template or **New model** in the library, adjust the fit in 3D and export an STL or 3MF file for your slicer. No CAD experience is required.
+Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. Choose a template or **New model** in the library, adjust the fit in 3D and export STL or 3MF for printing, STEP for CAD, or a SolidCraft design for further editing. No CAD experience is required.
 
 [![Try Gridform in your browser](docs/images/try-gridform.svg)](https://alfnielsen.github.io/gridfinity-gridform/)
 
@@ -89,6 +89,7 @@ Compare how **Pocket cut** and **Extrude** use the same sketch.
 - **Reuse a shape.** Draw one hole or slot, then repeat it in a row, a grid or a circle. Edit the original to update every copy.
 - **Revisit earlier choices.** Change a feature or temporarily turn it off in the timeline. Gridform saves each preset and its history in your browser.
 - **Export for printing.** Choose **STL** for a single mesh or **3MF** to assign different filaments to parts such as the rim, lettering and windows in your slicer.
+- **Continue in CAD.** Choose **SolidCraft** for editable sketches and parameters or **STEP** for the finished solid.
 
 ## Make your first box
 
@@ -106,7 +107,7 @@ For a single-color print, choose **Engraved** lettering and export **STL**. A fl
 
 ## Saved models
 
-Gridform opens on **Home**. Click the Gridform logo or title to return from the editor. Click any section heading to collapse or expand it.
+Gridform opens on **Home**. Choose **Home** or **Library** directly from the editor’s top bar. The Gridform logo and title also take you home. Click any section heading to collapse or expand it. On Home or Library, choose **Base grid**, **Box** or **Cut-out** in the top bar to start a blank model of that type. In the editor, these buttons switch between the current model’s presets.
 
 Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Both groups are sorted by name. Use **Search models** and **Filter by type** together to narrow the results. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
 
@@ -226,11 +227,15 @@ On Box, **Match Finger Scoop** trims the front row of openings where the scoop m
 
 Choose **Box color**, **Transparent** or **Custom color** for the recess ceiling. A transparent ceiling matches the standard wall thickness and extends one wall thickness beyond the opening on every side. This leaves a ledge under the clear panel, including around the rounded corners. With the default 1.25 mm wall, a 16 × 16 mm opening takes an 18.5 × 18.5 mm panel. Changing the wall thickness recalculates the overlap and cut depth. Other materials allow manual depth. **Bottom support** leaves box-colored ribs from the print bed to the underside of the ceiling. Choose **None**, **Cross**, **Vertical** (front to back) or **Horizontal** (left to right). Use 3MF to assign clear or colored filament to the separate **Recess ceiling** part.
 
-### Wall patterns, cut-outs and windows
+### Open ends, wall patterns, cut-outs and windows
 
 Choose **Add feature** and select **Front wall**, **Right wall**, **Back wall** or **Left wall**. The same side buttons appear under **Box walls**. Each side starts plain and has its own timeline entry. Suppress, rename or delete one side without affecting the others. **Duplicate** copies its settings to the opposite side if free, then another unused side. When all four sides are present the copy starts suppressed on the original side.
 
-Select a wall in the timeline and choose its **Wall feature**. **Pattern** fits staggered rows of hexagons or diamonds up to the top edge, with the last row opening into the rim. Choose **Small**, **Medium**, or **Large** and either engrave the symbols 0.4 mm deep or cut through the full wall and stacking lip. Where a solid insert, shallow floor, or label shelf backs the pattern, a narrow channel gives the through-holes an exit.
+Select a wall in the timeline and set **Wall feature** to **Open-ended** to remove the whole side down to the inside floor. The neighboring walls end where the rounded floor corners begin. Leave them square or enable **Round adjacent corners** and set **Corner radius** in millimeters. The radius applies to the exposed upper corners of both neighboring walls. Dividers keep square ends. For a tray with a level rim, choose **Flat** under **Top edge**.
+
+Opening the front temporarily hides the finger scoop. Opening the back temporarily hides the label tab. Returning the wall to **Plain** restores those features. On a flush insert, increase **Surface offset** under **Top edge** to give the walls height.
+
+**Pattern** fits staggered rows of hexagons or diamonds up to the top edge, with the last row opening into the rim. Choose **Small**, **Medium**, or **Large** and either engrave the symbols 0.4 mm deep or cut through the full wall and stacking lip. Where a solid insert, shallow floor, or label shelf backs the pattern, a narrow channel gives the through-holes an exit.
 
 **Cut-out** opens the wall through the rim, without a pane or guides. **Horizontal offset** moves it from the center of the usable span. Facing the wall from outside, enter a negative distance for left or a positive distance for right. If the opening fills the available width, reduce **Width at rim** first.
 
@@ -291,7 +296,7 @@ Choose **Apply scale** to resize the image around its center and remember the li
 
 ![The calibration line spans the two marks on the spanner drawing, with Known length set to 50 mm](docs/images/sketch-calibration.png)
 
-Each sketch can store one reference image locally. Choose **Sketch only** to save it before drawing. You can replace or remove the image without changing your vectors. Only sketch geometry contributes to the 3D model and STL or 3MF exports. Editable JSON files include reference images.
+Each sketch can store one reference image locally. Choose **Sketch only** to save it before drawing. You can replace or remove the image without changing your vectors. Only sketch geometry contributes to the 3D model and SolidCraft, STEP, STL or 3MF exports. Editable Gridform JSON files include reference images.
 
 Choose an icon in the left side panel under **Constraints** or **Dimensions**, then follow the prompt below the drawing. Click the highlighted tool again or press Escape to cancel. On narrow screens, switch between **Constraints** and **Details** to add constraints and edit their values in the same panel.
 
@@ -468,9 +473,27 @@ Sketch and feature editors have their own undo and redo controls while you work.
 </details>
 
 <details>
-<summary><strong>STL, 3MF and filament assignments</strong></summary>
+<summary><strong>Editable SolidCraft designs</strong></summary>
 
-Each of the three presets has its own timeline saved in this browser. Both export formats use millimeters. Choose **Export 3MF** for multicolor printing.
+Choose **SolidCraft** (**SC** on narrow screens) in the top toolbar. Open the downloaded `.sc` file in SolidCraft with **File → Open**. The exporter runs locally in the browser and targets SolidCraft 0.56.0.
+
+Try the **AA battery holder** template. Open its sketch in the SolidCraft timeline to change a circle radius. In **Parameters**, change `PocketDepth` from 20 to 18 to make all eight pockets shallower. Keep a Gridform JSON copy if you also want to edit the project in Gridform.
+
+- Standard grids, boxes and cut-outs use native profiles, extrusions and patterns. Change `Columns`, `Rows` or `HeightUnits` to resize the preset. Use whole numbers for cell counts. A parameter linked to a model dimension drives that dimension in SolidCraft. Sketch variables share one namespace, so duplicate names gain a suffix.
+- Planar sketches support circles, rectangles, ellipses, polygons, lines and arcs. Pocket cuts and extrusions use those sketches. Radius, diameter, position and point-to-point dimensions can retain formulas. Gridform expressions use numbers in millimeters, degrees or counts. SolidCraft stores these variables as unitless numbers and applies units at the feature or dimension.
+- The export notice identifies fixed bases and unsupported links. Specialized presets such as scoop bins, windowed boxes, labels and grids with hardware use an embedded STEP base. Check the SolidCraft timeline for repair warnings before modifying imported geometry. User sketches and operations above that base remain separate.
+- Suppressed features and reference images are omitted. Some constraints, projected geometry and generated copies keep the solved geometry without the original relationships. Check overlapping or nested outlines in SolidCraft, which can interpret inner profiles as holes. For text sketches, sketches on curved faces or Push/Pull edits, use **STEP**.
+
+</details>
+
+<details>
+<summary><strong>STEP, STL, 3MF and filament assignments</strong></summary>
+
+All three formats use millimeters and export the active module.
+
+Choose **STEP** in the top toolbar to download a `.step` file. In SolidCraft, choose **File → Open** and select the file. The finished solid includes cuts, extrusions and edge treatments. Gridform sketches, parameters, timeline entries and filament assignments stay out of the STEP file. Use **Export** in the sidebar to save an editable Gridform JSON file.
+
+Choose **Export 3MF** for multicolor printing.
 
 Enable **Color top edge** or **Color tab top surface** to choose a color for either body. Both default to the box color and always export as separate parts when present. Choose **Transparent** under **Color tab top surface** to preview a clear tab. Assign clear filament to **Label tab** in your slicer. Switching back to **Solid** restores the previous color. The label tab part covers one standard wall thickness at the top of the shelf. Full-width support tapers at the front tip.
 
@@ -572,7 +595,7 @@ If the page is blank and the browser requests `/src/main.tsx`, Pages is serving 
 
 ### How Gridform works
 
-Gridform runs locally and is built with Bun and TypeScript. Three.js displays a lightweight Manifold preview while you edit preset dimensions and features. The preview reuses repeated feet, screw holes, and grid sockets. Choosing STL or 3MF builds the printable model with OpenCascade in a separate worker. Face selection and sketch operations in every module also use OpenCascade for precise sketch and edge references.
+Gridform runs locally and is built with Bun and TypeScript. Three.js displays a lightweight Manifold preview while you edit preset dimensions and features. The preview reuses repeated feet, screw holes, and grid sockets. A separate worker builds the solid with OpenCascade for export. STEP uses the solid directly. STL and 3MF use meshes generated from it. Face selection and sketch operations in every module also use OpenCascade for precise sketch and edge references.
 
 **Gridform was made 100% with AI.**
 

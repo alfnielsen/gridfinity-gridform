@@ -310,11 +310,12 @@ function boxMask(
     ];
   }
   if (isWallSide(f.kind) && p.walls?.[f.kind]?.kind === "open") {
-    const { radius, half, ends, top } = openEndFit(p, mode, f.kind);
-    const regions = [sideRegion(f.kind, 0, 0, w, h, 0, 2 * half, -openEndInset, 0, shoulderZ, top)];
+    const side = f.kind;
+    const { radius, half, ends, top } = openEndFit(p, mode, side);
+    const regions = [sideRegion(side, 0, 0, w, h, 0, 2 * half, -openEndInset, 0, shoulderZ, top)];
     const depth = topEdge === "stackable" ? seatInset : t;
     if (radius) ends.forEach((present, i) => {
-      if (present) regions.push(sideRegion(f.kind as Side, 0, 0, w, h,
+      if (present) regions.push(sideRegion(side, 0, 0, w, h,
         (i ? -1 : 1) * (half - depth / 2), depth, -openEndInset - radius, -openEndInset, top - radius, top));
     });
     return regions;

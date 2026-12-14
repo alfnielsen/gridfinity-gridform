@@ -24,6 +24,20 @@ test("base handles use the grid pitch and whole cell and height limits", () => {
   expect(height.change(dimensionValue(height, 99))).toEqual({ units: 24 });
 });
 
+test("open end radius handle follows a surviving wall and fits the available height", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const p = doc.presets.box;
+  p.walls = { front: { kind: "open", cornerRadius: 6 }, right: { kind: "open" } };
+  const [radius] = directDimensions(doc, "front", null);
+  expect(radius.label).toBe("Corner radius");
+  expect(radius.anchor).toEqual([-41.75, -32, 24.8]);
+  expect(radius.change(4)).toEqual({ walls: { ...p.walls, front: { kind: "open", cornerRadius: 4 } } });
+  p.surfaceOffset = 1;
+  expect(directDimensions(doc, "front", null)[0].value).toBe(4.8);
+  expect(directDimensions(doc, "right", null)).toHaveLength(0);
+});
+
 test("cut-out handles measure the rim opening and depth down to the floor", () => {
   const doc = initialProject();
   doc.mode = "box";

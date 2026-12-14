@@ -107,6 +107,27 @@ input[type="checkbox"] {
   color: #c3c8bf;
   letter-spacing: 0.1px;
 }
+.main-nav {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: #171d19;
+  border-radius: 8px;
+}
+.main-nav button {
+  padding: 0 17px;
+  min-height: 34px;
+  border-radius: 6px;
+  color: #dbdfd6;
+  font-size: 15px;
+  font-weight: 600;
+}
+.main-nav button:hover { background: #333a33; }
+.main-nav button[aria-current] {
+  background: #492e20;
+  box-shadow: inset 0 0 0 1px var(--orange);
+  color: #ffb389;
+}
 .header-actions {
   display: flex;
   align-items: center;
@@ -128,11 +149,31 @@ input[type="checkbox"] {
   width: 16px;
   height: 16px;
 }
-.stl-export {
+.app-shell .product {
+  white-space: nowrap;
+}
+.secondary-export {
   color: #dbdfd6;
   padding: 5px;
   font-size: 13px;
 }
+.secondary-export[aria-busy="true"] {
+  color: var(--orange);
+  opacity: 1;
+}
+.sc-short { display: none; }
+.export-notes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff1dc;
+  padding: 8px 16px;
+  gap: 12px;
+  font-size: 14px;
+  overflow: auto;
+  max-height: 20vh;
+}
+.export-notes strong { margin-right: 6px; }
 .export-btn {
   white-space: nowrap;
 }
@@ -1543,6 +1584,52 @@ h3 {
   .summary-box {
     margin-bottom: 22px;
   }
+}
+@media (max-width: 1550px) {
+  .app-shell .brand-divider, .app-shell .product { display: none; }
+}
+@media (max-width: 1380px) {
+  .app-shell .app-header { padding-inline: 16px; column-gap: 12px; }
+  .app-shell .main-nav button { padding-inline: 10px; }
+  .app-shell .header-actions { gap: 8px; }
+}
+@media (min-width: 751px) and (max-width: 1230px) {
+  .app-shell .app-header {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    height: auto;
+    padding-block: 9px;
+    row-gap: 8px;
+  }
+  .app-shell .brand { justify-self: start; }
+  .app-shell .header-actions { grid-area: 1 / 2; }
+  .app-shell .module-list { width: 100%; }
+}
+@media (max-width: 690px) {
+  .main-nav { order: 1; width: 100%; }
+  .main-nav button { flex: 1; }
+}
+@media (max-width: 750px) {
+  .app-shell .main-nav { order: 1; width: 100%; }
+  .app-shell .main-nav button { flex: 1; }
+  .app-shell .app-header { padding-inline: 10px; }
+}
+@media (max-width: 530px) {
+  .app-shell .brand span { display: none; }
+}
+@media (max-width: 440px) {
+  .sc-short { display: inline; }
+  .sc-name { display: none; }
+}
+@media (max-width: 398px) {
+  .export-btn svg { display: none; }
+  .app-shell .header-actions { gap: 3px; }
+  .app-shell .history-buttons button { padding: 5px; }
+}
+@media (max-width: 350px) {
+  .app-shell .app-header { column-gap: 4px; padding-inline: 5px; }
+  .app-shell .secondary-export { padding-inline: 3px; }
+  .app-shell .export-btn { padding-inline: 6px; }
 }
 @media (max-width: 1160px) {
   .brand-divider,

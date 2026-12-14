@@ -302,6 +302,42 @@ test("tab supports follow the selected material for full width, center, and side
   }
 });
 
+test("open ends round two side walls on every orientation and preserve the floor", () => {
+  const { box, custom } = initialProject().presets;
+  const p = { ...box, cols: 3, topEdge: "flat" as const, wallThickness: 1.6 };
+  const open = { kind: "open" } as const;
+  const rounded = { ...open, cornerRadius: 6 };
+  const plainVolume = preview(p, "box").volume;
+  const loss = 6 ** 2 * (1 - Math.PI / 4) * p.wallThickness;
+  for (const side of ["front", "right", "back", "left"] as const) {
+    const square = preview({ ...p, walls: { [side]: open } }, "box");
+    const curved = preview({ ...p, walls: { [side]: rounded } }, "box");
+    expect(square.volume).toBeLessThan(plainVolume);
+    // The preview tessellates each quarter circle with short chords.
+    expect(Math.abs(square.volume - curved.volume - 2 * loss)).toBeLessThan(0.3);
+    expect(curved.bounds).toEqual(square.bounds);
+    expect(curved.panes).toHaveLength(0);
+  }
+  const adjacent = (front: WallFeature) => preview({ ...p, walls: { front, left: open } }, "box");
+  expect(Math.abs(adjacent(open).volume - adjacent(rounded).volume - loss)).toBeLessThan(0.15);
+  const walls = { front: rounded, back: open, left: rounded, right: open };
+  const flat = preview({ ...p, walls, label: true, scoop: true }, "box");
+  expect(flat.bounds[1][2]).toBeCloseTo(6.8);
+  expect(flat.volume).toBeCloseTo(preview({ ...p, walls }, "box").volume, 5);
+  expect(preview({ ...custom, walls }, "custom").volume).toBeCloseTo(preview(custom, "custom").volume, 5);
+});
+
+test("opposing rounded openings leave room for a window even on a single cell", () => {
+  const { box } = initialProject().presets;
+  const open = { kind: "open", cornerRadius: 60 } as const;
+  const pane = { kind: "window", width: 40 } as const;
+  const p = { ...box, cols: 1, rows: 1, walls: { front: open, back: open, right: pane } };
+  const area = wallArea(p, "box", "right");
+  expect(area.left).toBeCloseTo(-area.right);
+  expect(maxPaneWidth(area, true)).toBeCloseTo(3);
+  expect(preview(p, "box").volume).toBeGreaterThan(0);
+});
+
 test("wall cut-outs preview straight and tapered through cuts on every side without panes", () => {
   const box = { ...initialProject().presets.box, topEdge: "flat" as const };
   const cut = { kind: "cutout", width: 30, depth: 10, topRadius: 0, bottomRadius: 0 } as const;

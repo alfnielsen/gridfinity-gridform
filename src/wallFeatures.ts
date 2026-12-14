@@ -143,19 +143,29 @@ const neighbors = {
   front: ["right", "left"], right: ["back", "front"],
   back: ["left", "right"], left: ["front", "back"],
 } as const;
+const endMargin = 5;
+
+function wallBounds(p: Params, mode: "box" | "custom", side: Side) {
+  const { surfaceOffset, surfaceZ, topEdge } = boxSettings(p, mode);
+  const stackable = topEdge === "stackable";
+  const nominal = 7 * p.units;
+  const top = nominal + (stackable ? stackingLipHeight : 0);
+  const horizontal = side === "front" || side === "back";
+  const half = ((horizontal ? p.cols : p.rows) * gridPitch - 0.5) / 2;
+  const outer = -((horizontal ? p.rows : p.cols) * gridPitch - 0.5) / 2;
+  return { surfaceOffset, surfaceZ, stackable, nominal, top, half, outer };
+}
 
 export function openEndFit(p: Params, mode: "box" | "custom", side: Side) {
-  const { surfaceZ, topEdge } = boxSettings(p, mode);
-  const top = 7 * p.units + (topEdge === "stackable" ? stackingLipHeight : 0);
-  const horizontal = side === "front" || side === "back";
-  const run = (horizontal ? p.rows : p.cols) * gridPitch - 0.5;
-  const half = ((horizontal ? p.cols : p.rows) * gridPitch - 0.5) / 2;
+  const { surfaceZ, top, half, outer } = wallBounds(p, mode, side);
   const feature = p.walls?.[side];
   const requested = feature?.kind === "open" ? feature.cornerRadius ?? 0 : 0;
   const ends = neighbors[side].map(s => p.walls?.[s]?.kind !== "open");
-  // Leave the usual 5 mm margins and space for a 3 mm pane plus its guides,
-  // even when both ends of a short wall are rounded.
-  const maxRadius = ends.some(Boolean) ? Math.min(round(top - surfaceZ), (run - 10 - 6) / 2) : 0;
+  // Share the run between opposing ends. A new neighboring wall feature
+  // must still fit a minimum-width pane and its guides.
+  const reserve = 3 + 2 * (guideOverlap + glassClearance);
+  const maxRun = -outer - endMargin - reserve / 2;
+  const maxRadius = ends.some(Boolean) ? Math.min(round(top - surfaceZ), maxRun) : 0;
   return { ends, half, top, surfaceZ, maxRadius, radius: Math.min(requested, maxRadius) };
 }
 
@@ -174,22 +184,16 @@ export function wallProfile(floor: number, top: number, stackable: boolean, wall
 
 export function wallArea(p: Params, mode: "box" | "custom", side: Side) {
   const wallThickness = wallWidth(p);
-  const { surfaceZ, surfaceOffset, topEdge } = boxSettings(p, mode);
-  const stackable = topEdge === "stackable";
-  const nominal = p.units * 7;
-  const top = nominal + (stackable ? stackingLipHeight : 0);
-  const endWall = side === "front" || side === "back";
-  const length = (endWall ? p.cols : p.rows) * 42 - 0.5;
-  const outer = -((endWall ? p.rows : p.cols) * 42 - 0.5) / 2;
+  const { surfaceZ, surfaceOffset, stackable, nominal, top, half, outer } = wallBounds(p, mode, side);
   const { scoop, hasLabel } = wallAttachments(p, mode, surfaceOffset);
   const margin = (neighbor: Side) => {
-    if (p.walls?.[neighbor]?.kind === "open") return 5 + openEndFit(p, mode, neighbor).radius;
-    if (neighbor === "front") return Math.max(5, scoop + wallThickness + 1);
+    if (p.walls?.[neighbor]?.kind === "open") return endMargin + openEndFit(p, mode, neighbor).radius;
+    if (neighbor === "front") return Math.max(endMargin, scoop + wallThickness + 1);
     if (neighbor === "back" && hasLabel) return labelReach + wallThickness + 1;
-    return 5;
+    return endMargin;
   };
   const [start, end] = neighbors[side];
-  const left = -length / 2 + margin(start), right = length / 2 - margin(end);
+  const left = -half + margin(start), right = half - margin(end);
   // Flush inserts expose their exterior down to the shoulder above the feet.
   const defaultBottom = surfaceOffset === 0 || top - surfaceZ <= guideSkin + guideOverlap ? shoulderZ : surfaceZ;
   const pane = side === "front" ? p.walls?.front : undefined;

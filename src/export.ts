@@ -1,5 +1,52 @@
-import type { ModelMesh, Vec } from "./model";
-import { cross } from "./model";
+import { getOC, type Shape3D } from "replicad";
+import { buildModel, meshOptions, printBodies, type BodyOperation } from "./geometry";
+import { cross, titles, type ModelMesh, type Project, type Vec } from "./model";
+import { threeMF } from "./threeMF";
+
+export type ExportFormat = "sc" | "step" | "stl" | "3mf";
+
+export function exportModel(project: Project, format: Exclude<ExportFormat, "sc">) {
+  const name = titles[project.mode];
+  const operations: BodyOperation[] = [];
+  const solid = buildModel(project, undefined, format === "3mf" ? operations : undefined);
+  if (format === "step") return writeSTEP(solid, name);
+  if (format === "stl") return binarySTL(solid.mesh(meshOptions));
+
+  return threeMF(
+    name,
+    printBodies(solid, name, operations).map(part => ({
+      name: part.name,
+      color: part.color,
+      ...part.shape.mesh(meshOptions),
+    })),
+  ).buffer;
+}
+
+// Replicad's blobSTEP fixes the schema to AP242, whose header SolidCraft
+// warns about. Use OpenCascade directly to write a named AP214 solid.
+function writeSTEP(solid: Shape3D, name: string) {
+  const oc = getOC();
+  const writer = new oc.STEPControl_Writer_1();
+  const progress = new oc.Message_ProgressRange_1();
+  const path = "/gridform.step";
+  try {
+    oc.Interface_Static.SetCVal("write.step.schema", "AP214IS");
+    oc.Interface_Static.SetCVal("write.step.unit", "MM");
+    oc.Interface_Static.SetCVal("write.step.product.name", "Gridform " + name);
+    writer.Model(true).delete();
+    const mode = oc.STEPControl_StepModelType.STEPControl_AsIs as Parameters<typeof writer.Transfer>[1];
+    const done = oc.IFSelect_ReturnStatus.IFSelect_RetDone;
+    if (writer.Transfer(solid.wrapped, mode, true, progress) !== done || writer.Write(path) !== done)
+      throw Error("OpenCascade could not write the STEP file.");
+    const file = oc.FS.readFile(path);
+    oc.FS.unlink(path);
+    return file.buffer;
+  } finally {
+    progress.delete();
+    writer.delete();
+  }
+}
+
 export function binarySTL(mesh: Pick<ModelMesh, "triangles" | "vertices">) {
   const count = mesh.triangles.length / 3,
     buffer = new ArrayBuffer(84 + count * 50),

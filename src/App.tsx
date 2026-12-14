@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { Viewport, type Pick, type Selection } from "./Viewport";
+import type { ExportFormat } from "./export";
 import { directDimensions, type DirectDimension, type EditableStep } from "./directDimensions";
 import { ModelTools, tools, patternSources, newPattern, SolidFields, SectionPanel, MeasurePanel, ParameterPanel, type Panel, type Tool } from "./ModelTools";
 import { evaluateTable } from "./modelParameters";
@@ -29,8 +30,9 @@ import {
   historyShortcut,
   deleteShortcut,
 } from "./history";
-import type { Model } from "./projectStorage";
-import { Brand } from "./Brand";
+import { newModel, type Model } from "./projectStorage";
+import { MainNavigation, type StartView } from "./Brand";
+import { ModuleButtons } from "./ModuleButtons";
 import { ModelControls } from "./ModelControls";
 import { numberField } from "./numberField";
 import { WallEditor } from "./WallEditor";
@@ -50,6 +52,7 @@ import { boxInterior, minWallThickness, seatInset, wallWidth, nextPartitionPosit
 import { FontField } from "./FontField";
 import { moduleCenterInSketch } from "./sketchParameters";
 import {
+  initialProject,
   hasSketchProfile,
   defaultBottomRecess,
   defaultLettering,
@@ -80,6 +83,7 @@ const SketchEditor = lazy(async () => ({
 }));
 
 const repository = "alfnielsen/gridfinity-gridform";
+const formatName = (format: ExportFormat) => format === "sc" ? "SolidCraft" : format.toUpperCase();
 
 function RepoBadge() {
   const [stars, setStars] = useState<number | "private">();
@@ -120,118 +124,6 @@ function RepoBadge() {
   );
 }
 
-function ModuleIcon({ mode }: { mode: Mode }) {
-  const pt = (x: number, y: number, z: number) =>
-    [33 + x * 10 - y * 10, 19 + x * 5 + y * 5 - z * 9].join(",");
-  const poly = (points: number[][], color: string) => (
-    <polygon
-      points={points.map((p) => pt(p[0], p[1], p[2])).join(" ")}
-      fill={color}
-    />
-  );
-  return (
-    <svg viewBox="0 0 66 40" className="module-icon" aria-hidden="true">
-      <g stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round">
-        {mode === "grid" ? (
-          [
-            [-1.3, -1.3],
-            [0, -1.3],
-            [-1.3, 0],
-            [0, 0],
-          ].map(([x, y]) => (
-            <g key={x + "," + y}>
-              {poly(
-                [
-                  [x, y, 0.25],
-                  [x + 1.3, y, 0.25],
-                  [x + 1.3, y + 1.3, 0.25],
-                  [x, y + 1.3, 0.25],
-                ],
-                "var(--tile-top)",
-              )}
-              {poly(
-                [
-                  [x + 0.19, y + 0.19, 0.25],
-                  [x + 1.11, y + 0.19, 0.25],
-                  [x + 1.11, y + 1.11, 0.25],
-                  [x + 0.19, y + 1.11, 0.25],
-                ],
-                "var(--tile-hole)",
-              )}
-              {poly(
-                [
-                  [x, y + 1.3, 0.25],
-                  [x + 1.3, y + 1.3, 0.25],
-                  [x + 1.3, y + 1.3, -0.05],
-                  [x, y + 1.3, -0.05],
-                ],
-                "var(--tile-side)",
-              )}
-              {poly(
-                [
-                  [x + 1.3, y, 0.25],
-                  [x + 1.3, y + 1.3, 0.25],
-                  [x + 1.3, y + 1.3, -0.05],
-                  [x + 1.3, y, -0.05],
-                ],
-                "var(--tile-side)",
-              )}
-            </g>
-          ))
-        ) : (
-          <>
-            {poly(
-              [
-                [-1, -1, 0.95],
-                [1.3, -1, 0.95],
-                [1.3, 1, 0.95],
-                [-1, 1, 0.95],
-              ],
-              "var(--tile-top)",
-            )}
-            {poly(
-              [
-                [-1, 1, 0.95],
-                [1.3, 1, 0.95],
-                [1.3, 1, -0.35],
-                [-1, 1, -0.35],
-              ],
-              "var(--tile-side)",
-            )}
-            {poly(
-              [
-                [1.3, -1, 0.95],
-                [1.3, 1, 0.95],
-                [1.3, 1, -0.35],
-                [1.3, -1, -0.35],
-              ],
-              "var(--tile-top)",
-            )}
-            {mode === "box" ? (
-              poly(
-                [
-                  [-0.72, -0.72, 0.95],
-                  [1.01, -0.72, 0.95],
-                  [1.01, 0.72, 0.95],
-                  [-0.72, 0.72, 0.95],
-                ],
-                "var(--tile-hole)",
-              )
-            ) : (
-              <ellipse
-                cx="34"
-                cy="11.5"
-                rx="8"
-                ry="3.5"
-                fill="var(--tile-hole)"
-              />
-            )}
-          </>
-        )}
-      </g>
-    </svg>
-  );
-}
 function Counter({
   label,
   value,
@@ -322,10 +214,10 @@ const settingNames: Record<keyof Params, string> = {
   surfaceOffset: "Surface offset",
 };
 export function App({
-  model, onOpen, onHome,
+  model, onOpen, onNavigate,
 }: {
   model: Model;
-  onHome: () => void;
+  onNavigate: (view: StartView) => void;
   onOpen: (model: Model) => void;
 }) {
   const [history, setHistory] = useState(model.history);
@@ -405,7 +297,8 @@ export function App({
   const previewWorker = useRef<Worker | null>(null);
   const exportWorker = useRef<Worker | null>(null);
   const generation = useRef(0);
-  const [exporting, setExporting] = useState<"stl" | "3mf" | null>(null);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const [exportNotes, setExportNotes] = useState<string[]>([]);
   const [inspectDoc, setInspectDoc] = useState<Project | null>(null);
   const [builtExact, setBuiltExact] = useState(false);
   const exact = stepsFor(displayed).length > 0 || inspectDoc === displayed || !!pick;
@@ -643,22 +536,23 @@ export function App({
     setSelection("base");
     update({ ...doc, mode: m }, "Switch to " + titles[m]);
   };
-  function download(buffer: ArrayBuffer, format: "3mf" | "stl") {
+  function download(buffer: ArrayBuffer, format: ExportFormat) {
     const url = URL.createObjectURL(
-      new Blob([buffer], { type: "model/" + format }),
+      new Blob([buffer], { type: format === "sc" ? "application/octet-stream" : "model/" + format }),
     );
     const a = document.createElement("a");
     a.href = url;
     a.download = `gridfinity-${mode}-${p.cols}x${p.rows}${mode === "grid" ? "" : "x" + p.units + "u"}.${format}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    setNote(format.toUpperCase() + " exported");
+    setNote(formatName(format) + " exported");
   }
-  function exportFile(format: "3mf" | "stl") {
+  function exportFile(format: ExportFormat) {
     if (exportWorker.current || rolling || direct || linked.error) return;
     const worker = new Worker(new URL("./kernel.worker.ts", import.meta.url), { type: "module" });
     exportWorker.current = worker;
     setExporting(format);
+    setExportNotes([]);
     setNote("");
     function finish() {
       worker.terminate();
@@ -667,12 +561,17 @@ export function App({
     }
     worker.onmessage = ({ data }) => {
       finish();
-      if (data.file) download(data.file, format);
-      else setNote(format.toUpperCase() + " export failed · " + data.error);
+      if (data.file) {
+        download(data.file, format);
+        setExportNotes(data.warnings ?? []);
+      } else {
+        setNote(formatName(format) + " export failed · " + data.error);
+        if (format === "sc") setExportNotes([data.error]);
+      }
     };
     worker.onerror = e => {
       finish();
-      setNote(format.toUpperCase() + " export failed · " + (e.message || "Unable to load the modeling kernel."));
+      setNote(formatName(format) + " export failed · " + (e.message || "Unable to load the modeling kernel."));
     };
     worker.postMessage({ project: doc, action: format });
   }
@@ -927,30 +826,21 @@ export function App({
     }
     if(workbench.current)workbench.current.scrollTop=0;
   }
+  function leaveEditor(destination: StartView | "new") {
+    if (saveStatus === "Session only" && !confirm("This model could not be saved. Discard unsaved changes?")) return;
+    if ((sketch || pending) && !confirm("Discard the current draft and leave this model?")) return;
+    if (exporting && !confirm("Cancel the export and leave this model?")) return;
+    if (destination === "new") onOpen(newModel(undefined, { ...initialProject(), mode }));
+    else onNavigate(destination);
+  }
+  const exportDisabled = !ready || !!exporting || pending || rolling || !!linked.error;
   const toolProps:React.ComponentProps<typeof ModelTools>={choose:chooseTool,canPattern,disabled:!!direct || !!sketch || pending || rolling || busy,
     active:panel??(pick==="edge"?finishKind:pick==="push"?"push":undefined)};
   return (
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
       <header className="app-header" inert={modalOpen || !!direct}>
-        <Brand onHome={() => {
-          if (saveStatus === "Session only" && !confirm("This model could not be saved. Discard unsaved changes?")) return;
-          if ((sketch || pending) && !confirm("Discard the current draft and return to the library?")) return;
-          if (exporting && !confirm("Cancel the export and return to the library?")) return;
-          onHome();
-        }} />
-        <div className="module-list" role="group" aria-label="Module type" inert={!!sketch}>
-          {(["grid", "box", "custom"] as const).map((m) => (
-            <button
-              key={m}
-              disabled={pending}
-              aria-pressed={m === mode}
-              onClick={() => switchMode(m)}
-            >
-              <ModuleIcon mode={m} />
-              {m === "box" ? "Box" : m === "custom" ? "Cut-out" : titles[m]}
-            </button>
-          ))}
-        </div>
+        <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} />
+        <ModuleButtons mode={mode} onSelect={switchMode} disabled={pending} inert={!!sketch} />
         <div className="header-actions" inert={!!sketch}>
           {featureHistory && (!editing || featureHistory.entries.length > 1) ? (
             <HistoryControls history={featureHistory} onRestore={(i) =>
@@ -965,16 +855,26 @@ export function App({
           >
             <CircleHelp size={18} />
           </button>
-          <button className="stl-export" aria-label="Export STL" title="Export STL"
-            disabled={!ready || !!exporting || pending || rolling || !!linked.error} onClick={() => exportFile("stl")}>
-            {exporting === "stl" ? "Exporting…" : "STL"}
-          </button>
-          <button className="export-btn" disabled={!ready || !!exporting || pending || rolling || !!linked.error} onClick={() => exportFile("3mf")}>
+          {(["sc", "step", "stl"] as const).map(format => (
+            <button key={format} className="secondary-export" aria-label={"Export " + formatName(format)}
+              title={format === "sc" ? "Export SolidCraft design (.sc)" : format === "step" ? "Export STEP for CAD" : "Export STL"}
+              aria-busy={exporting === format}
+              disabled={exportDisabled} onClick={() => exportFile(format)}>
+              {format === "sc" ? <><span className="sc-name">SolidCraft</span><span className="sc-short">SC</span></> : formatName(format)}
+            </button>
+          ))}
+          <button className="export-btn" aria-label="Export 3MF" disabled={exportDisabled} onClick={() => exportFile("3mf")}>
             <ArrowDownToLine size={17} />
             {exporting === "3mf" ? "Exporting…" : "Export 3MF"}
           </button>
         </div>
       </header>
+      {exportNotes.length > 0 && (
+        <div className="export-notes" role="status">
+          <div><strong>SolidCraft export</strong> {exportNotes.join(" ")}</div>
+          <button aria-label="Dismiss export details" onClick={() => setExportNotes([])}><X size={16} /></button>
+        </div>
+      )}
       <main ref={workbench} className="workbench" inert={modalOpen}>
         <aside inert={!!direct} className="inspector" ref={inspector} aria-label="Feature settings">
           <ModelControls
@@ -1479,7 +1379,7 @@ export function App({
                           >
                             <option value="full">Full height</option>
                             <option value="custom">Custom</option>
-                            <option value="tab" disabled={!p.label}>Match tab underside</option>
+                            <option value="tab" disabled={!boxTop.hasLabel}>Match tab underside</option>
                           </select>
                         </label>
                         {partition.heightMode === "custom" && boxTop.surfaceOffset > 0 && numberField(
@@ -1496,7 +1396,9 @@ export function App({
                           <p className="field-note">Add or edit Top edge and increase the surface offset to give the partition height.</p>
                         ) : partition.heightMode === "tab" && (
                           <p className="field-note">
-                            {!p.label
+                            {p.label && !boxTop.hasLabel
+                              ? "The back is open. This partition uses full height until the label tab is restored."
+                              : !p.label
                               ? "Add or enable Label tab to match its underside. The wall currently uses full height."
                               : boxTop.partitionHeight > 0
                                 ? `${round(boxTop.partitionHeight)} mm above the inside floor.`
@@ -1533,6 +1435,7 @@ export function App({
                         {mode === "box" && recess.matchScoop && (
                           <p className="field-note">
                             {!p.scoop ? "Add or enable Finger scoop to trim the front row."
+                              : p.walls?.front?.kind === "open" ? "The front is open. The recess keeps its full length."
                               : boxTop.scoop <= 0.1 ? "Increase the surface offset to give the scoop room."
                               : boxTop.recessLayout.frontLength.size < boxTop.recessLayout.length.size
                                 ? `Front row trimmed to ${round(boxTop.recessLayout.frontLength.size)} mm at the scoop. The back edge stays fixed.`
@@ -1849,7 +1752,7 @@ export function App({
             : error
               ? "Build needs attention"
               : rolling ? "Rollback preview · " + (cursor+1) + " / " + items.length
-              : exporting ? "Building " + exporting.toUpperCase() + " for download" : note || (exact ? "Model ready" : "Preview ready")}
+              : exporting ? "Building " + formatName(exporting) + " for download" : note || (exact ? "Model ready" : "Preview ready")}
         </span>
         {!direct && !sketch && !pending && !rolling && (
           <span className="save-status">
@@ -1954,6 +1857,14 @@ export function App({
               point you click. Choose Pocket cut, Extrude or Sketch only, then select a new
               face to continue. Select a sketch in the timeline to preview it on the model,
               then choose Edit sketch to change the drawing.
+            </p>
+            <h3>Export for CAD</h3>
+            <p>
+              Choose SolidCraft (SC) for an editable .sc design. Change dimensions in
+              Parameters or open a sketch in the SolidCraft timeline. Complex presets
+              use a fixed base. Check the export notice for details.
+              Choose STEP for the finished solid.
+              Use the sidebar’s JSON export to keep editable Gridform sketches and parameters.
             </p>
             <h3>Export a print</h3>
             <p>

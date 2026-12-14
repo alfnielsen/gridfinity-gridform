@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight, Box, Boxes, ChevronDown, Clock3, DraftingCompass, Grid2X2,
-  FolderOpen, House, LayoutGrid, Library, ListFilter, Plus, Search, Upload, X,
+  FolderOpen, LayoutGrid, ListFilter, Plus, Search, Upload, X,
 } from "lucide-react";
-import { Brand } from "./Brand";
-import type { Mode, Project } from "./model";
+import { MainNavigation, type StartView } from "./Brand";
+import { initialProject, type Mode, type Project } from "./model";
+import { ModuleButtons, typeNames } from "./ModuleButtons";
 import { parseModel } from "./importModel";
 import { isNewModel } from "./modelFile";
 import { importModel, libraryModels, newModel, openModel, recentModels, type LibraryEntry, type Model } from "./projectStorage";
@@ -22,8 +23,6 @@ const librarySections = [
   { id: "saved", title: "Saved models", icon: FolderOpen },
   { id: "templates", title: "Templates", icon: LayoutGrid },
 ];
-
-const typeNames = { grid: "Base grid", box: "Box", custom: "Cut-out" } satisfies Record<Mode, string>;
 
 type Card = {
   id: string;
@@ -88,8 +87,12 @@ function dimensions(project?: Project) {
   return cells + " · " + units + "U";
 }
 
-export function StartPage({ onOpen }: { onOpen: (model: Model) => void }) {
-  const [inLibrary, setInLibrary] = useState(false);
+export function StartPage({ initialView, onOpen }: {
+  initialView: StartView;
+  onOpen: (model: Model) => void;
+}) {
+  const [view, setView] = useState(initialView);
+  const inLibrary = view === "library";
   const [recent] = useState(recentCards);
   const [saved, setSaved] = useState<Card[]>([]);
   const [type, setType] = useState("");
@@ -123,9 +126,9 @@ export function StartPage({ onOpen }: { onOpen: (model: Model) => void }) {
     setType("");
   }
 
-  function goHome() {
-    setInLibrary(false);
-    clearFilters();
+  function navigate(next: StartView) {
+    setView(next);
+    if (next === "home") clearFilters();
     setError("");
     window.scrollTo(0, 0);
   }
@@ -143,13 +146,8 @@ export function StartPage({ onOpen }: { onOpen: (model: Model) => void }) {
   return (
     <div className="library" inert={busy}>
       <header className="app-header">
-        <Brand onHome={goHome} />
-        <nav aria-label="Main">
-          <button aria-current={!inLibrary ? "page" : undefined} onClick={goHome}><House size={16} />Home</button>
-          <button aria-current={inLibrary ? "page" : undefined} onClick={() => setInLibrary(true)}>
-            <Library size={17} />Library
-          </button>
-        </nav>
+        <MainNavigation current={view} onNavigate={navigate} />
+        <ModuleButtons onSelect={mode => open(() => newModel(undefined, { ...initialProject(), mode }))} />
         <div className="header-actions">
           <button className="library-import" onClick={() => file.current?.click()} aria-label="Import JSON">
             <Upload size={16} /> Import<span> JSON</span>

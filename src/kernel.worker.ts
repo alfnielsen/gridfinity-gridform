@@ -8,8 +8,8 @@ import {
   printBodies,
   type BodyOperation,
 } from "./geometry";
-import { binarySTL } from "./export";
-import { threeMF } from "./threeMF";
+import { exportModel, type ExportFormat } from "./export";
+import { exportSolidCraft } from "./solidcraft";
 import { fontUrls } from "./fontUrls";
 import {
   stepsFor,
@@ -24,7 +24,7 @@ import {
 
 self.onmessage = async ({
   data,
-}: MessageEvent<{ project: Project; action: "inspect" | "stl" | "3mf" | "measure"; pair?: {kind:"face"|"edge";index:number}[] }>) => {
+}: MessageEvent<{ project: Project; action: "inspect" | "measure" | ExportFormat; pair?: {kind:"face"|"edge";index:number}[] }>) => {
   const { project, action } = data;
   try {
     const initialize = init as (options: {
@@ -49,6 +49,11 @@ self.onmessage = async ({
     await Promise.all(
       Array.from(neededFonts, (name) => loadFont(fontUrls[name], name)),
     );
+    if (action !== "inspect" && action !== "measure") {
+      const result = action === "sc" ? await exportSolidCraft(project) : { file: exportModel(project, action) };
+      self.postMessage(result, { transfer: [result.file] });
+      return;
+    }
     const resolved: Record<string, Sketch> = {};
     const operations: BodyOperation[] = [];
     const features = action === "inspect" && steps.length
@@ -56,8 +61,8 @@ self.onmessage = async ({
     const solid = buildModel(
       project,
       action === "inspect" ? resolved : undefined,
-      action === "stl" ? undefined : operations,
-      action === "3mf",
+      operations,
+      false,
       features,
     );
     const name = titles[project.mode];
@@ -84,19 +89,6 @@ self.onmessage = async ({
           : []);
       }
       self.postMessage({ mesh: { ...mesh, features, resolvedSketches: resolved } });
-    } else {
-      const file =
-        action === "stl"
-          ? binarySTL(solid.mesh(meshOptions))
-          : threeMF(
-              name,
-              printBodies(solid, name, operations).map((part) => ({
-                name: part.name,
-                color: part.color,
-                ...part.shape.mesh(meshOptions),
-              })),
-            ).buffer;
-      self.postMessage({ file }, { transfer: [file] });
     }
   } catch (e) {
     self.postMessage({
