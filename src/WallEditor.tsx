@@ -1,6 +1,6 @@
 import { numberField } from "./numberField";
 import { round, patternSizes, wallPatterns, type Params, type Side, type WallFeature } from "./model";
-import { cutoutFit, defaultGlassThickness, fittedPaneWidth, glassClearance, isPane, maxPaneWidth, paneFit, wallArea } from "./wallFeatures";
+import { cutoutFit, defaultGlassThickness, fittedPaneWidth, glassClearance, isPane, maxPaneWidth, paneFit, shoulderZ, wallArea } from "./wallFeatures";
 
 type Props = {
   params: Params;
@@ -84,14 +84,31 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
         </div>
         {numberField("Width at rim (mm)", cut.width,
           n => edit({ ...feature, width: round(n) }, "Cut-out width · " + round(n) + " mm"), 3, cut.maxWidth)}
-        <label className="toggle-row">
-          <span>Full depth</span>
-          <input type="checkbox" checked={feature.depth === undefined}
-            onChange={e => edit({ ...feature, depth: e.target.checked ? undefined : cut.maxDepth },
-              e.target.checked ? "Full depth" : "Custom cut-out depth")} />
-          <i />
+        {cut.maxOffset > 0 ? <>
+          {numberField("Horizontal offset (mm)", cut.offset,
+            n => edit({ ...feature, offset: round(n) }, "Horizontal offset · " + round(n) + " mm"),
+            -cut.maxOffset, cut.maxOffset)}
+          <p className="field-note">Facing the wall, use − for left or + for right. Up to {round(cut.maxOffset)} mm either way.</p>
+        </> : <p className="field-note">Reduce the width to move the cut-out left or right.</p>}
+        <label className="number-field">Vertical position
+          <select value={feature.bottomOffset !== undefined ? "bottom" : feature.depth !== undefined ? "rim" : "full"}
+            onChange={e => {
+              const reference = e.target.value;
+              edit({ ...feature,
+                depth: reference === "rim" ? cut.depth : undefined,
+                bottomOffset: reference === "bottom" ? cut.bottomOffset : undefined,
+              }, e.target.selectedOptions[0].text);
+            }}>
+            <option value="full">Full depth</option>
+            <option value="rim">Depth from rim</option>
+            <option value="bottom">Bottom offset</option>
+          </select>
         </label>
-        {feature.depth !== undefined && numberField("Cut-out depth (mm)", cut.depth,
+        {feature.bottomOffset !== undefined ? <>
+          {numberField("Bottom offset (mm)", cut.bottomOffset,
+            n => edit({ ...feature, bottomOffset: round(n) }, "Bottom offset · " + round(n) + " mm"), 0, cut.maxBottomOffset)}
+          <p className="field-note">Measured up from the {area.cutoutBottom === shoulderZ ? "shoulder above the feet" : "inside floor"}.</p>
+        </> : feature.depth !== undefined && numberField("Cut-out depth (mm)", cut.depth,
           n => edit({ ...feature, depth: round(n) }, "Cut-out depth · " + round(n) + " mm"), cut.minDepth, cut.maxDepth)}
         {feature.angle !== undefined && numberField("Angle from vertical (°)", cut.angle,
           n => edit({ ...feature, angle: round(n) }, "Side angle · " + round(n) + "°"), 0.1, cut.maxAngle)}

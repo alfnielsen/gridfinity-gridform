@@ -44,6 +44,23 @@ test("cut-out handles measure the rim opening and depth down to the floor", () =
   expect(sideWidth.anchor[1]).toBeCloseTo(center + 20);
 });
 
+test("the cut-out offset handles follow the selected wall and bottom reference", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const cut = { kind: "cutout", width: 30, offset: -9, bottomOffset: 4, topRadius: 3, bottomRadius: 4 } as const;
+  doc.presets.box.walls = { back: cut };
+  const [width, bottom, offset] = directDimensions(doc, "back", null);
+  expect(width.anchor).toEqual([-6, 41.75, 24.8]);
+  expect(bottom.label).toBe("Bottom offset");
+  expect(bottom.anchor[0]).toBe(9);
+  expect(bottom.anchor[2]).toBeCloseTo(10.8);
+  expect(bottom.axis).toEqual([0, 0, 1]);
+  expect(offset.axis[0]).toBe(-1);
+  expect(offset.anchor).toEqual([24, 41.75, 24.8]);
+  expect(offset.change(8)).toEqual({ walls: { back: { ...cut, offset: 8 } } });
+  expect(bottom.change(6)).toEqual({ walls: { back: { ...cut, bottomOffset: 6 } } });
+});
+
 test("the pane height handle moves the free edge and preserves the other walls", () => {
   const doc = initialProject();
   doc.mode = "box";

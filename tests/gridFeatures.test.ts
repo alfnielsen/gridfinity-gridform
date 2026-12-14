@@ -159,6 +159,59 @@ test("box-fitting adds a 14 mm section at every cell center and keeps the seams 
   }
 });
 
+test("box-fitting lengths join the corners at 18 mm and preserve every interior seam", () => {
+  const bottom = newGridFeature("stackable-bottom");
+  if (bottom.kind !== "stackable-bottom") throw Error();
+  const area = 0.8 * 2.8 + 1.8 * 3.2 + 2.15 * (3.2 + 5.35) / 2;
+  for (const [cols, rows] of [[1, 1], [1, 3], [3, 2]]) {
+    const p = { ...grid(), cols, rows };
+    const full = preview({ ...p, gridFeatures: [{ ...bottom, style: "full-edges" }] }, "grid");
+    for (const sectionLength of [2, 10.5, 17.9, 18, 26, 32]) {
+      const mesh = preview({ ...p, gridFeatures: [{ ...bottom, sectionLength }] }, "grid");
+      const seams = 2 * (cols + rows - 2) * (42 - sectionLength);
+      const endGaps = 4 * Math.max(0, 18 - sectionLength);
+      expect(full.volume - mesh.volume).toBeCloseTo((seams + endGaps) * area, 4);
+    }
+  }
+});
+
+test("holder reach follows each wall, adapts to resizing and stays independent of bottom sections", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const wall = newGridFeature("wall");
+  const bottom = newGridFeature("stackable-bottom");
+  if (wall.kind !== "wall" || bottom.kind !== "stackable-bottom") throw Error();
+  wall.cornerLayerHolder = true;
+  p.gridFeatures = [wall, bottom];
+  const dimensions = () => directDimensions(doc, wall.id, null);
+  expect(dimensions().find(d => d.label === "Corner reach")?.value).toBe(12);
+  wall.holderHeight = 16;
+  wall.holderReach = { front: 25, back: 12, left: 10, right: 19 };
+  bottom.sectionLength = 26;
+  const mesh = preview(p, "grid");
+  expect(mesh.bounds[1][2]).toBeCloseTo(49.4);
+  const pick = createFeaturePicker(doc, mesh);
+  expect(pick([-40, -43, 48], 0)).toBe(wall.id);
+  expect(pick([-40, 43, 48], 0)).toBe("base");
+  expect(pick([64, -25, 48], 0)).toBe(wall.id);
+  expect(pick([-64, -25, 48], 0)).toBe("base");
+  expect(pick([12, -38, 0], 0)).toBe(bottom.id);
+  expect(pick([20, -38, 0], 0)).toBe("base");
+  expect(dimensions().find(d => d.label === "Holder height")?.value).toBe(16);
+  const front = dimensions().find(d => d.label === "Front reach")!;
+  expect(front.change(16)).toMatchObject({
+    gridFeatures: [{ ...wall, holderReach: { ...wall.holderReach, front: 16 } }, bottom],
+  });
+  const [length] = directDimensions(doc, bottom.id, null);
+  expect(length.change(11)).toMatchObject({ gridFeatures: [wall, { ...bottom, sectionLength: 11 }] });
+  expect(parseModel(JSON.stringify(modelFile("Layers", doc))).project.presets.grid).toEqual(p);
+  p.cols = 1;
+  expect(dimensions().find(d => d.label === "Front reach")?.value).toBe(20.5);
+  expect(wall.holderReach.front).toBe(25);
+  bottom.style = "corners-only";
+  expect(directDimensions(doc, bottom.id, null)).toEqual([]);
+});
+
 test("corner holders require adjacent walls and follow asymmetric offsets", () => {
   const wall = newGridFeature("wall");
   if (wall.kind !== "wall") throw Error();

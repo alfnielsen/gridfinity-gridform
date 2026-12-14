@@ -27,8 +27,10 @@ const gridFeature = z.discriminatedUnion("kind", [
   z.object({ ...feature, kind: z.literal("floor"), thickness: num, includeOffsets: bool,
     chamfer: num, color: color.optional(), openCells: pt.array().optional() }),
   z.object({ ...feature, kind: z.literal("stackable-bottom"),
-    style: z.enum(["full-edges", "corners-only", "box-fitting"]) }),
-  z.object({ ...feature, kind: z.literal("wall"), cornerLayerHolder: bool.optional(), sides: side.array(), height: num, thickness: num, radius: num }),
+    style: z.enum(["full-edges", "corners-only", "box-fitting"]), sectionLength: num.optional() }),
+  z.object({ ...feature, kind: z.literal("wall"), cornerLayerHolder: bool.optional(),
+    holderHeight: num.optional(), holderReach: z.union([num, z.record(side, num)]).optional(),
+    sides: side.array(), height: num, thickness: num, radius: num }),
   z.object({ ...feature, kind: z.literal("handle"), side, width: num, height: num, offset: num, radius: num,
     style: z.enum(["grip", "tee", "cutout", "ring", "disc", "vee", "hooks", "pull"]),
     thickness: num.optional(), matchWallThickness: bool.optional(), baseThickness: num.optional(),
@@ -53,6 +55,7 @@ const partition = z.object({
 });
 const wall = z.union([
   z.object({ kind: z.literal("cutout"), width: num.positive(), depth: num.positive().optional(),
+    offset: num.optional(), bottomOffset: num.nonnegative().optional(),
     angle: num.min(0).max(60).optional(), topRadius: num.nonnegative(), bottomRadius: num.nonnegative() }),
   z.object({ kind: z.literal("pattern"), pattern: z.enum(["hexagon", "diamond"]),
     finish: z.enum(["engraved", "through"]), size: z.enum(["small", "medium", "large"]).optional() }),

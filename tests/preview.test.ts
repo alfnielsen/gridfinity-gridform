@@ -330,6 +330,27 @@ test("clearing a rounded front cut-out through the scoop preserves the center di
   expect(addedVolume(true)).toBeCloseTo(addedVolume(false), 4);
 });
 
+test("cut-out offsets fit the available span and follow the floor as the box resizes", () => {
+  const { box, custom } = initialProject().presets;
+  const cut = { kind: "cutout", width: 24, offset: -14, bottomOffset: 4, topRadius: 2, bottomRadius: 3 } as const;
+  for (const units of [3, 5]) {
+    const p = { ...box, units, topEdge: "flat" as const };
+    const fit = cutoutFit(wallArea(p, "box", "front"), cut);
+    expect(fit.bottom).toBeCloseTo(10.8);
+    expect(fit.offset).toBe(-14);
+    const mesh = preview({ ...p, walls: { front: cut } }, "box");
+    // Both endpoints of the flat sill are on the outside of the front wall.
+    const xs = mesh.vertices.filter((_, i, v) => i % 3 === 0 &&
+      Math.abs(v[i + 1] + 41.75) < 1e-5 && Math.abs(v[i + 2] - 10.8) < 1e-5);
+    expect(Math.min(...xs)).toBeCloseTo(-21);
+    expect(Math.max(...xs)).toBeCloseTo(-7);
+  }
+  const small = wallArea({ ...custom, cols: 1, surfaceOffset: 3 }, "custom", "front");
+  expect(cutoutFit(small, cut)).toMatchObject({ offset: -3.75, bottomOffset: 2, depth: 1, clipped: true });
+  expect(cutoutFit(small, { ...cut, offset: 14 }).offset).toBe(3.75);
+  expect(cutoutFit(wallArea(custom, "custom", "front"), cut).bottom).toBeCloseTo(8.75);
+});
+
 test("cut-outs fit the radii, width and angle when resized and keep the floor intact", () => {
   const { box, custom } = initialProject().presets;
   const cut = { kind: "cutout", width: 50, topRadius: 8, bottomRadius: 8, angle: 45 } as const;

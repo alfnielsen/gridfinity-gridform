@@ -192,9 +192,14 @@ export function isPane(feature: WallFeature): feature is Pane {
 export function cutoutFit(area: WallArea, cut: Cutout) {
   const maxWidth = area.right - area.left;
   const width = Math.min(maxWidth, Math.max(3, cut.width));
+  const maxOffset = (maxWidth - width) / 2;
+  const offset = Math.max(-maxOffset, Math.min(maxOffset, cut.offset ?? 0));
   const maxDepth = area.top - area.cutoutBottom;
   const minDepth = Math.min(1, maxDepth);
-  const depth = Math.min(maxDepth, Math.max(minDepth, cut.depth ?? maxDepth));
+  const maxBottomOffset = maxDepth - minDepth;
+  const requestedDepth = cut.bottomOffset === undefined ? cut.depth ?? maxDepth : maxDepth - cut.bottomOffset;
+  const depth = Math.min(maxDepth, Math.max(minDepth, requestedDepth));
+  const bottomOffset = maxDepth - depth;
   const bottom = depth === maxDepth ? area.cutoutBottom : area.top - depth;
   const maxAngle = Math.min(60, Math.atan((width / 2 - 0.5) / depth) * 180 / Math.PI);
   const angle = Math.min(maxAngle, Math.max(0, cut.angle ?? 0));
@@ -209,15 +214,17 @@ export function cutoutFit(area: WallArea, cut: Cutout) {
   const topRadius = cut.topRadius * scale;
   const bottomRadius = cut.bottomRadius * scale;
   const flatWidth = 2 * (halfBase - (topRadius + bottomRadius) * tangent);
-  const clipped = Math.abs(width - cut.width) > 0.005 || Math.abs(depth - (cut.depth ?? maxDepth)) > 0.005
+  const clipped = Math.abs(width - cut.width) > 0.005 || Math.abs(depth - requestedDepth) > 0.005
+    || Math.abs(offset - (cut.offset ?? 0)) > 0.005
     || Math.abs(angle - (cut.angle ?? 0)) > 0.005 || total > radiusLimit + 0.005;
-  return { width, maxWidth, depth, minDepth, maxDepth, bottom, angle, maxAngle, topRadius, bottomRadius,
-    flatWidth, radiusLimit, clipped };
+  return { width, maxWidth, offset, maxOffset, depth, minDepth, maxDepth, bottom, bottomOffset,
+    maxBottomOffset, angle, maxAngle, topRadius, bottomRadius, flatWidth, radiusLimit, clipped };
 }
 
 export function cutoutPath(area: WallArea, cut: Cutout): (Pt | SideArc)[] {
-  const { width, flatWidth, bottom, angle, topRadius, bottomRadius } = cutoutFit(area, cut);
-  const center = (area.left + area.right) / 2;
+  const { width, flatWidth, bottom, offset, angle, topRadius, bottomRadius } = cutoutFit(area, cut);
+  // The wall prism's local Y points left when the wall is viewed from outside.
+  const center = (area.left + area.right) / 2 - offset;
   const { top } = area;
   const a = rad(angle);
   const halfPi = Math.PI / 2;

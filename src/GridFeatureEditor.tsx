@@ -19,6 +19,7 @@ import { numberField } from "./numberField";
 import {
   addGridFeature,
   withSupportFloor,
+  gridBounds,
   gridCorner,
   gridOffset,
   gridFeatureNames,
@@ -34,7 +35,10 @@ import {
   type GridKind,
 } from "./gridFeatures";
 
-import { holderHeight, holderSeat, type StackableBottom } from "./gridStacking";
+import {
+  holderFit, holderHeightRange, joinedSectionLength, minHolderReach, sectionLength, sectionLengthRange,
+  type StackableBottom,
+} from "./gridStacking";
 import { shoulderZ } from "./wallFeatures";
 import { CellPicker, GridHardwareFields } from "./GridHardwareFields";
 import {
@@ -88,7 +92,7 @@ const bottomStyles = {
 const bottomNotes = {
   "full-edges": "A continuous rail fits one box spanning the entire grid.",
   "corners-only": "Four L-shaped feet rest on the outer corners.",
-  "box-fitting": "Corner feet and a short rail at the center of each 42 mm cell leave gaps for adjacent box walls.",
+  "box-fitting": "Sections stay centered on each 42 mm cell, leaving gaps for adjacent box walls.",
 };
 
 // Show the underside even when the viewport is looking down at the sockets.
@@ -364,7 +368,14 @@ function Fields({
             </button>
           ))}
         </div>
-        <p className="field-note">{bottomNotes[f.style]}</p>
+        {f.style === "box-fitting" && numberField(
+          "Section length (mm)", sectionLength(f),
+          (n) => edit({ ...f, sectionLength: round(n) }), ...sectionLengthRange,
+        )}
+        <p className="field-note">
+          {bottomNotes[f.style]}
+          {f.style === "box-fitting" && sectionLength(f) >= joinedSectionLength && " The end sections join the corner feet."}
+        </p>
         <p className="field-note">
           The {shoulderZ} mm box profile follows the socket array and leaves outer offsets clear.
         </p>
@@ -375,7 +386,9 @@ function Fields({
         )}
       </>
     );
-  if (f.kind === "wall")
+  if (f.kind === "wall") {
+    const { width, depth } = gridBounds(params);
+    const holder = holderFit(width, depth, f);
     return (
       <>
         <div className="grid-sides" role="group" aria-label="Wall sides">
@@ -440,9 +453,38 @@ function Fields({
         </label>
         {f.cornerLayerHolder && (
           <>
+            {numberField(
+              "Holder height (mm)", holder.height,
+              (n) => edit({ ...f, holderHeight: round(n) }), ...holderHeightRange,
+            )}
             <p className="field-note">
-              A flat grid rests {holderHeight} mm above the wall. A stackable bottom
-              nests on the inner ledge {holderSeat} mm above the wall.
+              A flat grid rests {holder.height} mm above the wall. A stackable bottom
+              rests on the ledge {holder.seat} mm above the wall.
+              {holder.overhang && " Check supports under the ledge in your slicer."}
+            </p>
+            <div className="section-title">
+              <h4>Corner reach</h4>
+              <button
+                className={"link-btn " + (holder.linked ? "on" : "")}
+                aria-pressed={holder.linked}
+                title={holder.linked ? "Unlink corner reach" : "Link corner reach"}
+                onClick={() => edit({
+                  ...f, holderReach: holder.linked ? holder.reach : Math.min(holder.sharedMax, holder.reach[f.sides[0]]),
+                }, holder.linked ? "Unlink corner reach" : "Link corner reach")}
+              >
+                {holder.linked ? <Link2 size={13} /> : <Link2Off size={13} />}{" "}
+                {holder.linked ? "Linked" : "Unlinked"}
+              </button>
+            </div>
+            {(holder.linked ? ["front" as const] : gridSides.filter(s => f.sides.includes(s))).map(side =>
+              numberField(
+                holder.linked ? "Reach (mm)" : title(side) + " reach (mm)", holder.reach[side],
+                (n) => edit({ ...f, holderReach: holder.changeReach(side, round(n)) }),
+                minHolderReach, holder.linked ? holder.sharedMax : holder.max[side],
+              )
+            )}
+            <p className="field-note">
+              Measured from the inside corner along each wall. Reach stops short of the wall midpoint.
             </p>
             {f.sides.length < 4 && (
               <p className="field-note grid-warning" role="status">
@@ -458,6 +500,7 @@ function Fields({
         )}
       </>
     );
+  }
   const fit = handleFit(params, f);
   const tee = f.style === "tee";
   return (

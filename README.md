@@ -146,9 +146,11 @@ Choose **Base grid**, then **Add feature** in the timeline. Select a timeline en
 - **Outer offset** extends the grid on one or more sides. Choose **Linked** to use the left offset for all four sides.
 - **Floor** adds a solid layer below the sockets. Adjust thickness and bottom chamfer, include the outer offsets, or give the floor a separate 3MF color. Under **Cell coverage**, click individual cells to leave their sockets open. Selections stay relative to the front left as you resize the grid. Suppress the floor to restore the original open grid.
 - **Outer wall** raises a rim above the socket tops. Select any combination of sides and set the height, thickness and outside corner radius. The wall adds its thickness to the footprint on each selected side. Check **Model envelope** against the available drawer space.
-  - Enable **Corner layer holder** to support another grid where two selected walls meet. Select all four sides for four supports. A flat grid rests on the tops, 9.8 mm above the wall. A grid with a stackable bottom nests inside the tapered corners and rests on ledges 6 mm above the wall. The holders follow the outer offsets. For a stackable grid with the same cell count, leave the lower grid’s offsets at zero.
+  - Enable **Corner layer holder** to support another grid where two selected walls meet. Select all four sides for four supports. The holders follow the outer offsets. For a stackable grid with the same cell count, leave the lower grid’s offsets at zero.
+  - **Holder height** sets the rise above the wall (4.8–200 mm, default 9.8 mm). A flat grid rests at that height. A stackable bottom nests on ledges 3.8 mm lower. Check the overhang in your slicer when using short holders.
+  - **Corner reach** measures the extension from each inside corner along the wall. The default is 12 mm. Click **Linked** to adjust the front, back, left and right walls independently. Both ends of a wall share its setting. The editor keeps at least 1 mm between opposing holders.
 - **Stackable bottom** adds a 4.75 mm tapered box profile under the outer sockets, with or without a floor. Outer offsets stay clear. Choose a **Rail layout** to match the layer below.
-  - **Box-fitting** (default) adds four L-shaped corners and a 14 mm section centered on every 42 mm cell along each outer edge. The gaps clear the walls of neighboring boxes.
+  - **Box-fitting** (default) adds four L-shaped corners and a section centered on every 42 mm cell along each outer edge. Set **Section length** from 2 to 32 mm (default 14 mm). At 18 mm the end sections meet the corner feet. The gaps between cells stay clear for neighboring box walls.
   - **Full edges** runs continuously around the perimeter for one stackable box spanning the entire grid.
   - **Corners only** keeps just the four L-shaped feet. Check bridging and supports in your slicer, especially on wider grids.
 - **Handle** adds a grip on the grid edge or above a wall. Choose a style and adjust the dimensions in the panel or viewport. Width and center offset fit the available space automatically. Check bridging and support settings in your slicer.
@@ -222,7 +224,9 @@ Choose **Add feature** and select **Front wall**, **Right wall**, **Back wall** 
 
 Select a wall in the timeline and choose its **Wall feature**. **Pattern** fits staggered rows of hexagons or diamonds up to the top edge, with the last row opening into the rim. Choose **Small**, **Medium**, or **Large** and either engrave the symbols 0.4 mm deep or cut through the full wall and stacking lip. Where a solid insert, shallow floor, or label shelf backs the pattern, a narrow channel gives the through-holes an exit.
 
-**Cut-out** opens the wall through the rim, without a pane or guides. **Full depth** follows the inside floor. On a flush insert, it cuts the outer wall down to the shoulder above the feet. Turn off **Full depth** to leave a sill, or drag the depth handle in the preview.
+**Cut-out** opens the wall through the rim, without a pane or guides. **Horizontal offset** moves it from the center of the usable span. Facing the wall from outside, enter a negative distance for left or a positive distance for right. If the opening fills the available width, reduce **Width at rim** first.
+
+Under **Vertical position**, choose **Full depth** to reach the inside floor, **Depth from rim** to measure down from the top, or **Bottom offset** to leave a fixed sill above the floor as the box height changes. On a flush insert, the bottom reference is the shoulder above the feet. You can also drag the position handles in the preview.
 
 Choose **Straight** for vertical sides or **Angled** to narrow the opening toward the bottom. The angle is measured from vertical on each side. **Width at rim** includes both top arcs. Set the top and bottom arc radii independently, with 0 for a sharp corner. The editor fits the angle and radii to the available space and shows the remaining flat width at the bottom.
 

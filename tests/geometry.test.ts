@@ -1474,6 +1474,21 @@ test("wall cut-outs open the full rim and wall with tangent arcs and no pane", (
   }
 }, 15000);
 
+test("offset cut-outs move right as seen from outside and leave the requested sill", () => {
+  const doc = fixture("box"), p = doc.presets.box;
+  const cut = { kind: "cutout", width: 12, offset: 8, bottomOffset: 4, angle: 8, topRadius: 1, bottomRadius: 1 } as const;
+  p.walls = { front: cut, right: cut, back: cut, left: cut };
+  const body = buildModel(doc);
+  const probe = (x: number, y: number, z: number) =>
+    measureVolume(body.intersect(makeBox([x - 0.1, y - 0.1, z], [x + 0.1, y + 0.1, z + 0.2])) as typeof body);
+  for (const [x, y] of [[8, -20], [20, 8], [-8, 20], [-20, -8]]) {
+    expect(probe(x, y, 10.8)).toBeCloseTo(0, 6);
+    expect(probe(x, y, 10.6)).toBeCloseTo(0.008, 6);
+    expect(probe(y, x, 12)).toBeCloseTo(0.008, 6);
+  }
+  checkSTL(binarySTL(body.mesh(meshOptions)));
+}, 15000);
+
 test("a full cut-out clears the front scoop while a shorter cut leaves a sill", () => {
   const doc = fixture("box"), p = doc.presets.box;
   const cut = { kind: "cutout", width: 20, topRadius: 0, bottomRadius: 0 } as const;
@@ -1883,14 +1898,17 @@ describe("grid features", () => {
       p.gridFeatures = [{
         id: "w", kind: "wall", sides: ["left", "right", "front", "back"],
         height: 24, thickness: 2.4, radius: 5, cornerLayerHolder: true,
+        holderHeight: style === "flat" ? 7 : 15,
+        holderReach: { front: 18, back: 14, left: 9, right: 12 },
       }];
       const tray = buildModel(doc);
       expect(solidCount(tray)).toBe(1);
-      expect(checkSTL(binarySTL(tray.mesh(meshOptions)))[2]).toBeCloseTo(38.45, 4);
-      p.gridFeatures = style === "flat" ? [] : [{ id: "b", kind: "stackable-bottom", style }];
+      const crown = style === "flat" ? 35.65 : 43.65;
+      expect(checkSTL(binarySTL(tray.mesh(meshOptions)))[2]).toBeCloseTo(crown, 4);
+      p.gridFeatures = style === "flat" ? [] : [{ id: "b", kind: "stackable-bottom", style, sectionLength: 10 }];
       const upper = buildModel(doc);
       // A floating or interfering foot fails one of these two checks.
-      const seat = style === "flat" ? 38.45 : 34.65;
+      const seat = style === "flat" ? crown : crown - 3.8;
       const overlap = (z: number) => measureVolume(tray.intersect(upper.clone().translateZ(z)));
       expect(overlap(seat)).toBeCloseTo(0, 5);
       expect(overlap(seat - 0.05)).toBeGreaterThan(1);
@@ -1904,7 +1922,7 @@ describe("grid features", () => {
     lower.presets.box.cols = 2;
     const wide = buildModel(lower);
     for (const style of ["full-edges", "corners-only", "box-fitting"] as const) {
-      doc.presets.grid.gridFeatures = [{ id: "b", kind: "stackable-bottom", style }];
+      doc.presets.grid.gridFeatures = [{ id: "b", kind: "stackable-bottom", style, sectionLength: 32 }];
       const upper = buildModel(doc).translateZ(21);
       expect(solidCount(upper)).toBe(1);
       expect(checkSTL(binarySTL(upper.mesh(meshOptions)))[2]).toBeCloseTo(9.4, 4);

@@ -15,6 +15,9 @@ import {
 } from "./gridFeatures";
 import { activeFloor, hardwareLayout } from "./gridHardware";
 import {
+  holderFit, holderHeightRange, minHolderReach, sectionLength, sectionLengthRange,
+} from "./gridStacking";
+import {
   gridPitch,
   maxSurfaceOffset,
   round,
@@ -38,6 +41,7 @@ import {
   paneFit,
   partitionSpan,
   seatInset,
+  shoulderZ,
   wallArea,
 } from "./wallFeatures";
 
@@ -344,6 +348,14 @@ export function directDimensions(
         [-1, 0, 0],
         (n) => edit({ ...f, chamfer: n }),
       );
+    } else if (f.kind === "stackable-bottom" && f.style === "box-fitting") {
+      const length = sectionLength(f);
+      const alongY = p.cols === 1 && p.rows > 1;
+      const x = w / 2 - (alongY ? 4 : gridPitch / 2 - length / 2);
+      const y = -h / 2 + (alongY ? gridPitch / 2 + length / 2 : 4);
+      add("Section length", length, ...sectionLengthRange,
+        [x, y, rise - shoulderZ], alongY ? [0, 0.5, 0] : [0.5, 0, 0],
+        (n) => edit({ ...f, sectionLength: n }));
     } else if (f.kind === "wall" && f.sides.length) {
       const side = f.sides[0],
         end = f.sides[1] ?? side;
@@ -378,6 +390,35 @@ export function directDimensions(
           [1, 0, 0],
           (n) => edit({ ...f, radius: n }),
         );
+      if (f.cornerLayerHolder) {
+        const fit = holderFit(width, depth, f);
+        const z = top + f.height + fit.height;
+        // Walk each wall from the first end with an adjoining wall.
+        const ends: Record<Side, Side[]> = {
+          front: ["left", "right"], right: ["front", "back"],
+          back: ["right", "left"], left: ["back", "front"],
+        };
+        let placedHeight = false;
+        for (const s of gridSides) {
+          if (!f.sides.includes(s)) continue;
+          const index = ends[s].findIndex(neighbor => f.sides.includes(neighbor));
+          if (index < 0) continue;
+          const sign = index === 0 ? 1 : -1;
+          const half = (s === "front" || s === "back" ? width : depth) / 2;
+          const anchor = (distance: number) => at(s, z, sign * (distance - half), f.thickness / 2);
+          if (!placedHeight) {
+            add("Holder height", fit.height, ...holderHeightRange, anchor(gridCorner), up,
+              (n) => edit({ ...f, holderHeight: n }));
+            placedHeight = true;
+          }
+          const [x, y] = outward[s];
+          add(fit.linked ? "Corner reach" : s[0].toUpperCase() + s.slice(1) + " reach",
+            fit.reach[s], minHolderReach, fit.linked ? fit.sharedMax : fit.max[s],
+            anchor(fit.reach[s]), [-y * sign, x * sign, 0],
+            (n) => edit({ ...f, holderReach: fit.changeReach(s, n) }));
+          if (fit.linked) break;
+        }
+      }
     } else if (f.kind === "handle") {
       const fit = handleFit(p, f);
       if (fit.issue) return result;
@@ -772,13 +813,23 @@ export function directDimensions(
         const cut = cutoutFit(area, pane);
         add(
           "Cut-out width", cut.width, 3, cut.maxWidth,
-          at(cut.width / 2, area.top), [-y / 2, x / 2, 0],
+          at(cut.offset + cut.width / 2, area.top), [-y / 2, x / 2, 0],
           (width) => ({ walls: { ...p.walls, [side]: { ...pane, width } } }),
         );
-        add(
+        if (pane.bottomOffset !== undefined) add(
+          "Bottom offset", cut.bottomOffset, 0, cut.maxBottomOffset,
+          at(cut.offset, cut.bottom), up,
+          (bottomOffset) => ({ walls: { ...p.walls, [side]: { ...pane, bottomOffset } } }),
+        );
+        else add(
           "Cut-out depth", cut.depth, cut.minDepth, cut.maxDepth,
-          at(0, cut.bottom), down,
+          at(cut.offset, cut.bottom), down,
           (depth) => ({ walls: { ...p.walls, [side]: { ...pane, depth } } }),
+        );
+        add(
+          "Horizontal offset", cut.offset, -cut.maxOffset, cut.maxOffset,
+          at(cut.offset - cut.width / 2, area.top), [-y, x, 0],
+          (offset) => ({ walls: { ...p.walls, [side]: { ...pane, offset } } }),
         );
         return result;
       }

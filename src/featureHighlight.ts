@@ -151,7 +151,7 @@ function gridMask(p: Params, id: string): Region[] | Test {
   }
   if (f.kind === "stackable-bottom") {
     // Exclude the coplanar underside of the floor between the rails.
-    const rails = bottomRegions(p, f.style, rise);
+    const rails = bottomRegions(p, f, rise);
     for (const [, hi] of rails) hi[2] -= 2 * tolerance;
     return rails;
   }

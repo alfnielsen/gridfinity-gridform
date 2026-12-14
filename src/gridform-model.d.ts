@@ -32,8 +32,12 @@ export type WallFeature =
       kind: "cutout";
       /** Overall opening at the rim, including the two upper arcs. */
       width: number;
-      /** Measured down from the rim. Omit to follow the floor. */
+      /** From the usable center, positive to the right when facing this wall. */
+      offset?: number;
+      /** Measured down from the rim. Omit both vertical settings for full depth. */
       depth?: number;
+      /** Sill height above the inside floor, or the shoulder on a flush insert. */
+      bottomOffset?: number;
       /** Degrees from vertical on each side. Omit for straight sides. */
       angle?: number;
       topRadius: number;
@@ -188,6 +192,10 @@ type Floor = {
 export type Wall = {
   kind: "wall";
   cornerLayerHolder?: boolean;
+  /** Height above the outer wall, including the stacking lip. */
+  holderHeight?: number;
+  /** Distance along each wall from its inner corner, linked or per side. */
+  holderReach?: number | Record<Side, number>;
   sides: Side[];
   height: number;
   thickness: number;
@@ -230,7 +238,11 @@ export type GridFeature = {
 } & (
   | ({ kind: "offset" } & Pick<Params, "offsets" | "fill" | "linkedOffsets">)
   | Floor
-  | { kind: "stackable-bottom"; style: "full-edges" | "corners-only" | "box-fitting" }
+  | {
+      kind: "stackable-bottom";
+      style: "full-edges" | "corners-only" | "box-fitting";
+      sectionLength?: number;
+    }
   | Wall
   | Handle
   | Hardware
