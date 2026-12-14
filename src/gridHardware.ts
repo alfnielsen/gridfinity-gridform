@@ -1,41 +1,9 @@
+import type { Hardware } from "./gridform-model";
+export type { Hardware } from "./gridform-model";
 import { gridPitch, type Params, type Pt } from "./model";
 import type { PresetKernel } from "./presetSolid";
 import type { GridFeature } from "./gridFeatures";
 
-type Placement = {
-  placement: "all" | "corners" | "custom";
-  // Custom selections persist when a row or column is temporarily removed.
-  cells?: Pt[];
-};
-export type Hardware = Placement &
-  (
-    | {
-        kind: "magnets";
-        pattern: "four" | "diagonal" | "opposite";
-        pitch: number;
-        diameter: number;
-        depth: number;
-      }
-    | {
-        kind: "mounts";
-        diameter: number;
-        seat: "plain" | "countersink" | "counterbore";
-        head: number;
-        depth: number;
-        x: number;
-        y: number;
-      }
-    | {
-        kind: "feet";
-        style: "recess" | "printed";
-        diameter: number;
-        depth: number;
-        height: number;
-        inset: number;
-        x?: number;
-        y?: number;
-      }
-  );
 export type HardwareFeature = GridFeature & Hardware;
 export function isHardware(f: GridFeature): f is HardwareFeature {
   return f.kind === "magnets" || f.kind === "mounts" || f.kind === "feet";
@@ -98,7 +66,7 @@ export function activeFloor(p: Params) {
 
 export function hardwareCells(
   p: Params,
-  placement: Placement["placement"],
+  placement: Hardware["placement"],
   cells: Pt[] = [],
 ): Pt[] {
   if (placement === "custom")

@@ -1,3 +1,5 @@
+import type { GridFeature, Handle, Wall } from "./gridform-model";
+export type { GridFeature } from "./gridform-model";
 import {
   activeFloor,
   applyHardware,
@@ -5,7 +7,6 @@ import {
   isHardware,
   requiredThickness,
   hardwareDefaults,
-  type Hardware,
 } from "./gridHardware";
 import { gridPitch, round, uid, type Params, type Side } from "./model";
 import type { PresetKernel } from "./presetSolid";
@@ -22,69 +23,12 @@ export const gridFeatureNames = {
   feet: "Rubber feet",
 };
 
-type Floor = {
-  kind: "floor";
-  thickness: number;
-  includeOffsets: boolean;
-  chamfer: number;
-  color?: string;
-  // Zero-based column and row from the front left. Hidden cells survive a resize.
-  openCells?: [number, number][];
-};
-type Wall = {
-  kind: "wall";
-  sides: Side[];
-  height: number;
-  thickness: number;
-  radius: number;
-};
-type Handle = {
-  kind: "handle";
-  style: "grip" | "tee" | "cutout" | "ring" | "disc" | "vee" | "hooks" | "pull";
-  side: Side;
-  width: number;
-  height: number;
-  offset: number;
-  radius: number;
-  thickness?: number;
-  matchWallThickness?: boolean;
-  baseThickness?: number;
-  stemWidth?: number;
-  barRadius?: number;
-  fillet?: number;
-  diameter?: number;
-  vWidth?: number;
-  vHeight?: number;
-  hookWidth?: number;
-  hookHeight?: number;
-  curlRadius?: number;
-  arcAngle?: number;
-  bendRadius?: number;
-  bendAngle?: number;
-  curveOut?: boolean;
-  curveAngle?: number;
-  topTab?: boolean;
-  tabLength?: number;
-  tabThickness?: number;
-  matchHandleThickness?: boolean;
-};
 const gripDefaults = {
   thickness: 4, matchWallThickness: true, matchHandleThickness: true,
   baseThickness: 4, fillet: 1, arcAngle: 180,
 };
 export const gripThicknessRange = [0.8, 12] as const;
 export const gripBaseRange = [0, 80] as const;
-export type GridFeature = {
-  name?: string;
-  id: string;
-  suppressed?: boolean;
-} & (
-  | ({ kind: "offset" } & Pick<Params, "offsets" | "fill" | "linkedOffsets">)
-  | Floor
-  | Wall
-  | Handle
-  | Hardware
-);
 export type GridKind = GridFeature["kind"];
 
 export const noOffset = {

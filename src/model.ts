@@ -1,33 +1,17 @@
 import type { ShapeMesh } from "replicad";
+import type {
+  BottomRecess, EdgeRef, Entity, FaceRef, GridformProject as Project, LabelFont,
+  LabelLettering, Params, Partition, Pt, Relation, Segment, Sketch, Step, Vec,
+} from "./gridform-model";
+export type * from "./gridform-model";
+export type { GridformProject as Project } from "./gridform-model";
 
-export type Vec = [number, number, number];
-export type Pt = [number, number];
 export const gridPitch = 42;
-export type Mode = "grid" | "box" | "custom";
-export type Side = "left" | "right" | "front" | "back";
 export const wallPatterns = {
   hexagon: "Hexagons",
   diamond: "Diamonds",
 } as const;
 export const patternSizes = { small: 4, medium: 3, large: 2 } as const;
-export type WallFeature =
-  | {
-      kind: "pattern";
-      pattern: keyof typeof wallPatterns;
-      finish: "engraved" | "through";
-      size?: keyof typeof patternSizes;
-    }
-  | {
-      kind: "window" | "transparent";
-      width: number;
-      // Older projects may have an unused "height" field. Only opt in explicitly.
-      paneHeight?: number;
-      fixedEdge?: "bottom" | "top";
-      verticalOffset?: number;
-      thickness?: number;
-      aboveScoop?: boolean;
-      scoopGap?: number;
-    };
 export const paneColor = "#99d7e5";
 export const clearOpacity = 0.33;
 // 3MF uses #RRGGBBAA for a translucent display color.
@@ -39,25 +23,12 @@ export const labelFonts = [
   "IBM Plex Mono",
   "IBM Plex Mono Bold",
 ] as const;
-export type LabelFont = (typeof labelFonts)[number];
 export const defaultFont: LabelFont = "Barlow";
 export const textAlignments = ["left", "center", "right"] as const;
-export type TextAlignment = (typeof textAlignments)[number];
 export const bodyColor = "#e37b42";
 export const defaultTabColor = "#f3ce80";
 export const defaultTopEdgeColor = "#397a78";
 export const defaultInlayColor = "#25394a";
-export type LabelLettering = {
-  text: string;
-  height: number;
-  fontSize: number;
-  font?: LabelFont;
-  align: TextAlignment;
-  padding?: Partial<Record<Side, number>>;
-  style: "engraved" | "raised" | "colored";
-  material?: "box" | "transparent" | "color";
-  color?: string;
-};
 export function textMaterial(label: LabelLettering) {
   return label.material ?? (label.style === "raised" ? "box" : "color");
 }
@@ -75,31 +46,10 @@ export const defaultLettering: LabelLettering = {
   align: "center",
   style: "engraved",
 };
-export type Partition = {
-  enabled: boolean;
-  direction: "front-back" | "left-right";
-  position: number;
-  heightMode?: "full" | "custom" | "tab";
-  height?: number;
-};
 export const defaultPartition: Partition = {
   enabled: false,
   direction: "front-back",
   position: 50,
-};
-export type BottomRecess = {
-  enabled: boolean;
-  width: number;
-  length: number;
-  depth?: number;
-  crossSupport?: boolean;
-  support?: "none" | "cross" | "vertical" | "horizontal";
-  matchSides?: boolean;
-  matchScoop?: boolean;
-  widthFrom?: "front" | "back" | "manual";
-  lengthFrom?: "left" | "right" | "manual";
-  material: "box" | "transparent" | "color";
-  color: string;
 };
 export const defaultBottomRecess: BottomRecess = {
   enabled: false,
@@ -108,144 +58,11 @@ export const defaultBottomRecess: BottomRecess = {
   material: "box",
   color: "#397a78",
 };
-export type Params = {
-  baseName?: string;
-  boxFeatures?: import("./boxFeatures").BoxFeature[];
-  gridFeatures?: import("./gridFeatures").GridFeature[];
-  cols: number;
-  rows: number;
-  units: number;
-  wallThickness?: number;
-  offsets: Record<Side, number>;
-  fill: "solid" | "edge";
-  linkedOffsets?: boolean;
-  magnets: boolean;
-  screws: boolean;
-  label: boolean;
-  tabWidth?: "full" | "left" | "right";
-  centerRib?: boolean;
-  sideRibs?: boolean;
-  supportColor?: "box" | "tab" | "edge";
-  colorTab?: boolean;
-  transparentTab?: boolean;
-  colorTopEdge?: boolean;
-  tabColor?: string;
-  topEdgeColor?: string;
-  lettering?: LabelLettering;
-  scoop: boolean;
-  partition?: Partition;
-  bottomRecess?: BottomRecess;
-  walls?: Partial<Record<Side, WallFeature>>;
-  topEdge?: "flat" | "stackable";
-  surfaceOffset?: number;
-};
-export type Segment =
-  | {
-      kind: "line";
-      length: number;
-      angle: number;
-      constraint: "angle" | "horizontal" | "vertical";
-    }
-  | { kind: "arc"; radius: number; angle: number; sweep: number };
-export type Entity = {
-  id: string;
-  x: number;
-  y: number;
-  construction?: boolean;
-  projection?: { edge: number; type: string };
-} & (
-  | { kind: "rect" | "ellipse"; width: number; height: number }
-  | { kind: "circle"; radius: number }
-  | { kind: "polygon"; radius: number; sides: number; angle: number }
-  | {
-      kind: "text";
-      text: string;
-      size: number;
-      font?: LabelFont;
-      align?: TextAlignment;
-    }
-  | { kind: "path"; segments: Segment[] }
-);
 // An isolated straight line can drive dimensions and tangency without
 // contributing an open contour to a pocket or extrusion.
 export const canFormProfile = (e: Entity) =>
   e.kind !== "path" || e.segments.length > 1 || e.segments[0]?.kind === "arc";
 export const isProfile = (e: Entity) => !e.construction && canFormProfile(e);
-export type FaceRef = {
-  index: number;
-  origin: Vec;
-  normal: Vec;
-  surface?: string;
-  boxSurface?: boolean;
-  surfaceZ?: number;
-  center?: Vec;
-};
-export type EdgeRef = {
-  index: number;
-  midpoint: Vec;
-  length?: number;
-  direction?: Vec;
-  radius?: number;
-  type: string;
-  surfaceZ?: number;
-};
-export type PointRef = { entity: string; handle: string };
-export type CurveRef = { entity: string; curve: number };
-export type Boundary = {
-  index: number;
-  type: string;
-  points: Pt[];
-  arc?: { center: Pt; radius: number; start: number; sweep: number };
-};
-export type EdgeTarget = CurveRef | { edge: number; type: string };
-export type DimensionTarget = PointRef | EdgeTarget;
-export type DistanceMode = "direct" | "horizontal" | "vertical";
-export type CenterlineRef = { axis: "horizontal" | "vertical" };
-export type SymmetryAxis = CenterlineRef | CurveRef;
-export type SketchTarget = DimensionTarget | CenterlineRef;
-export type SketchVariable = { name: string; expression: string };
-export type Relation = { id: string; name?: string; expression?: string } & (
-  | { kind: "spaceX" | "spaceY"; a: PointRef; rest: PointRef[] }
-  | {
-      kind: "distance";
-      a: PointRef;
-      b: DimensionTarget;
-      value: number;
-      mode?: DistanceMode;
-    }
-  | { kind: "xPosition"; a: PointRef; value: number }
-  | { kind: "yPosition"; a: PointRef; value: number }
-  | { kind: "centerline"; a: PointRef; b: CenterlineRef }
-  | { kind: "pointOnLine"; a: PointRef; b: CurveRef }
-  | { kind: "pointOnCurve" | "midpoint"; a: PointRef; b: CurveRef }
-  | { kind: "fix"; a: PointRef; position: Pt }
-  | { kind: "fix"; a: { entity: string }; shape: Entity }
-  | { kind: "equal" | "concentric"; a: CurveRef; b: CurveRef }
-  | { kind: "gap"; a: CurveRef; b: CurveRef; value: number }
-  | { kind: "circleGap"; a: CurveRef; b: EdgeTarget; side: number; value: number }
-  | { kind: "collinear"; a: CurveRef; b: CurveRef }
-  | {
-      kind: "symmetric";
-      a: PointRef | CurveRef;
-      b: PointRef | CurveRef;
-      axis: SymmetryAxis;
-      reverse?: boolean;
-    }
-  | { kind: "radius" | "diameter" | "lineAngle"; a: CurveRef; value: number }
-  | {
-      kind: "angle";
-      a: CurveRef;
-      b: CurveRef;
-      value: number;
-      side: number;
-      reverseA?: boolean;
-      reverseB?: boolean;
-    }
-  | { kind: "horizontal" | "vertical" | "coincident"; a: PointRef; b: PointRef }
-  | { kind: "parallel"; a: CurveRef; b: CurveRef }
-  | { kind: "perpendicular"; a: CurveRef; b: EdgeTarget; endpoint?: 0 | 1 }
-  | { kind: "tangent"; a: CurveRef; b: EdgeTarget; side: number }
-);
 export function relationRefs(r: Relation) {
   return [
     r.a,
@@ -254,55 +71,6 @@ export function relationRefs(r: Relation) {
     ...(r.kind === "symmetric" ? [r.axis] : []),
   ];
 }
-export type SketchGenerator = { id: string; sources: string[] } & (
-  | { kind: "offset"; distance: string; guide: boolean }
-  | {
-      kind: "linear";
-      count: string;
-      spacing: string;
-      angle: string;
-      rows: string;
-      rowSpacing: string;
-    }
-  | {
-      kind: "circular";
-      count: string;
-      sweep: string;
-      centerX: string;
-      centerY: string;
-      rotate: boolean;
-    }
-);
-export type SketchImage = {
-  // Keep the immutable image shared across revisions in IndexedDB.
-  source: { name: string; dataUrl: string; aspect: number };
-  // Fractions from the image's top left, independent of placement and scale.
-  calibration?: [Pt, Pt];
-  // The angle lock is relative to the source, before rotation and flips.
-  calibrationAngle?: number;
-  rotation?: number;
-  flipX?: boolean;
-  flipY?: boolean;
-  opacity: number;
-  width: number;
-  x: number;
-  y: number;
-};
-export type Sketch = {
-  name?: string;
-  suppressed?: boolean;
-  id: string;
-  kind: "sketch";
-  face: FaceRef;
-  entities: Entity[];
-  outline: number[][];
-  referenceImage?: SketchImage;
-  boundary?: Boundary[];
-  mirrorAxis?: CenterlineRef["axis"];
-  relations?: Relation[];
-  variables?: SketchVariable[];
-  generators?: SketchGenerator[];
-};
 export function hasSketchProfile(s: Pick<Sketch, "entities" | "generators">) {
   return (
     s.entities.some(isProfile) ||
@@ -319,34 +87,6 @@ export function hasSketchProfile(s: Pick<Sketch, "entities" | "generators">) {
     )
   );
 }
-export type Operation = {
-  name?: string;
-  suppressed?: boolean;
-  id: string;
-  kind: "cut" | "extrude";
-  sketch: string;
-  depth: number;
-};
-export type Finish = {
-  name?: string;
-  suppressed?: boolean;
-  id: string;
-  kind: "fillet" | "chamfer";
-  edge: EdgeRef;
-  size: number;
-};
-export type PushPull = {
-  kind: "push"; id: string; name?: string; suppressed?: boolean;
-  face: FaceRef; distance: number; snap?: number; snapFaces?: boolean;
-};
-export type Pattern = {
-  kind: "pattern"; id: string; name?: string; suppressed?: boolean;
-  source: string; layout: "linear" | "circular" | "mirror";
-  axis: 0 | 1 | 2; count: number; spacing: number; sweep: number; center: Vec;
-};
-export type Step = Sketch | Operation | Finish | PushPull | Pattern;
-export type ModelVariable = SketchVariable & { target?: { id: string; label: string } };
-export type Project = import("./gridform-model").GridformProject;
 // Legacy projects store only the Cut-out operations.
 export function stepsFor(doc: Project): Step[] {
   return doc.mode === "custom" ? doc.steps : doc.moduleSteps?.[doc.mode] ?? [];

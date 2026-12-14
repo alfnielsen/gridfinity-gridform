@@ -1,9 +1,3 @@
-import type { Mode, ModelVariable, Params, Step } from "./model";
-
-export type { Mode, ModelVariable, Params, Step } from "./model";
-export type { BoxFeature } from "./boxFeatures";
-export type { GridFeature } from "./gridFeatures";
-
 /** One editable Gridform model, encoded as UTF-8 JSON. */
 export interface GridformModelFile {
   format: "gridform-model";
@@ -26,3 +20,385 @@ export interface GridformProject {
   /** Named expressions and optional feature dimension bindings, keyed by preset. */
   parameters?: Partial<Record<Mode, ModelVariable[]>>;
 }
+
+export type Vec = [number, number, number];
+export type Pt = [number, number];
+export type Mode = "grid" | "box" | "custom";
+export type Side = "left" | "right" | "front" | "back";
+
+/** Box walls, lettering, partitions and the bottom recess. */
+export type WallFeature =
+  | {
+      kind: "pattern";
+      pattern: "hexagon" | "diamond";
+      finish: "engraved" | "through";
+      size?: "small" | "medium" | "large";
+    }
+  | {
+      kind: "window" | "transparent";
+      width: number;
+      // Older projects may have an unused "height" field. Only opt in explicitly.
+      paneHeight?: number;
+      fixedEdge?: "bottom" | "top";
+      verticalOffset?: number;
+      thickness?: number;
+      aboveScoop?: boolean;
+      scoopGap?: number;
+    };
+export type LabelFont = "Barlow" | "Barlow Bold" | "IBM Plex Mono" | "IBM Plex Mono Bold";
+export type TextAlignment = "left" | "center" | "right";
+export type LabelLettering = {
+  text: string;
+  height: number;
+  fontSize: number;
+  font?: LabelFont;
+  align: TextAlignment;
+  padding?: Partial<Record<Side, number>>;
+  style: "engraved" | "raised" | "colored";
+  material?: "box" | "transparent" | "color";
+  color?: string;
+};
+export type Partition = {
+  enabled: boolean;
+  direction: "front-back" | "left-right";
+  position: number;
+  heightMode?: "full" | "custom" | "tab";
+  height?: number;
+};
+export type BottomRecess = {
+  enabled: boolean;
+  width: number;
+  length: number;
+  depth?: number;
+  crossSupport?: boolean;
+  support?: "none" | "cross" | "vertical" | "horizontal";
+  matchSides?: boolean;
+  matchScoop?: boolean;
+  widthFrom?: "front" | "back" | "manual";
+  lengthFrom?: "left" | "right" | "manual";
+  material: "box" | "transparent" | "color";
+  color: string;
+};
+
+/** Preset dimensions use 42 mm cells and 7 mm height units. */
+export type Params = {
+  baseName?: string;
+  boxFeatures?: BoxFeature[];
+  gridFeatures?: GridFeature[];
+  cols: number;
+  rows: number;
+  units: number;
+  wallThickness?: number;
+  offsets: Record<Side, number>;
+  fill: "solid" | "edge";
+  linkedOffsets?: boolean;
+  magnets: boolean;
+  screws: boolean;
+  label: boolean;
+  tabWidth?: "full" | "left" | "right";
+  centerRib?: boolean;
+  sideRibs?: boolean;
+  supportColor?: "box" | "tab" | "edge";
+  colorTab?: boolean;
+  transparentTab?: boolean;
+  colorTopEdge?: boolean;
+  tabColor?: string;
+  topEdgeColor?: string;
+  lettering?: LabelLettering;
+  scoop: boolean;
+  partition?: Partition;
+  bottomRecess?: BottomRecess;
+  walls?: Partial<Record<Side, WallFeature>>;
+  topEdge?: "flat" | "stackable";
+  surfaceOffset?: number;
+};
+
+/** Ordered preset features, including alternate and suppressed configurations. */
+export type BoxKind =
+  | Side | "edge" | "walls" | "label" | "partition" | "recess"
+  | "magnets" | "screws" | "scoop";
+export type BoxFeature = {
+  kind: BoxKind;
+  id?: string;
+  name?: string;
+  // Each divider owns its position, direction, height and enabled state.
+  partition?: Partition;
+  // Suppression puts the original settings aside so both kernels continue
+  // to consume the same ordinary preset values.
+  saved?: Partial<Omit<Params, "boxFeatures" | "gridFeatures">>;
+};
+
+type Placement = {
+  placement: "all" | "corners" | "custom";
+  // Custom selections persist when a row or column is temporarily removed.
+  cells?: Pt[];
+};
+export type Hardware = Placement &
+  (
+    | {
+        kind: "magnets";
+        pattern: "four" | "diagonal" | "opposite";
+        pitch: number;
+        diameter: number;
+        depth: number;
+      }
+    | {
+        kind: "mounts";
+        diameter: number;
+        seat: "plain" | "countersink" | "counterbore";
+        head: number;
+        depth: number;
+        x: number;
+        y: number;
+      }
+    | {
+        kind: "feet";
+        style: "recess" | "printed";
+        diameter: number;
+        depth: number;
+        height: number;
+        inset: number;
+        x?: number;
+        y?: number;
+      }
+  );
+
+type Floor = {
+  kind: "floor";
+  thickness: number;
+  includeOffsets: boolean;
+  chamfer: number;
+  color?: string;
+  // Zero-based column and row from the front left. Hidden cells survive a resize.
+  openCells?: [number, number][];
+};
+export type Wall = {
+  kind: "wall";
+  sides: Side[];
+  height: number;
+  thickness: number;
+  radius: number;
+};
+export type Handle = {
+  kind: "handle";
+  style: "grip" | "tee" | "cutout" | "ring" | "disc" | "vee" | "hooks" | "pull";
+  side: Side;
+  width: number;
+  height: number;
+  offset: number;
+  radius: number;
+  thickness?: number;
+  matchWallThickness?: boolean;
+  baseThickness?: number;
+  stemWidth?: number;
+  barRadius?: number;
+  fillet?: number;
+  diameter?: number;
+  vWidth?: number;
+  vHeight?: number;
+  hookWidth?: number;
+  hookHeight?: number;
+  curlRadius?: number;
+  arcAngle?: number;
+  bendRadius?: number;
+  bendAngle?: number;
+  curveOut?: boolean;
+  curveAngle?: number;
+  topTab?: boolean;
+  tabLength?: number;
+  tabThickness?: number;
+  matchHandleThickness?: boolean;
+};
+export type GridFeature = {
+  name?: string;
+  id: string;
+  suppressed?: boolean;
+} & (
+  | ({ kind: "offset" } & Pick<Params, "offsets" | "fill" | "linkedOffsets">)
+  | Floor
+  | Wall
+  | Handle
+  | Hardware
+);
+
+/** Sketch geometry and constraints. Coordinates and lengths are in millimeters. */
+export type Segment =
+  | {
+      kind: "line";
+      length: number;
+      angle: number;
+      constraint: "angle" | "horizontal" | "vertical";
+    }
+  | { kind: "arc"; radius: number; angle: number; sweep: number };
+export type Entity = {
+  id: string;
+  x: number;
+  y: number;
+  construction?: boolean;
+  projection?: { edge: number; type: string };
+} & (
+  | { kind: "rect" | "ellipse"; width: number; height: number }
+  | { kind: "circle"; radius: number }
+  | { kind: "polygon"; radius: number; sides: number; angle: number }
+  | {
+      kind: "text";
+      text: string;
+      size: number;
+      font?: LabelFont;
+      align?: TextAlignment;
+    }
+  | { kind: "path"; segments: Segment[] }
+);
+export type FaceRef = {
+  index: number;
+  origin: Vec;
+  normal: Vec;
+  surface?: string;
+  boxSurface?: boolean;
+  surfaceZ?: number;
+  center?: Vec;
+};
+export type EdgeRef = {
+  index: number;
+  midpoint: Vec;
+  length?: number;
+  direction?: Vec;
+  radius?: number;
+  type: string;
+  surfaceZ?: number;
+};
+export type PointRef = { entity: string; handle: string };
+export type CurveRef = { entity: string; curve: number };
+export type Boundary = {
+  index: number;
+  type: string;
+  points: Pt[];
+  arc?: { center: Pt; radius: number; start: number; sweep: number };
+};
+export type EdgeTarget = CurveRef | { edge: number; type: string };
+export type DimensionTarget = PointRef | EdgeTarget;
+export type DistanceMode = "direct" | "horizontal" | "vertical";
+export type CenterlineRef = { axis: "horizontal" | "vertical" };
+export type SymmetryAxis = CenterlineRef | CurveRef;
+export type SketchTarget = DimensionTarget | CenterlineRef;
+export type SketchVariable = { name: string; expression: string };
+export type Relation = { id: string; name?: string; expression?: string } & (
+  | { kind: "spaceX" | "spaceY"; a: PointRef; rest: PointRef[] }
+  | {
+      kind: "distance";
+      a: PointRef;
+      b: DimensionTarget;
+      value: number;
+      mode?: DistanceMode;
+    }
+  | { kind: "xPosition"; a: PointRef; value: number }
+  | { kind: "yPosition"; a: PointRef; value: number }
+  | { kind: "centerline"; a: PointRef; b: CenterlineRef }
+  | { kind: "pointOnLine"; a: PointRef; b: CurveRef }
+  | { kind: "pointOnCurve" | "midpoint"; a: PointRef; b: CurveRef }
+  | { kind: "fix"; a: PointRef; position: Pt }
+  | { kind: "fix"; a: { entity: string }; shape: Entity }
+  | { kind: "equal" | "concentric"; a: CurveRef; b: CurveRef }
+  | { kind: "gap"; a: CurveRef; b: CurveRef; value: number }
+  | { kind: "circleGap"; a: CurveRef; b: EdgeTarget; side: number; value: number }
+  | { kind: "collinear"; a: CurveRef; b: CurveRef }
+  | {
+      kind: "symmetric";
+      a: PointRef | CurveRef;
+      b: PointRef | CurveRef;
+      axis: SymmetryAxis;
+      reverse?: boolean;
+    }
+  | { kind: "radius" | "diameter" | "lineAngle"; a: CurveRef; value: number }
+  | {
+      kind: "angle";
+      a: CurveRef;
+      b: CurveRef;
+      value: number;
+      side: number;
+      reverseA?: boolean;
+      reverseB?: boolean;
+    }
+  | { kind: "horizontal" | "vertical" | "coincident"; a: PointRef; b: PointRef }
+  | { kind: "parallel"; a: CurveRef; b: CurveRef }
+  | { kind: "perpendicular"; a: CurveRef; b: EdgeTarget; endpoint?: 0 | 1 }
+  | { kind: "tangent"; a: CurveRef; b: EdgeTarget; side: number }
+);
+export type SketchGenerator = { id: string; sources: string[] } & (
+  | { kind: "offset"; distance: string; guide: boolean }
+  | {
+      kind: "linear";
+      count: string;
+      spacing: string;
+      angle: string;
+      rows: string;
+      rowSpacing: string;
+    }
+  | {
+      kind: "circular";
+      count: string;
+      sweep: string;
+      centerX: string;
+      centerY: string;
+      rotate: boolean;
+    }
+);
+export type SketchImage = {
+  // Keep the immutable image shared across revisions in IndexedDB.
+  source: { name: string; dataUrl: string; aspect: number };
+  // Fractions from the image's top left, independent of placement and scale.
+  calibration?: [Pt, Pt];
+  // The angle lock is relative to the source, before rotation and flips.
+  calibrationAngle?: number;
+  rotation?: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  opacity: number;
+  width: number;
+  x: number;
+  y: number;
+};
+export type Sketch = {
+  name?: string;
+  suppressed?: boolean;
+  id: string;
+  kind: "sketch";
+  face: FaceRef;
+  entities: Entity[];
+  outline: number[][];
+  referenceImage?: SketchImage;
+  boundary?: Boundary[];
+  mirrorAxis?: CenterlineRef["axis"];
+  relations?: Relation[];
+  variables?: SketchVariable[];
+  generators?: SketchGenerator[];
+};
+
+/** Solid operations refer to earlier steps by ID. */
+export type Operation = {
+  name?: string;
+  suppressed?: boolean;
+  id: string;
+  kind: "cut" | "extrude";
+  sketch: string;
+  depth: number;
+};
+export type Finish = {
+  name?: string;
+  suppressed?: boolean;
+  id: string;
+  kind: "fillet" | "chamfer";
+  edge: EdgeRef;
+  size: number;
+};
+export type PushPull = {
+  kind: "push"; id: string; name?: string; suppressed?: boolean;
+  face: FaceRef; distance: number; snap?: number; snapFaces?: boolean;
+};
+export type Pattern = {
+  kind: "pattern"; id: string; name?: string; suppressed?: boolean;
+  source: string; layout: "linear" | "circular" | "mirror";
+  axis: 0 | 1 | 2; count: number; spacing: number; sweep: number; center: Vec;
+};
+export type Step = Sketch | Operation | Finish | PushPull | Pattern;
+export type ModelVariable = SketchVariable & { target?: { id: string; label: string } };

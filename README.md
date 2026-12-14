@@ -451,15 +451,15 @@ Choose **STL** for a single mesh. A flush inlay merges into the shelf in STL, wh
 
 ### Model JSON format
 
-A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-model.d.ts). The sidebar exports the committed revision, including suppressed features, sketches and embedded reference images. Review images before sharing a file. Local storage IDs, undo and redo entries, draft edits, camera settings and generated meshes stay out of the file.
+A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-model.d.ts). The TypeScript definition is self-contained and has no package dependencies. The sidebar exports the committed revision, including suppressed features, sketches and embedded reference images. Review images before sharing a file. Local storage IDs, undo and redo entries, draft edits, camera settings and generated meshes stay out of the file.
 
 | Field | Meaning |
 | --- | --- |
 | `format`, `version` | Required string `"gridform-model"` and number `1`. The importer rejects unsupported versions. |
 | `name` | Non-empty display name, independent of the filename. |
 | `project.mode` | Selected preset, one of `"grid"`, `"box"` or `"custom"` (Cut-out). |
-| `project.presets` | All three [`Params`](src/model.ts) objects. Each includes cell counts, height units, offsets in millimeters, fill and feature settings. Optional [`gridFeatures`](src/gridFeatures.ts) and [`boxFeatures`](src/boxFeatures.ts) arrays preserve timeline order. |
-| `project.steps` | Required array of Cut-out sketch and solid operation [steps](src/model.ts), empty when unused. Preserve IDs and put source sketches before operations that reference them. |
+| `project.presets` | All three [`Params`](src/gridform-model.d.ts) objects. Each includes cell counts, height units, offsets in millimeters, fill and feature settings. Optional `gridFeatures` and `boxFeatures` arrays preserve timeline order. |
+| `project.steps` | Required array of Cut-out sketch and solid operation steps, empty when unused. Preserve IDs and put source sketches before operations that reference them. |
 | `project.moduleSteps` | Optional object containing step arrays for `grid` and `box`. |
 | `project.parameters` | Optional object keyed by preset. Each value is an array of variables with `name`, `expression` and an optional `target` containing a feature `id` and dimension `label`. |
 

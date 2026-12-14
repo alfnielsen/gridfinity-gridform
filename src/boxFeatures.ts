@@ -1,3 +1,5 @@
+import type { BoxFeature, BoxKind } from "./gridform-model";
+export type { BoxFeature, BoxKind } from "./gridform-model";
 import {
   defaultBottomRecess,
   defaultPartition,
@@ -22,18 +24,6 @@ const shared = [
   "recess",
 ] as const;
 const boxOnly = ["magnets", "screws", "scoop"] as const;
-export type BoxKind = (typeof shared)[number] | (typeof boxOnly)[number];
-export type BoxFeature = {
-  kind: BoxKind;
-  id?: string;
-  name?: string;
-  // Each divider owns its position, direction, height and enabled state.
-  partition?: Partition;
-  // Suppression puts the original settings aside so both kernels continue
-  // to consume the same ordinary preset values.
-  saved?: Partial<Omit<Params, "boxFeatures" | "gridFeatures">>;
-};
-
 export function boxKinds(mode: BoxMode): readonly BoxKind[] {
   return mode === "box" ? [...shared, ...boxOnly] : shared;
 }
