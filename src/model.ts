@@ -20,6 +20,10 @@ export type WallFeature =
   | {
       kind: "window" | "transparent";
       width: number;
+      // Older projects may have an unused "height" field. Only opt in explicitly.
+      paneHeight?: number;
+      fixedEdge?: "bottom" | "top";
+      verticalOffset?: number;
       thickness?: number;
       aboveScoop?: boolean;
       scoopGap?: number;
@@ -91,6 +95,7 @@ export type BottomRecess = {
   crossSupport?: boolean;
   support?: "none" | "cross" | "vertical" | "horizontal";
   matchSides?: boolean;
+  matchScoop?: boolean;
   widthFrom?: "front" | "back" | "manual";
   lengthFrom?: "left" | "right" | "manual";
   material: "box" | "transparent" | "color";
@@ -268,6 +273,17 @@ export type SketchGenerator = { id: string; sources: string[] } & (
       rotate: boolean;
     }
 );
+export type SketchImage = {
+  // Keep the immutable image shared across revisions in IndexedDB.
+  source: { name: string; dataUrl: string; aspect: number };
+  // Fractions from the image's top left, independent of placement and scale.
+  calibration?: [Pt, Pt];
+  calibrationAngle?: number;
+  opacity: number;
+  width: number;
+  x: number;
+  y: number;
+};
 export type Sketch = {
   name?: string;
   suppressed?: boolean;
@@ -276,6 +292,7 @@ export type Sketch = {
   face: FaceRef;
   entities: Entity[];
   outline: number[][];
+  referenceImage?: SketchImage;
   boundary?: Boundary[];
   mirrorAxis?: CenterlineRef["axis"];
   relations?: Relation[];
@@ -454,21 +471,6 @@ export const cross = (a: Vec, b: Vec): Vec => [
   a[0] * b[1] - a[1] * b[0],
 ];
 export const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-// The footprint is centered on world X=Y=0. Project the box-envelope
-// midpoint into the same local basis used to draw and extrude this sketch.
-export function boxCenterInSketch(face: FaceRef, p: Params): Pt {
-  const height =
-    p.units * 7 +
-    (boxSettings(p, "custom").topEdge === "stackable" ? stackingLipHeight : 0);
-  const delta: Vec = [
-    -face.origin[0],
-    -face.origin[1],
-    height / 2 - face.origin[2],
-  ];
-  const u = planeX(face.normal),
-    v = cross(face.normal, u);
-  return [dot(delta, u), dot(delta, v)];
-}
 export const stackingLipHeight = 3.8;
 export const stepName = (kind: Step["kind"]) =>
   ({

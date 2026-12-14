@@ -416,7 +416,7 @@ export function SketchOverlay({
             {(mode === "centerline" || chooseAxis) && (
               <path
                 d={centerlines[axis]}
-                aria-label={axis + " box centerline"}
+                aria-label={axis + " module centerline"}
                 stroke="transparent"
                 strokeWidth={12}
                 fill="none"

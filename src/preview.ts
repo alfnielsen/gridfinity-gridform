@@ -1,4 +1,5 @@
 import type { Manifold, ManifoldToplevel } from "manifold-3d";
+import { hookArcs } from "./handleHook";
 import type { Font } from "opentype.js";
 import {
   BufferGeometry,
@@ -22,31 +23,62 @@ import {
 } from "./presetSolid";
 
 const cornerSegments = 6;
-function roundedProfile(api: ManifoldToplevel, sections: Section[]) {
-  const vertices: number[] = [],
-    triangles: number[] = [];
-  const count = 4 * (cornerSegments + 1);
-  // Connect matching points on each rounded rectangle, then close the end caps.
-  for (const [layer, [w, h, r, z]] of sections.entries()) {
+function filletLayers(depth: number, radius: number) {
+  const front: Pt[] = [];
+  for (let i = 0; i <= (radius ? cornerSegments : 0); i++) {
+    const angle = (i / cornerSegments) * Math.PI / 2;
+    front.push([radius * (1 - Math.sin(angle)), radius * (1 - Math.cos(angle))]);
+  }
+  const back = front.map(([inset, z]): Pt => [inset, depth - z]);
+  return [...front, ...back.reverse()];
+}
+
+function roundedProfile(api: ManifoldToplevel, sections: Section[], bendRadius?: number) {
+  const vertices: number[] = [];
+  // Circles and capsule ends have no straight segment between adjacent arcs.
+  const [width, height, radius] = sections[0];
+  const fullX = Math.abs(width - radius * 2) < 1e-8;
+  const fullY = Math.abs(height - radius * 2) < 1e-8;
+  const segments = fullX || fullY ? 16 : sections.every(([, , r]) => r === 0) ? 0 : cornerSegments;
+  const count = 4 * (segments + 1) - (fullX ? 2 : 0) - (fullY ? 2 : 0);
+  for (const [w, h, r, z] of sections) {
     for (let corner = 0; corner < 4; corner++) {
       const x = (w / 2 - r) * (corner === 0 || corner === 3 ? 1 : -1);
       const y = (h / 2 - r) * (corner < 2 ? 1 : -1);
-      for (let step = 0; step <= cornerSegments; step++) {
-        const angle = ((corner + step / cornerSegments) * Math.PI) / 2;
-        vertices.push(x + r * Math.cos(angle), y + r * Math.sin(angle), z);
+      const skipStart = corner % 2 ? fullX : fullY;
+      for (let step = skipStart ? 1 : 0; step <= segments; step++) {
+        const angle = ((corner + step / (segments || 1)) * Math.PI) / 2;
+        const px = x + r * Math.cos(angle), py = y + r * Math.sin(angle);
+        if (bendRadius === undefined) vertices.push(px, py, z);
+        else {
+          // For a bend each section is located by its rotation about X.
+          const radial = bendRadius + h / 2 + py;
+          vertices.push(px, radial * Math.cos(z) - bendRadius - h, radial * Math.sin(z));
+        }
       }
     }
-    if (!layer) continue;
-    const start = (layer - 1) * count;
+  }
+  return profileMesh(api, vertices, count);
+}
+
+// Connect corresponding points of successive contours, then close both ends.
+function profileMesh(api: ManifoldToplevel, vertices: number[], count: number, cap?: number[][]) {
+  const triangles: number[] = [];
+  const last = vertices.length / 3 - count;
+  for (let start = 0; start < last; start += count) {
     for (let i = 0; i < count; i++) {
       const a = start + i,
         b = start + ((i + 1) % count);
       triangles.push(a, b, b + count, a, b + count, a + count);
     }
   }
-  const last = (sections.length - 1) * count;
-  for (let i = 1; i < count - 1; i++)
-    triangles.push(0, i + 1, i, last, last + i, last + i + 1);
+  if (cap) {
+    for (const [a, b, c] of cap)
+      triangles.push(a, c, b, last + a, last + b, last + c);
+  } else {
+    for (let i = 1; i < count - 1; i++)
+      triangles.push(0, i + 1, i, last, last + i, last + i + 1);
+  }
   return new api.Manifold(
     new api.Mesh64({
       numProp: 3,
@@ -128,12 +160,48 @@ export function previewBuilder(api: ManifoldToplevel) {
     const panes: Manifold[] = [];
     const regions: { name: string; color: string; shape: Manifold }[] = [];
     const kernel: PresetKernel<Manifold> = {
+      handleBend(width, depth, fillet, radius, angle) {
+        const n = Math.ceil(angle / 4);
+        const sections = Array.from({ length: n + 1 }, (_, i): Section =>
+          [width, depth, fillet, i / n * angle * Math.PI / 180]);
+        return keep(roundedProfile(api, sections, radius));
+      },
       profile: (sections) => keep(roundedProfile(api, sections)),
       prism(w, h, r, z, depth) {
         return this.profile([
           [w, h, r, z],
           [w, h, r, z + depth],
         ]);
+      },
+      hookArm(profile, depth, fillet) {
+        const vertices: number[] = [];
+        let face: Pt[] = [];
+        const steps = Math.ceil(profile.angle / 5);
+        for (const [inset, z] of filletLayers(depth, fillet)) {
+          const { root, inside, end, outside } = hookArcs(profile, inset);
+          face = [root(0)];
+          for (let i = 1; i <= 16; i++) face.push(root(i / 16));
+          face.push(inside(0));
+          for (let i = 1; i <= steps; i++) face.push(inside(i / steps));
+          for (let i = 1; i <= 16; i++) face.push(end(i / 16));
+          for (let i = 1; i <= steps; i++) face.push(outside(i / steps));
+          for (const [x, y] of face) vertices.push(x, y, z);
+        }
+        return keep(profileMesh(api, vertices, face.length, api.triangulate([face])));
+      },
+      handlePrism(w, h, r, depth, fillet, opening) {
+        // Sweep quarter circles in depth. The opening flares out by the
+        // same distance the outside perimeter retreats from each face.
+        const rim = (width: number, height: number, radius: number, sign: number) => {
+          return this.profile(filletLayers(depth, fillet).map(([offset, z]) => {
+            const inset = sign * offset;
+            return [width - 2 * inset, height - 2 * inset, radius ? radius - inset : 0, z];
+          }));
+        };
+        const part = rim(w, h, r, 1);
+        if (!opening) return part;
+        const { width, height, radius, y } = opening;
+        return this.cut(part, this.translate(rim(width, height, radius, -1), 0, y, 0));
       },
       copyAt: (shape, offset) => keep(shape.translate(offset)),
       rotateX: (shape, degrees) => keep(shape.rotate([degrees, 0, 0])),

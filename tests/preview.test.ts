@@ -92,6 +92,22 @@ test("transparent ceilings ignore saved cut depths and track every wall and supp
   }
 });
 
+test("scoop matching trims the front of a side-matched recess and preserves the other rows", () => {
+  const box = { ...initialProject().presets.box, units: 4, scoop: true };
+  const bottomRecess = { ...defaultBottomRecess, enabled: true, matchSides: true };
+  const walls = { left: { kind: "transparent" as const, width: 28 } };
+  const p = { ...box, bottomRecess, walls };
+  const matched = { ...p, bottomRecess: { ...bottomRecess, matchScoop: true } };
+  // The foot limits the 28 mm opening's center to +2.55 mm. The scoop ends at -5.5 mm.
+  const trim = 14 - 2.55 - 5.5;
+  expect(preview(matched, "box").volume - preview(p, "box").volume)
+    .toBeCloseTo(box.cols * trim * 16 * 5.55, 4);
+  for (const change of [{ scoop: false }, { surfaceOffset: 0 }, { walls: {}, units: 3 }]) {
+    expect(preview({ ...matched, ...change }, "box").volume)
+      .toBeCloseTo(preview({ ...p, ...change }, "box").volume, 5);
+  }
+});
+
 test("the recess tracks the wall openings and the front pane follows the scoop", () => {
   const box = { ...initialProject().presets.box, cols: 1, rows: 1, units: 5, label: true, scoop: true };
   const bottomRecess = { ...defaultBottomRecess, enabled: true, matchSides: true, material: "transparent" as const };
@@ -326,6 +342,25 @@ test("wall previews show a glass seat, perforations and separate pane geometry",
   }
 });
 
+test("transparent pane height follows the fixed edge and fits resized walls", () => {
+  const box = { ...initialProject().presets.box, cols: 1, rows: 1, units: 4 };
+  const pane = { kind: "transparent" as const, width: 19.1, paneHeight: 10 };
+  const bounds = (params: typeof box, fixedEdge: "top" | "bottom", verticalOffset?: number) => {
+    const model = preview({ ...params, walls: { back: { ...pane, fixedEdge, verticalOffset } } }, "box");
+    const z = model.panes![0].vertices.filter((_, i) => i % 3 === 2);
+    return [Math.min(...z), Math.max(...z)].map(v => Number(v.toFixed(2)));
+  };
+  expect(bounds(box, "bottom")).toEqual([6.8, 16.8]);
+  expect(bounds(box, "top")).toEqual([21.8, 31.8]);
+  expect(bounds(box, "bottom", 4)).toEqual([10.8, 20.8]);
+  expect(bounds(box, "top", 4)).toEqual([17.8, 27.8]);
+  expect(bounds(box, "bottom", 25)).toEqual([21.8, 31.8]);
+  expect(bounds({ ...box, units: 1 }, "top", 4)).toEqual([6.8, 10.8]);
+  expect(bounds({ ...box, topEdge: "flat" }, "top")).toEqual([18, 28]);
+  expect(bounds({ ...box, units: 1 }, "bottom")).toEqual([6.8, 10.8]);
+  expect(bounds(box, "bottom")).toEqual([6.8, 16.8]);
+});
+
 test("the preview clears the scoop across the fitted transparent pane after a resize", () => {
   const box = { ...initialProject().presets.box, cols: 1, rows: 1 };
   const walls = { front: { kind: "transparent" as const, width: 60 } };
@@ -471,4 +506,31 @@ test("grid picking prioritizes handles and hardware over the wall and floor", ()
   expect(at([0,21,4],0)).toBe(floor.id);
   expect(at([-67,0,8.65],0)).toBe("offset");
   expect(at([21,21,8.65],0)).toBe("base");
+});
+
+test("the raised grip stays selectable across its thicker frame and higher base", () => {
+  const doc = initialProject();
+  const grip = newGridFeature("handle");
+  if (grip.kind !== "handle") throw Error();
+  grip.thickness = 7;
+  grip.baseThickness = 9;
+  const p = doc.presets.grid;
+  p.gridFeatures = [grip];
+  const at = createFeaturePicker(doc, preview(p, "grid"));
+  expect(at([35, -45, 20], 0)).toBe(grip.id);
+  expect(at([0, -45, 38.65], 0)).toBe(grip.id);
+});
+
+test("the T profile selects the stem and bar without taking the grid beside the stem", () => {
+  const doc = initialProject();
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  handle.style = "tee";
+  handle.offset = 10;
+  const p = doc.presets.grid;
+  p.gridFeatures = [handle];
+  const at = createFeaturePicker(doc, preview(p, "grid"));
+  expect(at([10, -45, 15], 0)).toBe(handle.id);
+  expect(at([35, -45, 24], 0)).toBe(handle.id);
+  expect(at([35, -42, 3], 0)).toBe("base");
 });

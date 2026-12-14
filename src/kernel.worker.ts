@@ -39,24 +39,23 @@ self.onmessage = async ({
       preset.lettering?.text.trim()
     )
       neededFonts.add(preset.lettering.font ?? defaultFont);
-    if (project.mode === "custom") {
-      for (const step of project.steps) {
-        if (step.kind !== "sketch" || step.suppressed) continue;
-        for (const entity of step.entities)
-          if (entity.kind === "text")
-            neededFonts.add(entity.font ?? defaultFont);
-      }
+    const steps = stepsFor(project);
+    for (const step of steps) {
+      if (step.kind !== "sketch" || step.suppressed) continue;
+      for (const entity of step.entities)
+        if (entity.kind === "text")
+          neededFonts.add(entity.font ?? defaultFont);
     }
     await Promise.all(
       Array.from(neededFonts, (name) => loadFont(fontUrls[name], name)),
     );
     const resolved: Record<string, Sketch> = {};
     const operations: BodyOperation[] = [];
-    const features = action === "inspect" && stepsFor(project).length
+    const features = action === "inspect" && steps.length
       ? { owners: {}, profiles: {}, supports: {} } : undefined;
     const solid = buildModel(
       project,
-      project.mode === "custom" ? resolved : undefined,
+      action === "inspect" ? resolved : undefined,
       action === "stl" ? undefined : operations,
       action === "3mf",
       features,

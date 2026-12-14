@@ -8,6 +8,7 @@ import {
 import { groupRules, groupActions } from "../src/sketchActions";
 import { solveSketch, analyzeSketch } from "../src/sketchConstraints";
 import {
+  moduleCenterInSketch,
   resolveParameters,
   evaluateExpression,
   dimensionInput,
@@ -144,4 +145,19 @@ test("equal spacing sorts anchors, preserves the other axis, and follows endpoin
       [],
     ),
   ).not.toContain("spaceX");
+});
+
+test("grid side sketches follow the socket center above the floor", () => {
+  const grid = initialProject().presets.grid;
+  grid.gridFeatures = [
+    { id: "floor", kind: "floor", thickness: 2, includeOffsets: true, chamfer: 0 },
+  ];
+  const center = moduleCenterInSketch(
+    { index: 0, origin: [0, -42, 0], normal: [0, -1, 0] }, grid, "grid",
+  );
+  expect(center[1]).toBeCloseTo(2 + 4.65 / 2);
+  const { values } = resolveParameters([], [], grid, "grid");
+  expect(values.get("binWidth")).toBe(126);
+  expect(values.get("binDepth")).toBe(84);
+  expect(values.get("binHeight")).toBe(4.65);
 });

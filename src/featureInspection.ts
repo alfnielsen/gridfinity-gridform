@@ -11,6 +11,7 @@ import { hardwareLayout, isHardware } from "./gridHardware";
 import {
   boxInterior,
   fittedPaneWidth,
+  paneFit,
   partitionOverlap,
   wallArea,
 } from "./wallFeatures";
@@ -124,13 +125,8 @@ export function inspectFeatures(
         const fit = handleFit(p, f);
         if (fit.attached || f.style === "cutout") link(f.id, wall?.id);
         if (fit.issue) warn(f.id, fit.issue);
-        else if (
-          fit.width !== f.width ||
-          fit.height !== f.height ||
-          fit.radius !== f.radius ||
-          fit.offset !== f.offset
-        )
-          warn(f.id, "The opening was fitted to the available space.");
+        else if (fit.clipped)
+          warn(f.id, "The handle was fitted to the available space.");
       }
     }
   } else {
@@ -184,6 +180,11 @@ export function inspectFeatures(
           const area = wallArea(p, mode, f.kind);
           if (fittedPaneWidth(area, pane) < pane.width)
             warn(id, "The pane width was fitted to this wall.");
+          const fit = paneFit(area, pane);
+          if (pane.paneHeight !== undefined && Math.abs(fit.height - pane.paneHeight) > 0.005)
+            warn(id, "The pane height was fitted to this wall.");
+          if (pane.kind === "transparent" && pane.paneHeight !== undefined && (pane.verticalOffset ?? 0) > fit.offset + 0.005)
+            warn(id, "The vertical offset was reduced to fit this wall.");
           if (f.kind === "front" && pane.aboveScoop) {
             link(id, parent("scoop"));
             if (!area.aboveScoop)
@@ -193,6 +194,11 @@ export function inspectFeatures(
               );
           }
         }
+      }
+      if (f.kind === "recess" && mode === "box" && p.bottomRecess?.matchScoop) {
+        link(id, parent("scoop"));
+        if (interior.scoop <= 0.1)
+          warn(id, "No active finger scoop. The recess uses its full length.");
       }
       if (f.kind === "recess" && p.bottomRecess?.matchSides) {
         for (const axis of ["width", "length"] as const) {
@@ -221,34 +227,26 @@ export function inspectFeatures(
       failed = parent("recess") ?? failed;
     else if (/label|letter|text|engraving|glyph/i.test(error))
       failed = parent("label") ?? failed;
-    if (mode === "custom")
-      for (const item of items) {
-        const step = item.step;
-        if (!step) continue;
-        link(item.id, supports?.[item.id]);
-        if ("sketch" in step) {
-          link(item.id, step.sketch);
-          const source = doc.steps.find(
-            (s) => s.id === step.sketch && s.kind === "sketch",
-          );
-          if (!step.suppressed && !source)
-            warn(item.id, "Select an existing source sketch.");
-          else if (!step.suppressed && source?.suppressed)
-            warn(
-              item.id,
-              "Enable the source sketch to restore this operation.",
-            );
-        }
-        if (step.kind === "sketch" && step.face.boxSurface)
-          link(item.id, parent("edge"));
-      }
+    for (const { id, step } of items)
+      if (step?.kind === "sketch" && step.face.boxSurface)
+        link(id, parent("edge"));
   }
+  const steps = stepsFor(doc);
   const stepNumber = error.match(/^Step (\d+) ·/);
   if (stepNumber)
-    failed = stepsFor(doc)[Number(stepNumber[1]) - 1]?.id ?? failed;
+    failed = steps[Number(stepNumber[1]) - 1]?.id ?? failed;
   for (const { id, step } of items) {
-    if (step?.kind === "pattern") link(id, step.source);
-    if (step && mode !== "custom") link(id, supports?.[id]);
+    if (!step) continue;
+    link(id, supports?.[id]);
+    if (step.kind === "pattern") link(id, step.source);
+    if ("sketch" in step) {
+      link(id, step.sketch);
+      const source = steps.find((s) => s.id === step.sketch && s.kind === "sketch");
+      if (!step.suppressed && !source)
+        warn(id, "Select an existing source sketch.");
+      else if (!step.suppressed && source?.suppressed)
+        warn(id, "Enable the source sketch to restore this operation.");
+    }
   }
   if (error && result.has(failed)) result.get(failed)!.error = error;
   return result;

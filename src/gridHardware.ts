@@ -168,6 +168,14 @@ export type HardwarePlan = {
   skipped: number;
   error?: string;
 };
+
+export function printedFeetRise(plans: HardwarePlan[]) {
+  const feet = plans.find(
+    (plan) => plan.feature.kind === "feet" && plan.points.length,
+  )?.feature;
+  return feet?.kind === "feet" && feet.style === "printed" ? feet.height : 0;
+}
+
 export function hardwareLayout(p: Params): HardwarePlan[] {
   const floor = activeFloor(p);
   const entries: HardwarePlan[] = [];

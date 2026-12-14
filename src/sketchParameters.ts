@@ -1,26 +1,54 @@
+import { socketHeight } from "./gridFeatures";
+import { activeFloor, hardwareLayout, printedFeetRise } from "./gridHardware";
 import {
   boxSettings,
+  cross,
+  dot,
+  gridPitch,
+  planeX,
   rad,
   stackingLipHeight,
+  type FaceRef,
+  type Mode,
   type Params,
+  type Pt,
   type Relation,
   type SketchVariable,
+  type Vec,
 } from "./model";
 
 export type Dimension = Extract<Relation, { value: number }>;
 
-export function binParameters(p: Params) {
-  const gridPitch = 42;
+export function binParameters(p: Params, mode: Mode) {
+  const clearance = mode === "grid" ? 0 : 0.5;
   return {
-    binWidth: p.cols * gridPitch - 0.5,
-    binDepth: p.rows * gridPitch - 0.5,
+    binWidth: p.cols * gridPitch - clearance,
+    binDepth: p.rows * gridPitch - clearance,
     binHeight:
-      p.units * 7 +
-      (boxSettings(p, "custom").topEdge === "stackable"
-        ? stackingLipHeight
-        : 0),
+      mode === "grid"
+        ? socketHeight
+        : p.units * 7 +
+          (boxSettings(p, mode).topEdge === "stackable" ? stackingLipHeight : 0),
     gridPitch,
   };
+}
+
+// Project the nominal module center onto the sketch plane. A floor and
+// printed feet raise the grid sockets without changing their dimensions.
+export function moduleCenterInSketch(face: FaceRef, p: Params, mode: Mode): Pt {
+  const baseZ =
+    mode === "grid"
+      ? (activeFloor(p)?.thickness ?? 0) + printedFeetRise(hardwareLayout(p))
+      : 0;
+  const height = binParameters(p, mode).binHeight;
+  const delta: Vec = [
+    -face.origin[0],
+    -face.origin[1],
+    baseZ + height / 2 - face.origin[2],
+  ];
+  const u = planeX(face.normal),
+    v = cross(face.normal, u);
+  return [dot(delta, u), dot(delta, v)];
 }
 
 const functions = new Map<string, (n: number) => number>([
@@ -127,9 +155,9 @@ export function resolveParameters(
   variables: SketchVariable[],
   rules: Relation[],
   params: Params,
-  builtins = binParameters(params),
+  mode: Mode = "custom",
 ) {
-  const values = new Map(Object.entries(builtins));
+  const values = new Map(Object.entries(binParameters(params, mode)));
   const definitions = new Map<string, string>();
   function define(name: string, expression: string) {
     if (!name || identifier.exec(name)?.[0] !== name)

@@ -22,6 +22,8 @@ import {
   gridFeatureNames,
   gridFeatureList,
   gridSides,
+  gripBaseRange,
+  gripThicknessRange,
   handleFit,
   newGridFeature,
   sameSlot,
@@ -62,13 +64,33 @@ const library = {
   wall: { icon: Fence, caption: "Raise a rim on selected sides" },
   handle: {
     icon: RectangleHorizontal,
-    caption: "Add a raised grip or a finger opening",
+    caption: "Add a grip, pull, stem handle or finger opening",
   },
   magnets: { icon: Magnet, caption: "Seat magnets below the bins" },
   mounts: { icon: CircleDot, caption: "Through holes or recessed heads" },
   feet: { icon: Footprints, caption: "Recesses or printed pads" },
 };
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
+const handleStyles = {
+  grip: "Raised grip",
+  tee: "T profile",
+  vee: "V profile",
+  hooks: "Curled V",
+  ring: "O ring",
+  disc: "Solid O",
+  pull: "Curved pull",
+  cutout: "Finger opening",
+};
+const handleIcons = {
+  grip: "M3 19V8Q3 5 6 5H18Q21 5 21 8V19Z",
+  tee: "M2 5H22M12 5V21",
+  vee: "M3 4L12 13L21 4ZM12 13V21",
+  hooks: "M2 9C1 3 6 2 8 6L12 14L16 6C18 2 23 3 22 9M12 14V21",
+  ring: "M12 14a6 6 0 1 1 0-12a6 6 0 1 1 0 12M12 14V21",
+  disc: "M12 14a6 6 0 1 1 0-12a6 6 0 1 1 0 12M12 14V21",
+  pull: "M5 21V14A11 11 0 0 1 16 3H19a2 2 0 0 1 0 4H16A7 7 0 0 0 9 14V21Z",
+  cutout: "M2 4H22V20H2ZM9 10H15a2 2 0 1 1 0 4H9a2 2 0 1 1 0-4Z",
+};
 function detail(p: Params, f: GridFeature) {
   if (f.suppressed) return "Suppressed";
   if (f.kind === "offset")
@@ -94,11 +116,7 @@ function detail(p: Params, f: GridFeature) {
   return (
     title(f.side) +
     " · " +
-    (handleFit(p, f).issue
-      ? "Needs wall"
-      : f.style === "grip"
-        ? "Raised grip"
-        : "Opening")
+    (handleFit(p, f).issue ? "Needs wall" : handleStyles[f.style])
   );
 }
 
@@ -350,11 +368,7 @@ function Fields({
       </>
     );
   const fit = handleFit(params, f);
-  const clipped =
-    fit.width !== f.width ||
-    fit.height !== f.height ||
-    fit.offset !== f.offset ||
-    fit.radius !== f.radius;
+  const tee = f.style === "tee";
   return (
     <>
       <label className="number-field">
@@ -383,15 +397,20 @@ function Fields({
           ))}
         </select>
       </label>
-      <div className="segmented" role="group" aria-label="Handle style">
-        {(["grip", "cutout"] as const).map((style) => (
+      <div className="segmented handle-styles" role="group" aria-label="Handle style">
+        {(Object.keys(handleStyles) as (keyof typeof handleStyles)[]).map((style) => (
           <button
             key={style}
             className={f.style === style ? "selected" : ""}
             aria-pressed={f.style === style}
             onClick={() => edit({ ...f, style })}
           >
-            {style === "grip" ? "Raised grip" : "Finger opening"}
+            <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor"
+              strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+              fill={style === "disc" ? "currentColor" : "none"}>
+              <path d={handleIcons[style]} />
+            </svg>
+            {handleStyles[style]}
           </button>
         ))}
       </div>
@@ -401,26 +420,153 @@ function Fields({
         </p>
       ) : (
         <>
-          {numberField(
-            "Opening width (mm)",
-            fit.width,
-            (n) => edit({ ...f, width: round(n) }),
-            6,
-            fit.maxWidth,
+          <div className="handle-options">
+            <label className="grid-check">
+              <input type="checkbox" checked={fit.curveOut}
+                onChange={(e) => edit({ ...f, curveOut: e.target.checked })} />
+              Curve out
+            </label>
+            <label className="grid-check">
+              <input type="checkbox" checked={!!f.topTab}
+                onChange={(e) => edit({ ...f, topTab: e.target.checked })} />
+              Top tab
+            </label>
+          </div>
+          {fit.curveOut && (
+            <>
+              {numberField(
+                "Bend angle (°)",
+                fit.pull?.angle ?? fit.curveAngle,
+                (n) => edit({ ...f, [fit.pull ? "bendAngle" : "curveAngle"]: round(n) }),
+                0,
+                fit.pull?.maxAngle ?? 90,
+              )}
+              {numberField(
+                "Bend radius (mm)",
+                fit.bendRadius,
+                (n) => edit({ ...f, bendRadius: round(n) }),
+                1,
+                80,
+              )}
+              <p className="field-note">
+                {fit.pull
+                  ? `At 90° the tip points out. At 180° it points down.`
+                  : f.style === "cutout"
+                    ? "The wall curves out above the finger opening."
+                    : "The bend starts at the grid or wall top. At 90° the handle lies flat."}
+              </p>
+            </>
+          )}
+          {fit.tab && (
+            <>
+              {numberField("Tab length (mm)", fit.tab.length,
+                (n) => edit({ ...f, tabLength: round(n) }), 2, 80)}
+              <label className="grid-check">
+                <input type="checkbox" checked={fit.tab.matched}
+                  onChange={(e) => edit({ ...f, matchHandleThickness: e.target.checked })} />
+                Match handle thickness
+              </label>
+              {numberField("Tab thickness (mm)", fit.tab.thickness,
+                (n) => edit({ ...f, tabThickness: round(n) }), gripThicknessRange[0], fit.tab.maxThickness,
+                fit.tab.matched && "Turn off Match handle thickness to edit this value")}
+              <p className="field-note">
+                The tab stays flush with the top of the handle. Thickness extends downward.
+                {fit.tab.clipped && ` Limited to ${fit.tab.maxThickness} mm to clear the ${f.style === "cutout" ? "finger opening" : "grid bottom"}.`}
+              </p>
+            </>
           )}
           {numberField(
-            "Opening height (mm)",
+            fit.widthLabel + " (mm)",
+            fit.width,
+            (n) => edit({ ...f, [fit.widthKey]: round(n) }),
+            fit.minWidth,
+            fit.maxWidth,
+          )}
+          {(f.style === "vee" || f.style === "hooks") && numberField(
+            "V height (mm)",
+            fit.headHeight,
+            (n) => edit({ ...f, [fit.heightKey]: round(n) }),
+            fit.minVHeight,
+            80,
+          )}
+          {fit.hook && (
+            <>
+              {numberField(
+                "Arc angle (°)",
+                fit.hook.angle,
+                (n) => edit({ ...f, arcAngle: round(n) }),
+                0,
+                fit.hook.maxAngle,
+              )}
+              {numberField(
+                "Curl radius (mm)",
+                fit.curlRadius,
+                (n) => edit({ ...f, curlRadius: round(n) }),
+                1,
+                fit.maxCurl,
+              )}
+              <p className="field-note">
+                Each tip sweeps from 0° to {fit.hook.maxAngle}°.
+                A half-circle is 180°. Shorter arcs may end before the full V width or height.
+              </p>
+            </>
+          )}
+          {numberField(
+            fit.pull ? "Straight height (mm)" : fit.hasStem ? "Stem height (mm)" : "Opening height (mm)",
             fit.height,
             (n) => edit({ ...f, height: round(n) }),
             4,
             fit.maxHeight,
           )}
-          {numberField(
-            "Radius (mm)",
+          {fit.hasStem && numberField(
+            "Stem width (mm)",
+            fit.stemWidth,
+            (n) => edit({ ...f, stemWidth: round(n) }),
+            2,
+            fit.maxStemWidth,
+          )}
+          {f.style !== "cutout" && f.style !== "disc" && (
+            <>
+              <label className="grid-check">
+                <input type="checkbox" checked={!!f.matchWallThickness}
+                  onChange={(e) => edit({ ...f, matchWallThickness: e.target.checked })} />
+                Match wall thickness
+              </label>
+              {numberField(
+                fit.thicknessLabel + " (mm)",
+                fit.border,
+                (n) => edit({ ...f, thickness: round(n) }),
+                gripThicknessRange[0],
+                fit.maxThickness,
+                fit.wallThickness !== undefined && "Turn off Match wall thickness to edit this value",
+              )}
+              {f.matchWallThickness && !fit.attached && (
+                <p className="field-note">This value applies until a wall is added on this side.</p>
+              )}
+              {fit.wallThickness !== undefined && fit.wallThickness > fit.maxThickness && (
+                <p className="field-note">The {fit.wallThickness} mm wall exceeds this profile’s thickness limit.</p>
+              )}
+            </>
+          )}
+          {f.style === "grip" && numberField(
+            "Base thickness (mm)",
+            fit.baseThickness,
+            (n) => edit({ ...f, baseThickness: round(n) }),
+            ...gripBaseRange,
+          )}
+          {!fit.pull && (!fit.hasStem || tee) && numberField(
+            tee ? "Bar radius (mm)" : "Radius (mm)",
             fit.radius,
-            (n) => edit({ ...f, radius: round(n) }),
-            0.5,
-            Math.min(fit.width, fit.height) / 2 - 0.1,
+            (n) => edit({ ...f, [tee ? "barRadius" : "radius"]: round(n) }),
+            tee ? 0 : 0.5,
+            fit.maxRadius,
+          )}
+          {fit.maxFillet > 0 && numberField(
+            "Fillet (mm)",
+            fit.fillet,
+            (n) => edit({ ...f, fillet: round(n) }),
+            0,
+            fit.maxFillet,
           )}
           {numberField(
             "Center offset (mm)",
@@ -429,8 +575,31 @@ function Fields({
             -fit.maxOffset,
             fit.maxOffset,
           )}
+          {fit.maxFillet > 0 && (
+            <p className="field-note">
+              Fillet rounds the {fit.pull || f.style === "cutout" ? "side" : "front and back"} edges. Use 0 for sharp edges
+              or up to {fit.maxFillet} mm for a softer grip.
+            </p>
+          )}
+          {f.style === "grip" && (
+            <p className="field-note">
+              Handle thickness sets the top and sides. Base thickness runs
+              from the {fit.bend ? "end of the bend" : fit.attached ? "wall top" : "grid top"} to the bottom of
+              the opening.
+            </p>
+          )}
+          {fit.hasStem && (
+            <p className="field-note">
+              The stem runs from the {fit.bend ? "end of the bend" : fit.attached ? "wall top" : "grid top"} to
+              the bottom of the profile.
+              {tee && " Set the bar radius to 0 for square ends."}
+              {f.style === "vee" && " V thickness sets all three sides of the triangle."}
+              {f.style === "hooks" && " Curl radius sets the space inside each hook."}
+              {f.style === "ring" && ` Inside diameter: ${round(fit.width - 2 * fit.border)} mm.`}
+            </p>
+          )}
           <p className="field-note">
-            {clipped ? "Dimensions fitted to the available space. " : ""}
+            {fit.clipped ? "Dimensions fitted to the available space. " : ""}
             Positive offsets move right when facing the selected side.
           </p>
         </>

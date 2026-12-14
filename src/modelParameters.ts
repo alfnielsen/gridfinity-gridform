@@ -1,9 +1,7 @@
 import { directDimensions, dimensionValue } from "./directDimensions";
 import { editPartition, shareWallThickness } from "./boxFeatures";
-import { socketHeight } from "./gridFeatures";
-import { binParameters, resolveParameters } from "./sketchParameters";
+import { resolveParameters } from "./sketchParameters";
 import {
-  gridPitch,
   maxSurfaceOffset,
   stepsFor,
   withSteps,
@@ -25,19 +23,7 @@ export function evaluateTable(input: Project, rows: ModelVariable[]) {
   const mode = input.mode;
   let doc = input;
   const targets = new Set<string>();
-  const resolve = () => {
-    const p = doc.presets[mode];
-    const builtins =
-      mode === "grid"
-        ? {
-            gridPitch,
-            binWidth: p.cols * gridPitch,
-            binDepth: p.rows * gridPitch,
-            binHeight: socketHeight,
-          }
-        : binParameters(p);
-    return resolveParameters(rows, [], p, builtins).values;
-  };
+  const resolve = () => resolveParameters(rows, [], doc.presets[mode], mode).values;
   let values = resolve();
   const bind = (row: ModelVariable) => {
     if (!row.target) return;

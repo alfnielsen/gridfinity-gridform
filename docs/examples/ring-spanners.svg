@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1255" height="835" viewBox="-62.75 -41.75 125.5 83.5">
+  <title>Two ring spanners with a 50 mm scale for tracing in Gridform</title>
+  <defs>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#455566"/>
+      <stop offset=".09" stop-color="#eff4f5"/>
+      <stop offset=".36" stop-color="#a8b7c3"/>
+      <stop offset=".61" stop-color="#6f8595"/>
+      <stop offset=".87" stop-color="#c5d0d5"/>
+      <stop offset="1" stop-color="#455566"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".82" y2="1">
+      <stop stop-color="#39495c"/>
+      <stop offset=".3" stop-color="#f2f6f7"/>
+      <stop offset=".52" stop-color="#9cabba"/>
+      <stop offset=".84" stop-color="#536577"/>
+      <stop offset="1" stop-color="#c4d2d7"/>
+    </linearGradient>
+    <g id="ring">
+      <circle r="12.25" fill="url(#rim)" stroke="#273d4c" stroke-width=".34"/>
+      <circle r="10.9" fill="none" stroke="#fff" stroke-width=".25"/>
+      <circle r="9" fill="#314151"/>
+      <path d="M0-8 1.68-6.28 4-6.93 4.6-4.6 6.93-4 6.28-1.68 8 0 6.28 1.68 6.93 4 4.6 4.6 4 6.93 1.68 6.28 0 8 -1.68 6.28 -4 6.93 -4.6 4.6 -6.93 4 -6.28 1.68 -8 0 -6.28-1.68 -6.93-4 -4.6-4.6 -4-6.93 -1.68-6.28Z" fill="#fafaf7" stroke="#8195a3" stroke-width=".4"/>
+    </g>
+    <g id="spanner">
+      <rect x="-39" y="-5.4" width="75" height="10.8" fill="url(#steel)" stroke="#334655" stroke-width=".3"/>
+      <rect x="-18" y="-3.8" width="33" height="7.6" rx="3.8" fill="currentColor" stroke="#f4f8fa" stroke-width=".35"/>
+      <use href="#ring" transform="translate(-39 0)"/>
+      <use href="#ring" transform="translate(36 0) scale(1.24)"/>
+    </g>
+  </defs>
+  <g font-family="sans-serif" font-size="4.3" font-weight="bold" text-anchor="middle" fill="#fff">
+    <use href="#spanner" y="-18" color="#086c78"/>
+    <text x="-1.5" y="-16.5">13 × 17</text>
+    <use href="#spanner" transform="translate(0 18) scale(-1 1)" color="#bf521a"/>
+    <text x="1.5" y="19.5">13 × 17</text>
+  </g>
+  <path d="M-25-2.5v5M-25 0h17M8 0h17M25-2.5v5" stroke="#243748" stroke-width=".5"/>
+  <text y="1.15" font-family="sans-serif" font-size="3.3" text-anchor="middle" fill="#243748">50 mm</text>
+</svg>

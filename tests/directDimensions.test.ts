@@ -24,6 +24,34 @@ test("base handles use the grid pitch and whole cell and height limits", () => {
   expect(height.change(dimensionValue(height, 99))).toEqual({ units: 24 });
 });
 
+test("the pane height handle moves the free edge and preserves the other walls", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const p = doc.presets.box;
+  const back = { kind: "transparent" as const, width: 19.1 };
+  p.walls = { back, left: { ...back, width: 10 } };
+  const handle = () => directDimensions(doc, "back", null).find(d => d.label === "Pane height");
+  expect(handle()).toBeUndefined();
+  p.walls.back = { ...back, paneHeight: 8, fixedEdge: "bottom" };
+  const offset = () => directDimensions(doc, "back", null).find(d => d.label === "Vertical offset")!;
+  expect(offset().axis).toEqual([0, 0, 1]);
+  expect(offset().anchor[2]).toBeCloseTo(6.8);
+  expect(offset().max).toBeCloseTo(10);
+  expect(handle()!.axis).toEqual([0, 0, 1]);
+  expect(handle()!.anchor[2]).toBeCloseTo(14.8);
+  p.walls.back.fixedEdge = "top";
+  expect(offset().axis).toEqual([0, 0, -1]);
+  expect(offset().anchor[2]).toBeCloseTo(24.8);
+  expect(offset().change(3)).toEqual({
+    walls: { ...p.walls, back: { ...p.walls.back, verticalOffset: 3 } },
+  });
+  expect(handle()!.axis).toEqual([0, 0, -1]);
+  expect(handle()!.anchor[2]).toBeCloseTo(16.8);
+  expect(handle()!.change(7)).toEqual({
+    walls: { ...p.walls, back: { ...back, paneHeight: 7, fixedEdge: "top" } },
+  });
+});
+
 test("linked offsets update all sides without mutating the drag baseline or a suppressed copy", () => {
   const doc = initialProject();
   const f = newGridFeature("offset");
@@ -60,6 +88,183 @@ test("floor and wall controls preserve dependent limits", () => {
   expect(t.change(0.8)).toMatchObject({
     gridFeatures: [floor, { ...wall, thickness: 0.8, radius: 4.6 }],
   });
+});
+
+test("grip thickness changes the frame and base thickness lifts the opening", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const grip = newGridFeature("handle");
+  if (grip.kind !== "handle") throw Error();
+  p.gridFeatures = [grip];
+  const find = (label: string) =>
+    directDimensions(doc, grip.id, null).find((d) => d.label === label)!;
+  Object.assign(p, find("Thickness").change(6));
+  expect(find("Thickness").anchor[0]).toBe(-35);
+  expect(find("Base thickness").anchor[2]).toBeCloseTo(8.65);
+  Object.assign(p, find("Base thickness").change(0));
+  expect(find("Base thickness").anchor[2]).toBeCloseTo(4.65);
+  expect(find("Height").anchor[2]).toBeCloseTo(22.65);
+  expect(find("Thickness").value).toBe(6);
+  p.cols = 1;
+  expect(find("Thickness").axis).toEqual([0, 0, 1]);
+  expect(find("Thickness").anchor[2]).toBeCloseTo(28.65);
+  p.gridFeatures = [{ ...grip, style: "cutout" }, newGridFeature("wall")];
+  expect(find("Thickness")).toBeUndefined();
+  expect(find("Base thickness")).toBeUndefined();
+});
+
+test("linked handles keep their base control but cannot overwrite thickness through the viewport", () => {
+  const doc = initialProject();
+  const handle = newGridFeature("handle");
+  const wall = newGridFeature("wall");
+  if (handle.kind !== "handle" || wall.kind !== "wall") throw Error();
+  doc.presets.grid.gridFeatures = [handle, wall];
+  const find = (label: string) => directDimensions(doc, handle.id, null).find(d => d.label === label);
+  expect(find("Thickness")).toBeUndefined();
+  expect(find("Base thickness")!.value).toBe(4);
+  handle.style = "pull";
+  expect(find("Thickness")).toBeUndefined();
+  expect(find("Radius")).toBeUndefined();
+  handle.matchWallThickness = false;
+  expect(find("Thickness")!.value).toBe(4);
+  handle.matchWallThickness = true;
+  wall.suppressed = true;
+  expect(find("Thickness")!.value).toBe(4);
+});
+
+test("the Fillet control follows the rounded top edge of each handle style", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const control = () => directDimensions(doc, handle.id, null).find(d => d.label === "Fillet");
+  for (const style of ["grip", "tee"] as const) {
+    p.gridFeatures = [{ ...handle, style }];
+    const d = control()!;
+    expect(d.value).toBe(1);
+    expect(d.axis).toEqual([0, 0, -1]);
+    expect(dimensionValue(d, 99)).toBe(1.45);
+    Object.assign(p, d.change(0.25));
+    expect(control()!.anchor[2]).toBeCloseTo(d.anchor[2] + 0.75);
+  }
+  p.gridFeatures = [{ ...handle, style: "cutout" }, newGridFeature("wall")];
+  expect(control()).toBeUndefined();
+});
+
+test("T profile dimensions keep the stem centered under the bar", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const grip = newGridFeature("handle");
+  if (grip.kind !== "handle") throw Error();
+  const tee = { ...grip, style: "tee" as const, offset: 5 };
+  p.gridFeatures = [tee];
+  const find = (label: string) =>
+    directDimensions(doc, tee.id, null).find((d) => d.label === label)!;
+  Object.assign(p, find("Bar width").change(40));
+  Object.assign(p, find("Stem width").change(10));
+  Object.assign(p, find("Bar thickness").change(6));
+  expect(find("Bar width").anchor[0]).toBe(25);
+  expect(find("Stem width").anchor[0]).toBe(0);
+  expect(find("Bar thickness").anchor[0]).toBe(5);
+  expect(find("Bar thickness").anchor[2]).toBeCloseTo(28.65);
+  expect(find("Stem height").anchor[2]).toBeCloseTo(22.65);
+  expect(find("Radius").change(2)).toMatchObject({
+    gridFeatures: [{ radius: grip.radius, barRadius: 2 }],
+  });
+  expect(find("Base thickness")).toBeUndefined();
+});
+
+test("round and V profiles expose only their own head dimensions", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const find = (label: string) => directDimensions(doc, handle.id, null).find(d => d.label === label);
+  for (const style of ["ring", "disc", "vee", "hooks"] as const) {
+    p.gridFeatures = [{ ...handle, style }];
+    expect(find("Fillet")?.value).toBe(1);
+    expect(find("Stem width")?.value).toBe(8);
+    expect(!!find("Ring thickness")).toBe(style === "ring");
+    expect(!!find("Curl radius")).toBe(style === "hooks");
+    expect(!!find("Arc angle")).toBe(style === "hooks");
+    if (style === "ring" || style === "disc") {
+      Object.assign(p, find("Diameter")!.change(24));
+      expect(find("Diameter")?.value).toBe(24);
+      expect(find("V width")).toBeUndefined();
+    } else {
+      Object.assign(p, find("V height")!.change(30));
+      expect(find("V height")?.value).toBe(30);
+      expect(find("Diameter")).toBeUndefined();
+    }
+  }
+});
+
+test("the Curled V angle follows the tip around the hook without changing radius", () => {
+  const doc = initialProject();
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const p = doc.presets.grid;
+  p.gridFeatures = [{ ...handle, style: "hooks", curlRadius: 8 }];
+  const angle = () => directDimensions(doc, handle.id, null).find(d => d.label === "Arc angle")!;
+  const before = angle();
+  expect(before.unit).toBe("°");
+  expect(before.value).toBe(180);
+  const tip = before.anchorAt!(90);
+  Object.assign(p, before.change(90));
+  expect(angle().anchor).toEqual(tip);
+  expect(Math.hypot(tip[0] - before.anchor[0], tip[2] - before.anchor[2]))
+    .toBeCloseTo(10 * Math.SQRT2);
+  expect(p.gridFeatures[0]).toMatchObject({ arcAngle: 90, curlRadius: 8 });
+});
+
+test("handle controls tilt with the bend while the top tab stays horizontal", () => {
+  const doc = initialProject();
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const p = doc.presets.grid;
+  p.gridFeatures = [{ ...handle, style: "hooks", curveOut: true, curveAngle: 45,
+    arcAngle: 160, topTab: true, tabLength: 14 }];
+  const find = (label: string) => directDimensions(doc, handle.id, null).find(d => d.label === label)!;
+  const angle = find("Bend angle");
+  expect(angle.unit).toBe("°");
+  const at90 = angle.anchorAt!(90);
+  Object.assign(p, angle.change(90));
+  expect(find("Bend angle").anchor).toEqual(at90);
+  expect(find("Stem height").axis[1]).toBeCloseTo(-1);
+  expect(find("Stem height").axis[2]).toBeCloseTo(0);
+  expect(find("Arc angle").value).toBe(160);
+  const end = find("Tab length").anchor;
+  Object.assign(p, find("Tab length").change(19));
+  expect(find("Tab length").anchor[1]).toBeCloseTo(end[1] - 5);
+  expect(find("Tab thickness")).toBeUndefined();
+  p.gridFeatures[0] = { ...p.gridFeatures[0], matchHandleThickness: false };
+  const underside = find("Tab thickness");
+  expect(underside.axis).toEqual([0, 0, -1]);
+  Object.assign(p, find("Tab thickness").change(2.5));
+  expect(find("Tab thickness").value).toBe(2.5);
+  expect(find("Tab thickness").anchor[2]).toBeCloseTo(underside.anchor[2] + 0.5);
+  expect(p.gridFeatures[0]).toMatchObject({ arcAngle: 160, curveAngle: 90, tabLength: 19 });
+});
+
+test("curved pull dimensions follow the tip in the side plane", () => {
+  const doc = initialProject();
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const p = doc.presets.grid;
+  p.gridFeatures = [{ ...handle, style: "pull", side: "right", offset: 3 }];
+  const find = (label: string) => directDimensions(doc, handle.id, null).find(d => d.label === label)!;
+  const angle = find("Bend angle");
+  expect(angle.unit).toBe("°");
+  expect(angle.value).toBe(90);
+  expect(angle.anchor).toEqual([p.cols * 21 + 16, 3, 36.65]);
+  Object.assign(p, angle.change(180));
+  expect(find("Bend angle").anchor).toEqual(angle.anchorAt!(180));
+  Object.assign(p, find("Bend radius").change(9));
+  expect(find("Bend angle").anchor).toEqual([p.cols * 21 + 24, 3, 22.65]);
+  expect(find("Straight height").value).toBe(18);
+  expect(find("Thickness").value).toBe(4);
+  expect(find("Fillet").value).toBe(1);
+  expect(find("Base thickness")).toBeUndefined();
 });
 
 test("magnet pitch moves the witness point along the selected diagonal", () => {

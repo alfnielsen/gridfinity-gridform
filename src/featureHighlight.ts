@@ -6,7 +6,7 @@ import {
   handleFit,
   socketHeight,
 } from "./gridFeatures";
-import { activeFloor, hardwareLayout, isHardware } from "./gridHardware";
+import { activeFloor, printedFeetRise, hardwareLayout, isHardware } from "./gridHardware";
 import {
   gridPitch,
   stackingLipHeight,
@@ -101,11 +101,7 @@ function gridMask(p: Params, id: string): Region[] | Test {
   const { width: w, depth: h, cx, cy } = gridBounds(p);
   const floor = activeFloor(p);
   const plans = hardwareLayout(p);
-  const feet = plans.find(
-    (plan) => plan.feature.kind === "feet" && plan.points.length,
-  )?.feature;
-  const rise =
-    feet?.kind === "feet" && feet.style === "printed" ? feet.height : 0;
+  const rise = printedFeetRise(plans);
   const deck = rise + (floor?.thickness ?? 0);
   const top = deck + socketHeight;
   const width = p.cols * gridPitch,
@@ -169,29 +165,43 @@ function gridMask(p: Params, id: string): Region[] | Test {
   if (f.kind === "handle") {
     const fit = handleFit(p, f);
     if (fit.issue) return [];
-    const grip = f.style === "grip";
-    const z = top + (fit.attached?.height ?? 0);
-    const bottom = grip
-      ? fit.attached
-        ? z
-        : rise
-      : (z + top - fit.height) / 2;
-    const end = grip ? z + fit.height + 2 * fit.border : bottom + fit.height;
-    return [
+    const bottom = f.style === "cutout"
+      ? top + fit.openingBottom
+      : fit.attached ? top + fit.attached.height : rise;
+    const end = top + fit.outerTop;
+    const region = (span: number, low: number, high: number, reach = fit.depthOut) =>
       sideRegion(
-        f.side,
-        cx,
-        cy,
-        w,
-        h,
-        fit.offset,
-        fit.width + (grip ? 2 * fit.border : 0),
-        0,
-        fit.attached?.thickness ?? 3,
-        bottom,
-        end,
-      ),
-    ];
+        f.side, cx, cy, w, h, fit.offset, span, 0,
+        reach, low, high,
+      );
+    const extra: Region[] = [];
+    const { tab, bend } = fit;
+    if (tab) {
+      for (const x of tab.centers) extra.push(sideRegion(
+        f.side, cx, cy, w, h, fit.offset + x, tab.width, tab.inner,
+        tab.outer, top + tab.low, top + tab.high,
+      ));
+    }
+    if (bend) {
+      const joint = top + bend.wallHeight;
+      const length = Math.max(0, end - joint);
+      const reach = bend.pivot - fit.bendRadius * bend.cos + length * bend.sin;
+      const high = joint + bend.pivot * bend.sin + length * bend.cos;
+      extra.push(region(Math.max(bend.width, fit.outerWidth), joint, high, reach));
+      if (f.style !== "cutout") {
+        if (!fit.attached) extra.push(region(bend.width, bottom, joint));
+        return extra;
+      }
+    }
+    if (fit.hasStem) {
+      const shoulder = end - fit.headHeight;
+      return [
+        ...extra,
+        region(fit.stemWidth, bottom, shoulder),
+        region(fit.outerWidth, shoulder, end),
+      ];
+    }
+    return [...extra, region(fit.outerWidth, bottom, end)];
   }
   if (!floor || !isHardware(f)) return [];
   const points = plans.find((plan) => plan.feature.id === id)?.points ?? [];
@@ -314,7 +324,7 @@ function boxMask(
         ]
       : [];
   }
-  const { width, length } = recessLayout;
+  const { width } = recessLayout;
   const magnets = f.kind === "magnets";
   return (x, y, z) => {
     const col = Math.floor(x / gridPitch + p.cols / 2),
@@ -323,6 +333,7 @@ function boxMask(
       v = y - (row - (p.rows - 1) / 2) * gridPitch;
     const cell = col + row * p.cols;
     if (f.kind === "recess") {
+      const length = row === 0 ? recessLayout.frontLength : recessLayout.length;
       if (
         z <= depth + tolerance &&
         Math.abs(u - width.center) <= width.size / 2 + tolerance &&

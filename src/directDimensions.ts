@@ -4,13 +4,15 @@ import {
   gridCorner,
   gridFeatureList,
   gridSides,
+  gripBaseRange,
+  gripThicknessRange,
   handleFit,
   noOffset,
   setGridFeature,
   socketHeight,
   type GridFeature,
 } from "./gridFeatures";
-import { activeFloor, hardwareLayout } from "./gridHardware";
+import { activeFloor, printedFeetRise, hardwareLayout } from "./gridHardware";
 import {
   gridPitch,
   maxSurfaceOffset,
@@ -31,6 +33,7 @@ import {
   fittedPaneWidth,
   maxPaneWidth,
   minWallThickness,
+  paneFit,
   partitionSpan,
   seatInset,
   wallArea,
@@ -45,7 +48,10 @@ export type DirectDimension = {
   max: number;
   // Motion of the control point in model coordinates per unit of change.
   anchor: Vec;
+  anchorAt?: (value: number) => Vec;
   axis: Vec;
+  // Keep the label outside this horizontal span when there is room.
+  labelSpan?: Vec[];
   snap?: number;
   stops?: number[];
   change: (value: number) => Partial<Params> | EditableStep;
@@ -241,11 +247,7 @@ export function directDimensions(
   const w = p.cols * gridPitch,
     h = p.rows * gridPitch;
   const plans = mode === "grid" ? hardwareLayout(p) : [];
-  const feet = plans.find(
-    (plan) => plan.feature.kind === "feet" && plan.points.length,
-  )?.feature;
-  const rise =
-    feet?.kind === "feet" && feet.style === "printed" ? feet.height : 0;
+  const rise = printedFeetRise(plans);
   if (id === "base") {
     const z =
       mode === "grid"
@@ -378,30 +380,44 @@ export function directDimensions(
       const fit = handleFit(p, f);
       if (fit.issue) return result;
       const grip = f.style === "grip";
-      const z =
-        top +
-        (fit.attached?.height ?? 0) * (grip ? 1 : 0.5) +
-        (grip ? fit.border + fit.height / 2 : 0);
+      const tee = f.style === "tee";
+      const vee = f.style === "vee";
+      const hook = fit.hook;
+      const pull = fit.pull;
+      // Short sweeps end before the side or crown of the full circle.
+      // Keep dimension leaders on the end cap in that case.
+      const hookSide = hook && (hook.turn > 0
+        ? hook.tipAt(hook.angle)
+        : [hook.center[0] + hook.bend, hook.center[1]]);
+      const hookTop = hook && (hook.turn > Math.PI / 2
+        ? hook.tipAt(hook.angle)
+        : [hook.center[0], hook.center[1] + hook.bend]);
+      const shoulder = fit.height / 2;
+      const headTop = shoulder + fit.headHeight;
+      const tip = (fit.width - fit.border) / 2;
+      const z = top + fit.openingBottom + fit.height / 2;
       const [x, y] = outward[f.side],
         axis: Vec = [-y, x, 0];
       const point = (along: number, dz: number) =>
-        at(f.side, z + dz, fit.offset + along, fit.attached?.thickness ?? 3);
+        at(f.side, z + dz, fit.offset + along, pull ? fit.border : fit.depthOut);
       add(
-        "Width",
+        fit.hasStem ? fit.widthLabel : "Width",
         fit.width,
-        6,
+        fit.minWidth,
         fit.maxWidth,
-        point(fit.width / 2, 0),
+        hookSide
+          ? point(hookSide[0] + fit.border / 2, shoulder + hookSide[1])
+          : point(fit.width / 2, vee ? headTop - fit.border / 2 : fit.hasStem ? shoulder + fit.headHeight / 2 : 0),
         scale(axis, 0.5),
-        (n) => edit({ ...f, width: n }),
+        (n) => edit({ ...f, [fit.widthKey]: n }),
       );
       add(
-        "Height",
+        pull ? "Straight height" : fit.hasStem ? "Stem height" : "Height",
         fit.height,
         4,
         fit.maxHeight,
-        point(0, fit.height / 2),
-        scale(up, grip ? 1 : 0.5),
+        point(tee ? (fit.stemWidth + fit.width) / 4 : 0, fit.height / 2),
+        scale(up, f.style === "cutout" ? 0.5 : 1),
         (n) => edit({ ...f, height: n }),
       );
       add(
@@ -413,15 +429,202 @@ export function directDimensions(
         axis,
         (n) => edit({ ...f, offset: n }),
       );
-      add(
+      if (pull && fit.curveOut) {
+        const anchorAt = (angle: number) => {
+          const [out, height] = pull.tipAt(angle);
+          return at(f.side, z - shoulder + height, fit.offset, pull.half + out);
+        };
+        const travel = pull.bend * Math.PI / 180;
+        const along = travel * Math.sin(pull.turn);
+        add(
+          "Bend angle", pull.angle, 0, pull.maxAngle, anchorAt(pull.angle),
+          [x * along, y * along, -travel * Math.cos(pull.turn)],
+          (n) => edit({ ...f, bendAngle: n }), "°",
+        );
+        const angle = result[result.length - 1];
+        angle.anchorAt = anchorAt;
+        angle.stops = [45, 90, 135, 180];
+        const a = Math.min(90, pull.angle) * Math.PI / 180;
+        const out = 1 - Math.cos(a);
+        add(
+          "Bend radius", fit.bendRadius, 1, 80,
+          at(f.side, z + shoulder + fit.bendRadius * Math.sin(a),
+            fit.offset - fit.width / 4, fit.border + fit.bendRadius * out),
+          a ? [x * out, y * out, Math.sin(a)] : up,
+          (n) => edit({ ...f, bendRadius: n }),
+        );
+      }
+      if (pull && fit.wallThickness === undefined) {
+        add(
+          "Thickness", fit.border, ...gripThicknessRange,
+          point(-fit.width / 4, 0), outward[f.side],
+          (n) => edit({ ...f, thickness: n }),
+        );
+      } else if (!pull && (!fit.hasStem || tee)) add(
         "Radius",
         fit.radius,
-        0.5,
-        Math.min(fit.width, fit.height) / 2 - 0.1,
-        point(-fit.width / 2 + fit.radius, fit.height / 2),
-        axis,
-        (n) => edit({ ...f, radius: n }),
+        tee ? 0 : 0.5,
+        fit.maxRadius,
+        tee
+          ? point(-fit.width / 2, fit.height / 2 + fit.radius)
+          : point(-fit.width / 2 + fit.radius, fit.height / 2),
+        tee ? up : axis,
+        (n) => edit({ ...f, [tee ? "barRadius" : "radius"]: n }),
       );
+      if (fit.hasStem) {
+        add(
+          "Stem width",
+          fit.stemWidth,
+          2,
+          fit.maxStemWidth,
+          point(-fit.stemWidth / 2, 0),
+          scale(axis, -0.5),
+          (n) => edit({ ...f, stemWidth: n }),
+        );
+        if (vee || hook) add(
+          "V height",
+          fit.headHeight,
+          fit.minVHeight,
+          80,
+          hookTop
+            ? point(hookTop[0], shoulder + hookTop[1] + fit.border / 2)
+            : point(tip, headTop),
+          up,
+          (n) => edit({ ...f, [fit.heightKey]: n }),
+        );
+        if (hook && hookTop) {
+          const anchorAt = (angle: number) => {
+            const [along, height] = hook.tipAt(angle);
+            return point(along, shoulder + height);
+          };
+          const travel = hook.bend * Math.PI / 180;
+          const along = travel * Math.sin(hook.turn);
+          add(
+            "Arc angle",
+            hook.angle,
+            0,
+            hook.maxAngle,
+            anchorAt(hook.angle),
+            [axis[0] * along, axis[1] * along, -travel * Math.cos(hook.turn)],
+            (n) => edit({ ...f, arcAngle: n }),
+            "°",
+          );
+          const angle = result[result.length - 1];
+          angle.anchorAt = anchorAt;
+          angle.stops = [90, 180, 270];
+          add(
+            "Curl radius",
+            fit.curlRadius,
+            1,
+            fit.maxCurl,
+            point(hookTop[0], shoulder + hookTop[1] - hook.half),
+            scale(axis, -1),
+            (n) => edit({ ...f, curlRadius: n }),
+          );
+        }
+        if (f.style !== "disc" && fit.wallThickness === undefined) add(
+          fit.thicknessLabel,
+          fit.border,
+          gripThicknessRange[0],
+          fit.maxThickness,
+          tee ? point(0, headTop)
+            : hookSide ? point(-hookSide[0], shoulder + hookSide[1])
+            : vee ? point(0, headTop - fit.border)
+            : point(-fit.width / 2 + fit.border, shoulder + fit.width / 2),
+          tee ? up : hook ? [axis[0], axis[1], -1] : vee ? down : axis,
+          (n) => edit({ ...f, thickness: n }),
+        );
+      }
+      if (grip) {
+        // When the side is at the grid limit, only the top can grow freely.
+        const atLimit = fit.offset === -fit.maxOffset;
+        if (fit.wallThickness === undefined) add(
+          "Thickness",
+          fit.border,
+          ...gripThicknessRange,
+          atLimit
+            ? point(-fit.width / 4, fit.height / 2 + fit.border)
+            : point(-fit.outerWidth / 2, 0),
+          atLimit ? up : scale(axis, -1),
+          (n) => edit({ ...f, thickness: n }),
+        );
+        add(
+          "Base thickness",
+          fit.baseThickness,
+          ...gripBaseRange,
+          point(-(fit.width / 2 - fit.radius) / 2, -fit.height / 2),
+          up,
+          (n) => edit({ ...f, baseThickness: n }),
+        );
+      }
+      if (fit.maxFillet > 0)
+        add(
+          "Fillet",
+          fit.fillet,
+          0,
+          fit.maxFillet,
+          f.style === "cutout" ? at(f.side, top + fit.attached!.height, fit.offset, fit.depthOut)
+            : pull ? point(-fit.width / 2 + fit.fillet, shoulder) : hookTop
+            ? point(-hookTop[0], shoulder + hookTop[1] + fit.border / 2 - fit.fillet)
+            : point(vee ? -tip : fit.circular ? 0 : -fit.width / 4, headTop - fit.fillet),
+          pull ? axis : down,
+          (n) => edit({ ...f, fillet: n }),
+        );
+      const { bend, tab } = fit;
+      const joint = top + (fit.attached?.height ?? 0);
+      if (bend && f.style !== "cutout") {
+        const pivot = at(f.side, joint, fit.offset, bend.pivot);
+        const rotate = (p: Vec, origin: Vec): Vec => {
+          const out = x * (p[0] - origin[0]) + y * (p[1] - origin[1]);
+          const height = p[2] - origin[2];
+          const delta = out * (bend.cos - 1) + height * bend.sin;
+          return [p[0] + x * delta, p[1] + y * delta, origin[2] + height * bend.cos - out * bend.sin];
+        };
+        for (const d of result) {
+          d.anchor = rotate(d.anchor, pivot);
+          d.axis = rotate(d.axis, [0, 0, 0]);
+          const anchorAt = d.anchorAt;
+          if (anchorAt) d.anchorAt = n => rotate(anchorAt(n), pivot);
+        }
+      }
+      if (fit.curveOut && !pull) {
+        const angle = fit.curveAngle * Math.PI / 180;
+        const r = fit.bendRadius;
+        const travel = r * Math.PI / 180;
+        const anchorAt = (degrees: number) => {
+          const a = degrees * Math.PI / 180;
+          return at(f.side, joint + r * Math.sin(a), fit.offset, fit.depthOut + r * (1 - Math.cos(a)));
+        };
+        const sine = Math.sin(angle), out = 1 - Math.cos(angle);
+        add("Bend angle", fit.curveAngle, 0, 90, anchorAt(fit.curveAngle),
+          [x * sine * travel, y * sine * travel, Math.cos(angle) * travel],
+          (n) => edit({ ...f, curveAngle: n }), "°");
+        const control = result[result.length - 1];
+        control.anchorAt = anchorAt;
+        control.stops = [0, 30, 45, 60, 90];
+        add("Bend radius", r, 1, 80,
+          at(f.side, joint + r * sine, fit.offset - (bend?.width ?? fit.width) / 4, fit.depthOut + r * out),
+          angle ? [x * out, y * out, sine] : up, (n) => edit({ ...f, bendRadius: n }));
+      }
+      if (tab) {
+        add("Tab length", tab.length, 2, 80,
+          at(f.side, top + tab.low + tab.thickness / 2, fit.offset + tab.centers[0], tab.outer),
+          outward[f.side], (n) => edit({ ...f, tabLength: n }));
+        if (!tab.matched) add("Tab thickness", tab.thickness, gripThicknessRange[0], tab.maxThickness,
+          at(f.side, top + tab.low, fit.offset - tab.centers[0], tab.outer - tab.length / 2),
+          down, (n) => edit({ ...f, tabThickness: n }));
+      }
+      if (fit.hasStem || grip || pull || bend || tab) {
+        const span: Vec[] = [
+          point(-fit.outerWidth / 2, 0), point(fit.outerWidth / 2, 0),
+        ];
+        if (pull) {
+          for (const edge of [-fit.width / 2, fit.width / 2])
+            span.push(at(f.side, z, fit.offset + edge, fit.depthOut));
+        }
+        if (bend || tab) span.push(...result.map(d => d.anchor));
+        for (const dimension of result) dimension.labelSpan = span;
+      }
     } else if (
       f.kind === "magnets" ||
       f.kind === "mounts" ||
@@ -559,6 +762,7 @@ export function directDimensions(
       const area = wallArea(p, mode, side),
         center = (area.left + area.right) / 2;
       const width = fittedPaneWidth(area, pane);
+      const fit = paneFit(area, pane);
       const at = (u: number, z: number) =>
         sidePoint(side, -area.outer, center + u, z);
       const [x, y] = outward[side];
@@ -567,10 +771,32 @@ export function directDimensions(
         width,
         3,
         maxPaneWidth(area, pane.kind === "window"),
-        at(width / 2, (area.top + area.bottom) / 2),
+        at(width / 2, (fit.top + fit.bottom) / 2),
         [-y / 2, x / 2, 0],
         (n) => ({ walls: { ...p.walls, [side]: { ...pane, width: n } } }),
       );
+      if (pane.paneHeight !== undefined) {
+        const fixedTop = pane.kind === "window" || pane.fixedEdge === "top";
+        add(
+          "Pane height",
+          fit.height,
+          fit.minHeight,
+          fit.maxHeight,
+          at(-width / 4, fixedTop ? fit.bottom : fit.top),
+          fixedTop ? down : up,
+          (n) => ({ walls: { ...p.walls, [side]: { ...pane, paneHeight: n } } }),
+        );
+        if (pane.kind === "transparent" && fit.maxOffset > 0)
+          add(
+            "Vertical offset",
+            fit.offset,
+            0,
+            fit.maxOffset,
+            at(width / 4, fixedTop ? fit.top : fit.bottom),
+            fixedTop ? down : up,
+            (n) => ({ walls: { ...p.walls, [side]: { ...pane, verticalOffset: n } } }),
+          );
+      }
       if (pane.kind === "window")
         add(
           "Glass",
@@ -594,9 +820,9 @@ export function directDimensions(
     }
   } else if (f.kind === "recess" && p.bottomRecess) {
     const r = p.bottomRecess,
-      { width, length } = interior.recessLayout;
+      { width, length, frontLength } = interior.recessLayout;
     const x = (w - gridPitch) / 2 + width.center,
-      y = -(h - gridPitch) / 2 + length.center;
+      y = -(h - gridPitch) / 2 + frontLength.center;
     if (!width.side)
       add(
         "Width",
@@ -609,11 +835,11 @@ export function directDimensions(
       );
     if (!length.side)
       add(
-        "Length",
+        frontLength.size < length.size ? "Full length" : "Length",
         r.length,
         interior.minLength,
         interior.maxRecessSize,
-        [x, y + r.length / 2, 0],
+        [x, y + frontLength.size / 2, 0],
         [0, 0.5, 0],
         (n) => ({ bottomRecess: { ...r, length: n } }),
       );

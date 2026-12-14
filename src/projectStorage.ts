@@ -1,4 +1,9 @@
-import { startHistory, type ChangeHistory } from "./history";
+import {
+  parseHistory,
+  serializeHistory,
+  startHistory,
+  type ChangeHistory,
+} from "./history";
 import { initialProject, titles, type Project } from "./model";
 
 function isProject(value: Project | undefined): boolean {
@@ -33,7 +38,7 @@ function isHistory(
 window.addEventListener("pagehide", () => {
   if (pending) {
     try {
-      localStorage.setItem(fallbackKey, JSON.stringify(pending));
+      localStorage.setItem(fallbackKey, serializeHistory(pending));
     } catch {}
   }
 });
@@ -50,7 +55,7 @@ export async function loadProjectHistory(): Promise<ChangeHistory<Project>> {
     });
   } catch {}
   try {
-    const fallback = JSON.parse(localStorage.getItem(fallbackKey) || "null");
+    const fallback = parseHistory(localStorage.getItem(fallbackKey) || "null");
     if (isHistory(fallback)) return fallback;
   } catch {}
   try {
@@ -96,7 +101,7 @@ export async function saveProjectHistory(
     }
   } catch (error) {
     if (pending !== history) return;
-    localStorage.setItem(fallbackKey, JSON.stringify(history));
+    localStorage.setItem(fallbackKey, serializeHistory(history));
     pending = null;
   }
 }

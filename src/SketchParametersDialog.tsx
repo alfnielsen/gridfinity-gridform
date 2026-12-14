@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import {
   round,
+  type Mode,
   type Params,
   type Relation,
   type SketchVariable,
@@ -15,6 +16,7 @@ import {
 
 type Props = {
   params: Params;
+  mode: Mode;
   variables: SketchVariable[];
   relations: Relation[];
   label: (r: Relation, i: number) => string;
@@ -26,6 +28,7 @@ type Props = {
 
 export function SketchParametersDialog({
   params,
+  mode,
   variables,
   relations,
   label,
@@ -69,7 +72,7 @@ export function SketchParametersDialog({
           throw Error(label(r, i) + " — " + (e as Error).message);
         }
       });
-      return { ...resolveParameters(clean, rules, params), error: undefined };
+      return { ...resolveParameters(clean, rules, params, mode), error: undefined };
     } catch (e) {
       return {
         error: (e as Error).message,
@@ -146,7 +149,7 @@ export function SketchParametersDialog({
             <code>hole / 2 + 0.4</code>.
           </p>
           <div className="bin-values">
-            {Object.entries(binParameters(params)).map(([key, n]) => (
+            {Object.entries(binParameters(params, mode)).map(([key, n]) => (
               <code key={key}>
                 {key} <b>{round(n)}</b>
               </code>

@@ -1,9 +1,10 @@
 import { addGridFeatures, gridCorner, gridOffset, gridPitch as pitch, socketHeight, socketBase } from "./gridFeatures";
 import {
-  activePartitions, dividerHeight, partitionSpan, applyWallFeature, boxInterior, fittedPaneWidth, labelReach, scoopRadius, seatInset,
+  activePartitions, dividerHeight, partitionSpan, applyWallFeature, boxInterior, fittedPaneWidth, labelReach, paneFit, seatInset,
   shelfTipThickness, shoulderZ, wallArea, wallProfile,
 } from "./wallFeatures";
 import type { Font } from "opentype.js";
+import type { HookProfile } from "./handleHook";
 import {
   defaultTabColor,
   defaultTopEdgeColor,
@@ -20,8 +21,14 @@ import {
 export type Section = [width: number, depth: number, radius: number, z: number];
 export type SideArc = { end: Pt; mid: Pt; center: Pt };
 export interface PresetKernel<S> {
+  handleBend(width: number, depth: number, fillet: number, radius: number, angle: number): S;
+  hookArm(profile: HookProfile, depth: number, fillet: number): S;
   profile(sections: Section[]): S;
   prism(w: number, h: number, r: number, z: number, depth: number): S;
+  handlePrism(
+    w: number, h: number, r: number, depth: number, fillet: number,
+    opening?: { width: number; height: number; radius: number; y: number },
+  ): S;
   block(lo: Vec, hi: Vec): S;
   frustum(bottom: number, top: number, height: number, z: number): S;
   cylinder(radius: number, height: number, origin: Vec): S;
@@ -178,42 +185,57 @@ function cutBottomRecess<S>(
   const { depth, ceilingZ, recessLayout, wallThickness: wall, maxRecessSize,
     minWidth, minLength, vertical, horizontal } = interior;
   const { size: width, center: dx } = recessLayout.width;
-  const { size: length, center: dy } = recessLayout.length;
+  const { length, frontLength } = recessLayout;
   const { material } = recess;
-  if (Math.min(width, length) < 1 || Math.max(width, length) > maxRecessSize)
+  if (Math.min(width, frontLength.size) < 1 || Math.max(width, length.size) > maxRecessSize)
     throw Error(`Bottom recess dimensions must be between 1 and ${maxRecessSize} mm.`);
-  if (width < minWidth || length < minLength)
+  if (width < minWidth || frontLength.size < minLength)
     throw Error(`This bottom support needs a recess at least ${minWidth} mm wide and ${minLength} mm long.`);
-  const radius = Math.min(2, width / 4, length / 4);
-  // Distance from the rounded rectangle to the hole centers at (±13, ±13).
-  const holeRadius = p.magnets ? 3.25 : p.screws ? 1.5 : 0;
-  const clearance = Math.hypot(
-    Math.max(0, 13 - Math.abs(dx) - width / 2 + radius),
-    Math.max(0, 13 - Math.abs(dy) - length / 2 + radius),
-  ) - radius;
-  if (holeRadius && clearance < holeRadius + wall)
-    throw Error(`Reduce the bottom recess width or length to leave ${wall} mm around the mounting holes.`);
+
+  function opening({ size, center }: typeof frontLength) {
+    const radius = Math.min(2, width / 4, size / 4);
+    // Distance from the rounded rectangle to the hole centers at (±13, ±13).
+    const holeRadius = p.magnets ? 3.25 : p.screws ? 1.5 : 0;
+    const clearance = Math.hypot(
+      Math.max(0, 13 - Math.abs(dx) - width / 2 + radius),
+      Math.max(0, 13 - Math.abs(center) - size / 2 + radius),
+    ) - radius;
+    if (holeRadius && clearance < holeRadius + wall)
+      throw Error(`Reduce the bottom recess width or length to leave ${wall} mm around the mounting holes.`);
+    return { size, center, radius };
+  }
 
   const centers = cellCenters(p);
-  const pattern = (tool: S) => {
-    if (centers.length === 1) return dx || dy ? k.translate(tool, dx, dy, 0) : tool;
-    return k.group(centers.map(([x, y]) => k.copyAt(tool, [x + dx, y + dy, 0])));
+  const front = opening(frontLength);
+  const rear = p.rows > 1 && frontLength.size !== length.size ? opening(length) : undefined;
+  // Build each distinct tool once and repeat it across its rows.
+  const pattern = (build: (layout: typeof front) => S) => {
+    const first = { tool: build(front), dy: front.center };
+    if (centers.length === 1) return dx || first.dy ? k.translate(first.tool, dx, first.dy, 0) : first.tool;
+    const rest = rear ? { tool: build(rear), dy: rear.center } : first;
+    return k.group(centers.map(([x, y]) => {
+      const { tool, dy } = y === centers[0][1] ? first : rest;
+      return k.copyAt(tool, [x + dx, y + dy, 0]);
+    }));
   };
   if (material !== "box") {
     const color = material === "transparent" ? transparentColor : recess.color;
     // Offset only the ceiling outline. The original opening leaves a supporting
     // ledge of uniform width along both the straight edges and rounded corners.
     const overlap = interior.ceilingOverlap;
-    k.region?.("Recess ceiling", color, () => pattern(k.prism(
-      width + 2 * overlap, length + 2 * overlap, radius + overlap, depth, ceilingZ - depth,
+    k.region?.("Recess ceiling", color, () => pattern(({ size, radius }) => k.prism(
+      width + 2 * overlap, size + 2 * overlap, radius + overlap, depth, ceilingZ - depth,
     )));
   }
-  let cutter = k.prism(width, length, radius, -0.1, depth + 0.1);
-  // Keep the ribs in the foot material, flush with the bed and touching the ceiling.
-  const half = wall / 2;
-  if (vertical) cutter = k.cut(cutter, k.block([-half, -length, -1], [half, length, depth + 1]));
-  if (horizontal) cutter = k.cut(cutter, k.block([-width, -half, -1], [width, half, depth + 1]));
-  return k.cut(body, pattern(cutter));
+  const cutters = pattern(({ size, radius }) => {
+    let cutter = k.prism(width, size, radius, -0.1, depth + 0.1);
+    // Keep the ribs in the foot material, flush with the bed and touching the ceiling.
+    const half = wall / 2;
+    if (vertical) cutter = k.cut(cutter, k.block([-half, -size, -1], [half, size, depth + 1]));
+    if (horizontal) cutter = k.cut(cutter, k.block([-width, -half, -1], [width, half, depth + 1]));
+    return cutter;
+  });
+  return k.cut(body, cutters);
 }
 
 export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
@@ -302,12 +324,13 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     voidShape = k.cut(voidShape, divider);
   }
   if (mode === "box" && p.scoop) {
-    const r = scoopRadius(top - floor);
+    const r = interior.scoop;
     if (r > 0.1) {
       const pane = p.walls?.front;
       const area = wallArea(p, mode, "front");
-      // Only a floor-level transparent pane interrupts the continuous scoop.
-      const gap = pane?.kind === "transparent" && !area.aboveScoop ? fittedPaneWidth(area, pane) : 0;
+      // A pane entirely above the curve leaves the scoop continuous.
+      const gap = pane?.kind === "transparent" && paneFit(area, pane).bottom < floor + r
+        ? fittedPaneWidth(area, pane) : 0;
       const span = gap > 0 ? (w - gap) / 2 : w;
       const curve = k.sidePrism(
         [

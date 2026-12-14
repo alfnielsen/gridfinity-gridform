@@ -1,5 +1,6 @@
 import { expandSketch, projectEdge } from "./sketchGenerators";
-import { resolveParameters } from "./sketchParameters";
+import { hookArcs } from "./handleHook";
+import { moduleCenterInSketch, resolveParameters } from "./sketchParameters";
 import { cellCenters, labelPosition, presetSolid, type PresetKernel } from "./presetSolid";
 import {
   basicFaceExtrusion, Vector,
@@ -14,6 +15,8 @@ import {
   makeBox,
   makeCompound,
   makeCylinder,
+  makeFace,
+  revolution,
   measureArea,
   measureVolume,
   Plane,
@@ -24,7 +27,6 @@ import {
 import {
   stepsFor,
   boxSettings,
-  boxCenterInSketch,
   defaultFont,
   letteringColor,
   isProfile,
@@ -107,8 +109,49 @@ function letterTab(
     });
   return raised ? body.fuse(tool) : body.cut(tool);
 }
+// Round both face perimeters, including the inside of a grip, before attachment.
+function roundHandle(part: Shape3D, fillet: number) {
+  return fillet
+    ? part.fillet(edge => Math.abs(edge.startPoint.z - edge.endPoint.z) < 1e-6 ? fillet : null)
+    : part;
+}
+
 const cad: Omit<PresetKernel<Shape3D>, "pane"> = {
   prism, profile, block: makeBox, cylinder: makeCylinder,
+  handleBend(width, depth, fillet, radius, angle) {
+    const section = rect(width, depth, fillet).sketchOnPlane("XY");
+    const face = makeFace(section.wire);
+    try {
+      return revolution(face, [0, -radius - depth / 2, 0], [1, 0, 0], angle)
+        .translate([0, -depth / 2, 0]);
+    } finally {
+      face.delete();
+      section.delete();
+    }
+  },
+  hookArm(profile, depth, fillet) {
+    const { root, inside, end, outside } = hookArcs(profile);
+    const pen = draw(root(0))
+      .threePointsArcTo(root(1), root(0.5))
+      .lineTo(inside(0));
+    if (profile.angle) pen.threePointsArcTo(inside(1), inside(0.5));
+    pen.threePointsArcTo(end(1), end(0.5));
+    if (profile.angle) pen.threePointsArcTo(outside(1), outside(0.5));
+    const outline = pen.close();
+    return roundHandle(outline.sketchOnPlane("XY").extrude(depth) as Shape3D, fillet);
+  },
+  handlePrism(w, h, r, depth, fillet, opening) {
+    const blank = (width: number, height: number, radius: number, z: number, length: number) =>
+      width === 2 * radius && height === 2 * radius
+        ? makeCylinder(radius, length, [0, 0, z])
+        : prism(width, height, radius, z, length);
+    let part: Shape3D = blank(w, h, r, 0, depth);
+    if (opening) {
+      const { width, height, radius, y } = opening;
+      part = part.cut(blank(width, height, radius, -0.5, depth + 1).translate([0, y, 0]));
+    }
+    return roundHandle(part, fillet);
+  },
   frustum(bottom, top, height, z) {
     return loft([
       drawCircle(bottom).blueprint.sketchOnPlane("XY", z).wire,
@@ -529,7 +572,7 @@ export function buildModel(
           const owner = features.owners[shape.faces[face.index].hashCode];
           if (owner && owner !== "base") features.supports[s.id] = owner;
         }
-        const center = boxCenterInSketch(face, p);
+        const center = moduleCenterInSketch(face, p, doc.mode);
         let entities = s.entities;
         if (resolved || s.relations?.length || s.generators?.length || entities.some(e=>e.projection)) {
           const support = shape.faces[face.index];
@@ -547,7 +590,9 @@ export function buildModel(
             face,
           );
           const refs = surfaceReferences(s, boundary,face.boxSurface);
-          const { relations, values } = resolveParameters(s.variables ?? [], refs.relations, p);
+          const { relations, values } = resolveParameters(
+            s.variables ?? [], refs.relations, p, doc.mode,
+          );
           entities = solveSketch(
             refs.entities,
             relations,

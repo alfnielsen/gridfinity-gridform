@@ -1,17 +1,93 @@
 # Gridform
 
-Gridform is a local Gridfinity designer built with Bun and TypeScript. Three.js displays a lightweight Manifold preview while you edit preset dimensions and features. The preview reuses repeated feet, screw holes, and grid sockets. Choosing STL or 3MF builds the printable model with OpenCascade in a separate worker. Cut-out face selection and custom feature histories also use OpenCascade for precise sketch and edge references.
+Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. Start with a preset, adjust the fit in 3D and export an STL or 3MF file for your slicer. No CAD experience is required.
 
-## Run
+**[Try Gridform in your browser](https://alfnielsen.github.io/gridfinity-module-maker/)**
 
-```sh
-bun install
-bun run dev
-```
+[![License: MIT](public/license-mit.svg)](LICENSE) [![GitHub Repo stars](public/github-repo.svg)](https://github.com/alfnielsen/gridfinity-module-maker)
 
-Open the local URL printed by Vite. Run `bun test` for geometry and export checks. Run `bun run build` to type-check the application and generate a static site in `dist/`. Use `bun run preview` to serve that build.
+<!-- When the repository is public, replace public/github-repo.svg above with
+https://img.shields.io/github/stars/alfnielsen/gridfinity-module-maker?style=flat&logo=github&logoColor=white&label=Repo%20%E2%98%85&color=007ec6
+-->
 
-## Design a module
+[Handles](#base-grid-handles) · [Boxes](#box-designs) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
+
+![Gridform editor showing a divided box labeled M3 SCREWS, with the feature timeline on the left and editable dimensions on the 3D model](docs/images/gridform-editor.png)
+
+## What you can make
+
+Gridfinity is a modular storage system. A base grid holds your boxes and inserts in place so you can rearrange a drawer without reprinting the whole organizer.
+
+| Base grid | Box | Cut-out |
+| --- | --- | --- |
+| ![Open grid with three columns and two rows](docs/images/base-grid.png) | ![Stackable box with a divider, label and hexagon pattern](docs/images/box.png) | ![Solid insert with nine round pockets in three sizes](docs/images/cut-out.png) |
+| Fit a grid to your drawer. Fill gaps along the edges, add handles, or make room for magnets and mounting screws. | Sort small parts with dividers, label tabs and finger scoops. Add a window to see inside a stack. | Give each tool its own recess. Draw the shape directly or trace a photo scaled to a known measurement. |
+
+### Base grid handles
+
+Choose **Base grid → Add feature → Handle**. Attach a handle directly to the grid or raise it above an **Outer wall**. Use **Duplicate** to put a matching handle on the opposite side.
+
+| Raised grips | Curled V | Curved pull |
+| --- | --- | --- |
+| ![A grid with low walls and rectangular grips on opposite sides](docs/images/grid-raised-grips.png) | ![A two-by-two grid with two hooks curling out from a V-shaped handle](docs/images/grid-curled-v.png) | ![A wide pull bending outward over the front edge of a grid](docs/images/grid-curved-pull.png) |
+| Size the openings to fit your fingers. | Adjust the curl radius and arc angle at each tip. | Set the height and bend to clear the drawer front. |
+
+### Box designs
+
+These boxes all fit the same **3 × 2** space. Change the height, walls and dividers to suit the contents.
+
+| Six compartments | Transparent sides | Labeled scoop box |
+| --- | --- | --- |
+| ![Three intersecting partitions divide a box into six compartments](docs/images/box-six-compartments.png) | ![A two-compartment box with clear front and right panels and a teal rim](docs/images/box-transparent-sides.png) | ![A box with a curved front floor and a contrasting label tab reading WASHERS](docs/images/box-washers.png) |
+| Place two **Partitions** at 33% and 67%, then a cross divider at 50%. | Choose **Transparent window** on the front and right walls. | Pair a **Finger scoop** with a **Label tab** for small parts. |
+
+For clear panels, export **3MF** and assign transparent filament to the named wall parts in your slicer. For a separate sheet of glass, choose **Window (glass)** to print guides for a slide-in pane.
+
+### From a reference image to a tool insert
+
+Start with a photo or drawing of your tools. For these ring spanners, trace just the outside edges. That gives each tool a continuous recess, even under the holes in the heads.
+
+![Gridform sketch editor with two blue outlines over a reference drawing of ring spanners, image opacity controls on the left and arc dimensions on the right](docs/images/sketch-reference-image.png)
+
+Download the [ring spanner drawing](docs/examples/ring-spanners.svg) to try it yourself.
+
+1. Choose **Cut-out**, set **3 columns**, **2 rows** and **3 height units**, then choose **Add feature → New sketch** and click the top face.
+2. Choose **Add reference image** and open the drawing. In **Calibrate image**, drag a line between the two scale marks, enter **50 mm** and choose **Apply scale**.
+3. Adjust **Opacity** until you can see your lines over the image. Trace each spanner with two arcs for the heads and two straight lines for the handle. Close each outline.
+4. Choose **Pocket cut**, set **Depth** to **8 mm** and select **Apply feature**. Only the closed outlines shape the insert. The image stays in the sketch.
+
+Compare how **Pocket cut** and **Extrude** use the same sketch.
+
+| Sketch only | Pocket cut · 8 mm | Extrude · 8 mm |
+| --- | --- | --- |
+| ![Two closed spanner outlines with the reference image hidden](docs/images/spanner-sketch.png) | ![A solid insert with two spanner-shaped recesses](docs/images/spanner-pocket-cut.png) | ![The same two profiles raised above the top face of the insert](docs/images/spanner-extrude.png) |
+| Save the profiles for later. | Remove material below the face. | Add material above the face. |
+
+## Features
+
+- **Adjust the fit in 3D.** Drag a teal arrow or click a measurement to enter an exact value. Measure gaps and use a section view to check the inside.
+- **Reuse a shape.** Draw one hole or slot, then repeat it in a row, a grid or a circle. Edit the original to update every copy.
+- **Revisit earlier choices.** Change a feature or temporarily turn it off in the timeline. Gridform saves each preset and its history in your browser.
+- **Export for printing.** Choose **STL** for a single mesh or **3MF** to assign different filaments to parts such as the rim, lettering and windows in your slicer.
+
+## Make your first box
+
+To recreate the screw organizer in the editor screenshot, [run Gridform locally](#run-locally) and choose **Box**.
+
+1. Set **Columns** to **3**, **Rows** to **2** and **Height units** to **4**. Check **Model envelope** for the outside dimensions, including the stacking rim.
+2. Choose **Add feature → Finger scoop** so small parts slide up the front wall. Then add a **Partition** and leave it at **50%** for two equal compartments.
+3. Add a **Label tab**, type `M3 SCREWS` in **Label text** and press **Enter**. Choose **Barlow Bold** and set **Lettering** to **Colored**.
+4. Add **Top edge** and enable **Color top edge** for a contrasting rim.
+5. Choose **Export 3MF**. Open the file in your slicer and assign filaments to the box, rim and lettering.
+
+For a single-color print, choose **Engraved** lettering and export **STL**. A flush colored label disappears into the shelf when exported as a single mesh.
+
+## Editor reference
+
+Expand a topic for detailed controls, dimensions and examples.
+
+<details>
+<summary><strong>Design a module and adjust dimensions</strong></summary>
 
 The **Feature timeline** runs down the left sidebar, or below the viewport on phones. A new design starts with the base open for editing grid dimensions and height. Choose **Add feature** to pick another feature. Select a row to expand its settings and collapse the previous row. Select the open row again to collapse it. Scroll the list vertically to reach more features.
 
@@ -23,92 +99,31 @@ On Base grid, choose **Add feature → Outer offset** for drawer clearance. On B
 
 - **Base grid** uses a 42 mm pitch and a 4.65 mm socket profile. Set each drawer offset independently or link all four. Edge-only offsets retain a perimeter with corner bridges so the plate stays connected.
 - **Box** has a 0.5 mm footprint clearance, one tapered foot per cell, and a 7 mm height increment. It starts with a stackable rim and a floor 6.8 mm above the print bed. Magnet pockets are 6.5 mm in diameter and 2.4 mm deep. Screw pilot holes are 3 mm in diameter and 6 mm deep. Each cell has four hole positions on a 26 mm square.
-- **Cut-out** starts with a flat, solid insert on the same feet. Choose **Add feature → New sketch** in the timeline and click a face. The sketch centerlines cross at the box midpoint projected onto the selected plane. Curved faces use a tangent plane at the picked point.
+- **Cut-out** starts with a flat, solid insert on the same feet.
 
-Under **Box walls**, **Standard wall thickness** is shared by Box and Cut-out. The default is 1.25 mm. Choose 0.65–2.6 mm to adjust the shell, partition, transparent panes, tab top, ribs and transparent bottom together. The foot profile, stacking seat and 0.6 mm crown stay fixed.
+</details>
 
-Both box presets offer **Flat** and **Stackable** top edges. Set **Surface offset** to lower the interior surface from the nominal height and leave a perimeter wall. For example, a 3U box with a 4 mm offset has its surface at 17 mm. Its flat border tops out at 21 mm, or its stackable rim at 24.8 mm. The offset is limited to preserve a 6.8 mm base. The stacking socket uses the trimmed 3.8 mm profile. [Gridfinity stacking dimensions](https://gridfinity-docs.securedev.codes/reference/specification.html#stacking-lip)
-
-Add **Label tab** for a rear shelf below the stacking seat. On flush or shallow inserts, a small relief exposes the shelf. **Tab width** can cover the whole box, the left half or the right half. The text and its padding stay inside the selected area. **Tab support** defaults to **Full width**, a wedge under the selected area. Choose **Center rib** for a single rib beneath the shelf. A half tab covers the entire center rib. Enable **Side wall ribs** to support the shelf along the side walls it touches. A rear glass slot or through pattern extends the center rib to the floor. Check the bridge paths across the rib in your slicer before printing. Leave **Label text** empty for a blank tab, or enter a line of text and press Enter. Choose Barlow or IBM Plex Mono in regular or bold under **Font**. Existing labels use Barlow. **Font size** sets the letter size in millimeters. **Text height** sets the Z depth for engraved lettering or the Z height for raised lettering. Choose **Colored** for a flush, two-material label. **Inlay depth** sets how far the letters extend into the shelf. For colored or raised lettering, use **Text color** to choose **Box color**, **Transparent** or **Custom color**. Colored lettering defaults to a custom color and raised lettering defaults to the box color. Choose left, center, or right alignment across the shelf. **Text padding** adds space in millimeters inside the safe area on each side. Increase **Left** to move a left-aligned label inward. **Center** positions the text between the padded edges. Leading and trailing spaces also count toward the text width. On stackable boxes, the shelf lowers to keep raised lettering below the stacking seat.
-
-Add **Partition** as many times as needed on Box or Cut-out. The first divider starts at 50%. Additional dividers go in the widest available gap on their axis. **Duplicate** keeps the direction and height settings. In the top view, the front is at the bottom and the selected divider is orange. Click a divider to edit it.
-
-Choose **Front to back** or **Left to right** and set the position from the left or front between 10% and 90% of the usable span. Crossing dividers join automatically. If parallel dividers overlap, the panel offers a free position when there is room. Under **Wall height**, choose **Full height** to reach the nominal top, **Custom** to enter a height above the inside floor, or **Match tab underside** to follow the underside of the tab at its front edge. The matched height updates when the floor, shelf thickness or raised lettering changes. Set a positive **Surface offset** to use a partition on a flush insert.
-
-**Bottom recess** cuts a rounded rectangle upward into each foot. It defaults to 16 × 16 mm. Use the **Bottom** camera view to see it. **Match side cuts** takes width from a front or back window and length from a left or right window. Select the source for each dimension or choose **Manual**. The cut follows the visible opening and its offset within the limits of each foot. Leave room around magnet pockets and screw holes.
-
-Choose **Box color**, **Transparent** or **Custom color** for the recess ceiling. A transparent ceiling matches the standard wall thickness and extends one wall thickness beyond the opening on every side. This leaves a ledge under the clear panel, including around the rounded corners. With the default 1.25 mm wall, a 16 × 16 mm opening takes an 18.5 × 18.5 mm panel. Changing the wall thickness recalculates the overlap and cut depth. Other materials allow manual depth. **Bottom support** leaves box-colored ribs from the print bed to the underside of the ceiling. Choose **None**, **Cross**, **Vertical** (front to back) or **Horizontal** (left to right). Use 3MF to assign clear or colored filament to the separate **Recess ceiling** part.
-
-Choose **Add feature** and select **Front wall**, **Right wall**, **Back wall** or **Left wall**. The same side buttons appear under **Box walls**. Each side starts plain and has its own timeline entry. Suppress, rename or delete one side without affecting the others. **Duplicate** copies its settings to the opposite side if free, then another unused side. When all four sides are present the copy starts suppressed on the original side.
-
-Select a wall in the timeline and choose its **Wall feature**. **Pattern** fits staggered rows of hexagons or diamonds up to the top edge, with the last row opening into the rim. Choose **Small**, **Medium**, or **Large** and either engrave the symbols 0.4 mm deep or cut through the full wall and stacking lip. Where a solid insert, shallow floor, or label shelf backs the pattern, a narrow channel gives the through-holes an exit.
-
-For **Window (glass)**, set the pane width and glass thickness. On stackable boxes, the side guides follow the rim’s stepped and tapered cross section. The editor uses the glass thickness to calculate a rectangular pane height that clears the stacking socket. On flat boxes, the recommended pane height is flush with the top. Slide the glass down through the rim into the side guides until it reaches the bottom stop. The slot allows 0.2 mm clearance at each side and face. **Transparent window** matches the standard wall thickness. A 45° bevel reduces the inner top edge to the 0.6 mm crown, clearing the stacking socket. Export 3MF and assign transparent filament to the named wall part. STL combines the pane and frame. Saved transparent windows use this profile when reopened.
-
-With **Finger scoop** enabled on a box, select the front window and turn on **Start above finger scoop**. The scoop then runs across the entire front. **Gap above scoop** leaves extra solid wall between the curve and the pane or glass guide. The glass cut height updates with the guide position.
-
-In the sketch editor, place a rectangle or ellipse with opposite corners. Place a circle or regular polygon with a center and perimeter point. Click points to join lines. An arc uses a start, a point on the curve, and an endpoint. Continue a path with another line or arc, or choose **Close path** to add the closing segment. Select a text shape and choose **Font** to set its typeface independently. Sketch text uses the same four choices as the label tab and defaults to Barlow. **Alignment** places the start, center, or end of the text at the shape’s anchor on its baseline. Each shape defaults to left alignment.
-
-Select a vector to edit its anchor and dimensions. Connected segments share endpoints. Lines support length and angle, horizontal, or vertical constraints. Arcs support radius, start angle, and sweep. Dimension changes take effect on Enter or when the field loses focus.
-
-Apply a cut or extrusion, or save the sketch for a later feature. Select a face created by an earlier operation to make a nested sketch. To finish an edge, choose **Add feature**, select **Fillet** or **Chamfer**, click the edge, and enter a size. Click a timeline entry to edit it. For cuts, extrusions, fillets and chamfers, choose **Apply feature** to commit edits or **Cancel** to discard them. If a geometric operation fails, the viewport displays the error and export stays disabled until the design rebuilds.
-
-Each of the three presets has its own timeline saved in this browser. Both export formats use millimeters. Choose **Export 3MF** for multicolor printing. Enable **Color top edge** or **Color tab top surface** to choose a color for either body. Both default to the box color and always export as separate parts when present. Choose **Transparent** under **Color tab top surface** to preview a clear tab. Assign clear filament to **Label tab** in your slicer. Switching back to **Solid** restores the previous color. The label tab part covers one standard wall thickness at the top of the shelf. Full-width support tapers at the front tip. Under **Support color**, choose **Box** (default), **Tab top**, or **Top edge**. The support follows the selected color, including a transparent tab top. When the selected color is enabled, the 3MF includes a separate **Tab support** part for the wedge or ribs. A flat edge occupies one standard wall thickness at the top of the perimeter wall. A stackable edge includes the full lip above the nominal box height. Raised label text, colored inlays, and individual sketch extrusions also export as separate parts. For a colored label, the tab contains the engraving and the lettering part fills it. Open the assembled model in your slicer and assign a filament to each part. Engraved text is a recess in the tab. Choose **STL** for a single mesh. A flush inlay merges into the shelf in STL, which carries no material assignments.
-
-## Edit and inspect solids
-
-Use the toolbar at the top of the viewport in Base grid, Box or Cut-out. The first four tools are also in **Add feature → Solid operations**. After picking geometry, adjust the teal handle or enter a value in the inspector. **Apply feature** saves the preview. **Cancel** discards it.
-
-- **Push/Pull** moves a planar face along its normal. A positive distance adds material and a negative distance removes it. Re-selecting a recognized end face opens its existing operation. Recognized wall and partition tops open their height controls. For a new face edit, choose free motion or increments of 0.5, 1, 7 or 42 mm. Parallel faces are snap targets. Hold Shift to bypass snapping.
-- **Fillet** and **Chamfer** work on a picked edge. Adjust the radius or distance. If the preview fails, reduce the value or choose a different edge.
-- **Feature pattern** repeats an existing cut, extrusion, face edit or edge finish. Linear patterns use signed spacing along X, Y or Z. Circular patterns rotate around an axis through the specified center. A full turn spaces the copies evenly without duplicating the first one. A mirror reflects the source across a plane perpendicular to the chosen axis. Count includes the source and ranges from 2 to 64. Each copy must change the solid and leave it connected. Suppressing a source pauses its patterns. Delete the dependent patterns before removing their source.
-- **Measure** accepts face and edge picks in any combination. Picked distance uses the two clicked locations on the display mesh. Minimum clearance uses the underlying CAD faces or edges, so adjacent surfaces can report zero even when the picks are far apart. Straight edges and planes give the smaller angle. Circular edges give radius and diameter. A third pick starts a new pair.
-- **Section view** cuts the display along X, Y or Z. Move the slider or enter a plane position in millimeters. Flip direction to inspect the opposite half. Teal shows the cut material. Closing the tool restores the full display. Measurements and section views leave history and exports unchanged.
-
-### Drive model dimensions
-
-Open **Parameters** in the viewport toolbar. Add a variable, give it a name and enter a number or expression. Choose the feature dimension it should drive or keep it as a variable only. For example, set `clearance` to `0.4`, then use `gridPitch - 2 * clearance` to drive linear pattern spacing. Press **Apply parameters** to validate and save the table. To edit a linked dimension, change its variable or set its target to **Variable only**.
-
-Each module has its own table. Expressions can use other named values and the built-ins `gridPitch`, `binWidth`, `binDepth` and `binHeight`. These describe the base before additional operations. On Base grid the height is the socket height. Sketch variables remain local to each sketch. Circular references, duplicate drivers and out-of-range values are rejected.
-
-## Change history
-
-Open **Change history** beside Undo and Redo to jump to a named revision. Use **Ctrl+Z** or **⌘Z** to undo and add **Shift** to redo. On Windows and Linux, **Ctrl+Y** also redoes a change. Editing from an earlier revision starts a new branch and clears the previous redo steps.
-
-Sketch and feature editors have their own undo and redo controls while you work. Each drag records one change. Saving a sketch adds its drawing edits to project history. Applying a cut or extrusion adds a separate step, so undoing it leaves its source sketch available. Closing an editor discards its draft. The project history and current revision are saved locally and restored when you reopen the page. Projects saved by older versions start their history at the saved design.
-
-## Manage the feature timeline
-
-Click the model to select a feature and open its settings. Hover over the model to see the feature name and bring its timeline entry into view. Where regions overlap, the picker favors specific changes such as a handle over its supporting wall. Select the underlying feature directly in the timeline. Dragging still moves the camera.
-
-Right-click a feature on the model, or open its timeline menu. **Focus feature** centers and highlights it in the full model. **Isolate feature** displays just its visible surfaces or closed sketch outline. Use the timeline menu for hidden features. A suppressed feature or a feature without surviving geometry cannot be framed.
-
-Choose **Show all** or press **Escape** to restore the previous camera. If edits changed the model envelope, the camera fits the updated model. Dimension labels in these views show approximate mesh extents. Focus and isolation leave the saved design, undo history and full-model exports unchanged.
-
-Press **Delete** or **Backspace** to remove the selected feature. The base is permanent. In the sketch editor the same keys remove the selected shapes and their constraints in one undoable change. Remove linked patterns or offsets before deleting their sources. Text and dimension fields keep their normal editing shortcuts.
-
-Hover over a feature or focus it with the keyboard to highlight its geometry in teal. On touchscreens, hold a feature to inspect it. Preset highlights cover the affected region, including shared surfaces. Sketches show the closed profile and custom operations highlight surviving faces.
-
-A chain icon marks a dependency. Select an entry to follow **Uses** and **Used by** links in the settings panel. Amber symbols flag adjustments or missing requirements. Red symbols identify build errors. Hover over the entry for details.
-
-Drag the orange handle along the timeline or choose **Roll back here** in a feature menu. The viewport rebuilds through that entry and dims the later entries. In this read-only preview, select another entry to move the marker. With the handle focused, use Up, Down, Home and End. Choose **Return to end** or press Escape to resume editing. Previewing a stage leaves undo history and the saved design intact.
-
-Right-click an entry or choose its three-dot menu to **Edit**, **Rename**, **Duplicate**, **Suppress**, **Enable** or **Delete** it. Focus a timeline entry and press **F2** to rename it. Save an empty name to restore the default. The base can be renamed and always stays first.
-
-Drag an entry onto another to move it to that position. You can also choose **Move earlier** or **Move later**, or press **Alt + Up** or **Alt + Down** on a focused entry. Timeline changes support Undo and Redo and are saved with the design.
-
-Box features with a single active version, such as **Top edge** and **Label tab**, create suppressed copies. You can edit a copy while the original is active. Enabling the copy suppresses the previous version and preserves its settings. Partitions can be active together.
-
-On Cut-out, preset features precede sketches and operations. A cut or extrusion must follow its source sketch. Reassign or remove dependent operations before deleting a sketch. Suppressing a sketch pauses its dependent cuts and extrusions. Duplicate cuts, extrusions, chamfers and fillets start suppressed so they can be adjusted before use. If a change removes a supporting face or edge, undo the change or restore the required geometry.
-
-## Add Base grid features
+<details>
+<summary><strong>Base grids, handles and hardware</strong></summary>
 
 Choose **Base grid**, then **Add feature** in the timeline. Select a timeline entry to edit, suppress, enable, duplicate or delete it. Changes are saved with the grid and support Undo and Redo.
 
 - **Outer offset** extends the grid on one or more sides. Choose **Linked** to use the left offset for all four sides.
 - **Floor** adds a solid layer below the sockets. Adjust thickness and bottom chamfer, include the outer offsets, or give the floor a separate 3MF color. Under **Cell coverage**, click individual cells to leave their sockets open. Selections stay relative to the front left as you resize the grid. Suppress the floor to restore the original open grid.
 - **Outer wall** raises a rim above the socket tops. Select any combination of sides and set the height, thickness and outside corner radius. The wall adds its thickness to the footprint on each selected side. Check **Model envelope** against the available drawer space.
-- **Handle** adds a raised grip on the grid edge or above a wall. Choose **Finger opening** to cut through a wall instead. The opening is inactive while the chosen side has no wall or the wall is under 12 mm tall. Opening dimensions, radius and center offset fit the available space automatically. Check bridging and support settings in your slicer.
+- **Handle** adds a grip on the grid edge or above a wall. Choose a style and adjust the dimensions in the panel or viewport. Width and center offset fit the available space automatically. Check bridging and support settings in your slicer.
+  - **Match wall thickness** starts on for new handles with adjustable thickness. The thickness follows the active wall on the chosen side, within the profile’s limits. Turn matching off to set it separately. The manual value also applies when that side has no wall. Base thickness stays independent.
+  - **Curve out** adds a circular bend at the grid or wall top. Set the inside **Bend radius** and **Bend angle** from 0° (upright) to 90° (horizontal). The opening and stem dimensions follow the tilted handle. On a finger opening, the wall bends above the slot. The Curved pull uses its own bend at the tip.
+  - **Top tab** adds a horizontal ledge, 12 mm long by default. Its top stays flush with the highest point of the handle, even when bent. Increasing tab thickness lowers the underside. The ledge stops where the top corners start to round. The Curled V gets a separate tab on each arm to keep the center open. Leave **Curve out** off for a reverse L, or enable both for a level tab on a curved handle.
+  - **Match handle thickness** links the tab to the handle by default, including changes from **Match wall thickness**. For a solid O or finger opening, the tab follows the depth of the disc or wall. Turn matching off to edit **Tab thickness** independently.
+  - **Fillet** rounds the front and back edges of each raised handle, including the edges inside openings. New handles start at 1 mm. Set it to 0 for sharp edges. The maximum adapts to the handle and supporting wall.
+  - **Raised grip** has a rectangular opening. **Handle thickness** sets the width of the sides and the thickness of the top bar. **Base thickness** sets the distance from the grid or wall top to the bottom of the opening. Both default to 4 mm.
+  - **T profile** centers one upright under a wide bar. Set the stem width and height independently of the bar width and thickness. Stem height starts at the grid or wall top. Set **Bar radius** to 0 for square ends.
+  - **V profile** forms a closed, downward-pointing triangle. **V thickness** sets all three sides. Adjust **V width** and **V height** to change the shape of the opening.
+  - **Curled V** has two open arms that curl outward and down. **Arc angle** sets how far each tip wraps from the point where its straight arm starts to bend. New handles default to a half-circle (180°). Set **Curl radius** for the space under each hook. The angle limit adapts to keep the ends clear. Short arcs can end before the full V width or height. The two V styles remember their own width and height.
+  - **O ring** and **Solid O** share the same outside diameter. Choose **O ring** for a circular opening with adjustable ring thickness or **Solid O** for a filled disc.
+  - **Curved pull** bends away from the selected side. **Straight height** measures from the grid or wall top to the start of the bend. **Bend radius** sets the inside radius. **Bend angle** ranges from 0° (straight up) through 90° (outward) to 180° (downward). The default 12 mm radius and 90° bend project 18 mm from the grid edge with a 4 mm thick pull. **Fillet** rounds the side edges.
+  - **Finger opening** cuts through a wall. It stays inactive until the chosen side has a wall at least 12 mm tall.
 
 Use **Duplicate** on a handle to place a second one on the opposite side, or another available side. The grid supports one active handle per side and one active configuration of each other feature. Additional copies start suppressed. Enabling an alternate copy suppresses the previous version. **Delete** removes the feature from the timeline.
 
@@ -122,9 +137,89 @@ Adding hardware to an open grid also adds an editable 3.2 mm floor. If the curre
 
 Under **Placement**, choose every cell, corners or **Pick cells**. Open sockets are skipped. The editor checks for 0.5 mm clearance between features and reserves 0.8 mm below blind cuts. Use the floor adjustment button if you increase a cut depth and need more material. Check the final dimensions and fit against your hardware before printing.
 
-## Edit a sketch
+</details>
+
+<details>
+<summary><strong>Box walls, labels, partitions and windows</strong></summary>
+
+Under **Box walls**, **Standard wall thickness** is shared by Box and Cut-out. The default is 1.25 mm. Choose 0.65–2.6 mm to adjust the shell, partition, transparent panes, tab top, ribs and transparent bottom together. The foot profile, stacking seat and 0.6 mm crown stay fixed.
+
+Both box presets offer **Flat** and **Stackable** top edges. Set **Surface offset** to lower the interior surface from the nominal height and leave a perimeter wall. For example, a 3U box with a 4 mm offset has its surface at 17 mm. Its flat border tops out at 21 mm, or its stackable rim at 24.8 mm. The offset is limited to preserve a 6.8 mm base. The stacking socket uses the trimmed 3.8 mm profile. [Gridfinity stacking dimensions](https://gridfinity-docs.securedev.codes/reference/specification.html#stacking-lip)
+
+### Label tabs and lettering
+
+Add **Label tab** for a rear shelf below the stacking seat. On flush or shallow inserts, a small relief exposes the shelf. **Tab width** can cover the whole box, the left half or the right half. The text and its padding stay inside the selected area.
+
+**Tab support** defaults to **Full width**, a wedge under the selected area. Choose **Center rib** for a single rib beneath the shelf. A half tab covers the entire center rib. Enable **Side wall ribs** to support the shelf along the side walls it touches. A rear glass slot or through pattern extends the center rib to the floor. Check the bridge paths across the rib in your slicer before printing.
+
+Leave **Label text** empty for a blank tab, or enter a line of text and press Enter. Choose Barlow or IBM Plex Mono in regular or bold under **Font**. Existing labels use Barlow. **Font size** sets the letter size in millimeters. **Text height** sets the Z depth for engraved lettering or the Z height for raised lettering.
+
+Choose **Colored** for a flush, two-material label. **Inlay depth** sets how far the letters extend into the shelf. For colored or raised lettering, use **Text color** to choose **Box color**, **Transparent** or **Custom color**. Colored lettering defaults to a custom color and raised lettering defaults to the box color.
+
+Choose left, center, or right alignment across the shelf. **Text padding** adds space in millimeters inside the safe area on each side. Increase **Left** to move a left-aligned label inward. **Center** positions the text between the padded edges. Leading and trailing spaces also count toward the text width. On stackable boxes, the shelf lowers to keep raised lettering below the stacking seat.
+
+### Partitions
+
+Add **Partition** as many times as needed on Box or Cut-out. The first divider starts at 50%. Additional dividers go in the widest available gap on their axis. **Duplicate** keeps the direction and height settings. In the top view, the front is at the bottom and the selected divider is orange. Click a divider to edit it.
+
+Choose **Front to back** or **Left to right** and set the position from the left or front between 10% and 90% of the usable span. Crossing dividers join automatically. If parallel dividers overlap, the panel offers a free position when there is room. Under **Wall height**, choose **Full height** to reach the nominal top, **Custom** to enter a height above the inside floor, or **Match tab underside** to follow the underside of the tab at its front edge. The matched height updates when the floor, shelf thickness or raised lettering changes. Set a positive **Surface offset** to use a partition on a flush insert.
+
+### Bottom recesses
+
+**Bottom recess** cuts a rounded rectangle upward into each foot. It defaults to 16 × 16 mm. Use the **Bottom** camera view to see it. **Match side cuts** takes width from a front or back window and length from a left or right window. Select the source for each dimension or choose **Manual**. The cut follows the visible opening and its offset within the limits of each foot. Leave room around magnet pockets and screw holes.
+
+On Box, **Match Finger Scoop** trims the front row of openings where the scoop meets the flat floor. Each back edge stays fixed. Openings that already clear the scoop and all other rows keep their full length. You can combine this with **Match side cuts**. Disabling the scoop restores the full openings.
+
+Choose **Box color**, **Transparent** or **Custom color** for the recess ceiling. A transparent ceiling matches the standard wall thickness and extends one wall thickness beyond the opening on every side. This leaves a ledge under the clear panel, including around the rounded corners. With the default 1.25 mm wall, a 16 × 16 mm opening takes an 18.5 × 18.5 mm panel. Changing the wall thickness recalculates the overlap and cut depth. Other materials allow manual depth. **Bottom support** leaves box-colored ribs from the print bed to the underside of the ceiling. Choose **None**, **Cross**, **Vertical** (front to back) or **Horizontal** (left to right). Use 3MF to assign clear or colored filament to the separate **Recess ceiling** part.
+
+### Wall patterns and windows
+
+Choose **Add feature** and select **Front wall**, **Right wall**, **Back wall** or **Left wall**. The same side buttons appear under **Box walls**. Each side starts plain and has its own timeline entry. Suppress, rename or delete one side without affecting the others. **Duplicate** copies its settings to the opposite side if free, then another unused side. When all four sides are present the copy starts suppressed on the original side.
+
+Select a wall in the timeline and choose its **Wall feature**. **Pattern** fits staggered rows of hexagons or diamonds up to the top edge, with the last row opening into the rim. Choose **Small**, **Medium**, or **Large** and either engrave the symbols 0.4 mm deep or cut through the full wall and stacking lip. Where a solid insert, shallow floor, or label shelf backs the pattern, a narrow channel gives the through-holes an exit.
+
+For **Window (glass)**, set the pane width and glass thickness. On stackable boxes, the side guides follow the rim’s stepped and tapered cross section. The editor uses the glass thickness to calculate a rectangular pane height that clears the stacking socket. On flat boxes, the recommended pane height is flush with the top. Slide the glass down through the rim into the side guides until it reaches the bottom stop. The slot allows 0.2 mm clearance at each side and face.
+
+**Transparent window** matches the standard wall thickness. A 45° bevel reduces the inner top edge to the 0.6 mm crown, clearing the stacking socket. Export 3MF and assign transparent filament to the named wall part. STL combines the pane and frame. Saved transparent windows use this profile when reopened.
+
+Windows use the full available height by default. Enable **Custom pane height** on an individual wall to enter a height in millimeters or drag the height handle. For a transparent window, choose **Bottom** under **Keep edge fixed** to leave solid wall above the pane, or **Top** to raise the sill and keep the pane flush with the rim. Shorter slide-in glass always raises the bottom stop so the guides stay open at the top. Turn off **Custom pane height** to return to full height.
+
+For solid wall above and below a transparent window, shorten the pane and set **Vertical offset (mm)**. The offset moves the pane up from **Bottom** or down from **Top**. It defaults to zero. For equal borders, enter half the maximum offset. For example, an 8 mm pane in an 18 mm opening leaves 5 mm on each side with a 5 mm offset.
+
+With **Finger scoop** enabled on a box, select the front window and turn on **Start above finger scoop**. The scoop then runs across the entire front. **Gap above scoop** leaves extra solid wall between the curve and the pane or glass guide. The glass cut height updates with the guide position.
+
+</details>
+
+<details>
+<summary><strong>Sketches, reference images and constraints</strong></summary>
+
+In **Base grid**, **Box** or **Cut-out**, choose **Add feature → New sketch** and click a face. Draw a profile and choose **Pocket cut** to remove material, **Extrude** to add it, or **Sketch only** to save the drawing for later. On an open grid, add a **Floor** first if you want to sketch inside a socket. The centerlines cross at the module center projected onto the selected plane. Curved faces use a tangent plane at the picked point.
+
+In the sketch editor, place a rectangle or ellipse with opposite corners. Place a circle or regular polygon with a center and perimeter point. Click points to join lines. An arc uses a start, a point on the curve, and an endpoint. Continue a path with another line or arc, or choose **Close path** to add the closing segment. Select a text shape and choose **Font** to set its typeface independently. Sketch text uses the same four choices as the label tab and defaults to Barlow. **Alignment** places the start, center, or end of the text at the shape’s anchor on its baseline. Each shape defaults to left alignment.
+
+Select a vector to edit its anchor and dimensions. Connected segments share endpoints. Lines support length and angle, horizontal, or vertical constraints. Arcs support radius, start angle, and sweep. Dimension changes take effect on Enter or when the field loses focus.
+
+Apply a cut or extrusion, or save the sketch for a later feature. Select a face created by an earlier operation to make a nested sketch. To finish an edge, choose **Add feature**, select **Fillet** or **Chamfer**, click the edge, and enter a size. Click a timeline entry to edit it. For cuts, extrusions, fillets and chamfers, choose **Apply feature** to commit edits or **Cancel** to discard them. If a geometric operation fails, the viewport displays the error and export stays disabled until the design rebuilds.
+
+### Edit a sketch
 
 Open a sketch row to see its outline on the model. Choose **Edit sketch** to replace the 3D view with the sketch editor. The timeline stays visible with **Constraint icons**, **Auto constraints** and **Snap 1 mm** in the open sketch row. Finish or close the sketch to switch features. In the open sketch row, choose **Save sketch** or **Apply feature** to return to the 3D view with your changes. **Close sketch** discards the current edits.
+
+To trace a photo or drawing, choose **Add reference image** in the open sketch row. The image fits the face at 50% opacity. Drag **Opacity** from 0% to 100% while drawing. Under **Size & position**, set the width and center coordinates in millimeters or choose **Fit to face** to reset them. The image keeps its proportions. Turn off **Snap 1 mm** for finer tracing.
+
+Choose **Move image** and drag the image on the sketch. **Center X** and **Center Y** update as you drag. The image keeps its scale and your vectors stay in place. Each drag is one undoable move. Choose **Done** or another drawing tool when finished.
+
+Choose **Calibrate image** to show the full image beside the timeline. The reference line starts 15% down from the top and spans 70% of the image width. Drag the line between its endpoints to move it without changing its length or angle. Drag either endpoint to adjust it, or drag elsewhere on the image to draw a new line. The length follows the current scale until you enter a known distance in millimeters. You can then fine-tune the endpoints without changing that distance.
+
+Choose **Horizontal** (0°) or **Vertical** (90°), or enter an **Angle** in degrees counterclockwise from horizontal. This locks the direction when you drag an endpoint or redraw the line. Click the lock to return to free dragging. Rotating keeps the measured span whenever it fits within the image. If the span is too long, the line shortens to fit. A known length you entered stays unchanged.
+
+For precise placement, scroll over a detail to zoom or use **+** and **−**. Hold Space and drag, drag with the middle or right mouse button, or toggle **Pan** using the hand icon. On touchscreens, pinch to zoom and drag with two fingers to pan. **Fit image** restores the full view and exits Pan. These controls leave the measurement unchanged.
+
+Choose **Apply scale** to resize the image around its center and remember the line for the next calibration. The sketch keeps its original image opacity and vectors. Escape leaves the measurement in place. Choose **Cancel** to return without saving the measurement.
+
+![The calibration line spans the two marks on the spanner drawing, with Known length set to 50 mm](docs/images/sketch-calibration.png)
+
+Each sketch can store one reference image locally. Choose **Sketch only** to save it before drawing. You can replace or remove the image without changing your vectors. Only sketch geometry contributes to the 3D model and exports.
 
 Choose an icon in the left side panel under **Constraints** or **Dimensions**, then follow the prompt below the drawing. Click the highlighted tool again or press Escape to cancel. On narrow screens, switch between **Constraints** and **Details** to add constraints and edit their values in the same panel.
 
@@ -143,7 +238,7 @@ Select one or more vectors and open **Create…**. The preview updates as you ty
 | Tool | How it works |
 | --- | --- |
 | Linear pattern | Set the count, pitch and direction measured from positive X. Increase **Rows** to make a grid. Row pitch runs perpendicular to the first direction. Negative spacing reverses the direction. |
-| Circular pattern | Set a center relative to the box center and a sweep. A full turn spaces copies around the circle. A partial turn includes both endpoints. Negative sweeps go clockwise. Enable **Rotate shapes** to turn the profiles too. Text and ellipses stay upright. |
+| Circular pattern | Set a center relative to the module center and a sweep. A full turn spaces copies around the circle. A partial turn includes both endpoints. Negative sweeps go clockwise. Enable **Rotate shapes** to turn the profiles too. Text and ellipses stay upright. |
 | Offset | Positive distances expand a closed outline. Negative distances inset it. The offset replaces the source profile in a cut or extrusion. Choose **Construction only** to keep the original profile active. |
 
 Pattern counts include the original. For a 3×2 array of holes, select a circle, set **Count** to 3 and **Rows** to 2, then use `gridPitch / 2` for both spacings. Each pattern supports up to 500 shapes including sources.
@@ -162,11 +257,13 @@ Choose **Parameters** in the sketch toolbar, or click **ƒx** on a dimension car
 2. In a radius row, enter `holeRadius` in **Name** and `toolDiameter / 2 + clearance` in **Expression**. The result is 6.4 mm.
 3. Use `holeRadius` on a second radius, or `holeRadius * 1.25` for an 8 mm radius. Choose **Apply parameters** to update the sketch in one undoable edit.
 
-Use `binWidth`, `binDepth`, `binHeight` and `gridPitch` to follow the bin dimensions on rebuild. For example, use `-binWidth / 4` and `binWidth / 4` for the X positions of the outer holes in an evenly spaced row. These values refer to the overall bin, including any stacking lip in its height.
+Use `binWidth`, `binDepth`, `binHeight` and `gridPitch` to follow the bin dimensions on rebuild. For example, use `-binWidth / 4` and `binWidth / 4` for the X positions of the outer holes in an evenly spaced row. For Box and Cut-out, height includes any stacking lip. For Base grid, width and depth follow the cell count before outer offsets, and height is the socket height.
 
 Names are case-sensitive. Expressions support parentheses, `+`, `-`, `*`, `/`, `^`, `pi`, `sqrt`, `abs`, `round`, `sin`, `cos` and `tan`. Trigonometric arguments are degrees. Numeric literals may include `mm`, `deg` or `°`. Calculations use scalar values and do not check unit compatibility.
 
 Replace a formula with a number to edit that dimension directly again. When renaming or deleting a variable or dimension, update its references in the same table. Unresolved names, circular dependencies and conflicting changes leave the last valid sketch intact.
+
+### Smart dimensions and clearances
 
 Choose **Smart dimension** in the side panel. Pick geometry, then edit the measured value in the sidebar.
 
@@ -198,11 +295,11 @@ The compass button in the toolbar toggles construction mode for new vectors. The
 
 **Auto constraints** is on by default. Watch the hint below the drawing for the proposed relation. Hold **Alt** (Option on Mac) while clicking to skip it for that pick, or clear the checkbox to turn off inference. Grid snapping is independent. A new point can join an existing handle or snap to a line or arc midpoint. Lines can snap horizontally or vertically. Tangency is available between lines and circles, between circles, and at connected line–arc joints. Delete an inferred relation from the sidebar to release it.
 
-Choose **Constraints → Point on centerline**, then click a sketch point and the horizontal or vertical guide. The point can slide along that guide. Apply the other guide to the same point to pin it at the box center.
+Choose **Constraints → Point on centerline**, then click a sketch point and the horizontal or vertical guide. The point can slide along that guide. Apply the other guide to the same point to pin it at the module center.
 
 Choose **Constraints → Point on line**, then click a sketch point and a straight sketch edge in either order. To place a circle, click its center handle. The point can slide along the line, including past the ends of the drawn edge.
 
-Use **Mirror sketch** to reflect all sketch vectors across the horizontal or vertical box centerline. For a continuous symmetric outline, start a path on the centerline, draw one side, and end back on the centerline. Path nodes placed on the mirror line get a point-on-centerline relation so the halves stay joined during edits. Edit or dimension the original side to update both halves. A closed shape drawn clear of the centerline produces a matching shape on the opposite side.
+Use **Mirror sketch** to reflect all sketch vectors across the horizontal or vertical module centerline. For a continuous symmetric outline, start a path on the centerline, draw one side, and end back on the centerline. Path nodes placed on the mirror line get a point-on-centerline relation so the halves stay joined during edits. Edit or dimension the original side to update both halves. A closed shape drawn clear of the centerline produces a matching shape on the opposite side.
 
 Choose **Constraints → Parallel** or **Perpendicular**, then click two straight sketch edges. The edges can belong to the same path or different shapes. The relation keeps their directions parallel or at a right angle as you edit.
 
@@ -229,15 +326,127 @@ Select a relation in **Dimensions & relations** to highlight its references. The
 | Midpoint | Choose a point and a line or arc in either order. The midpoint lies halfway along the arc. |
 | Concentric | Choose two circles, arcs or ellipses to share a center. Their sizes remain independent. |
 | Collinear | Choose two straight edges to keep them on the same infinite line. |
-| Symmetric | Choose a box centerline or a straight sketch edge as the axis, then two points or two matching edges. For ellipses use a box centerline. Select circle centers to mirror position alone, or select circumferences to link radii too. |
+| Symmetric | Choose a module centerline or a straight sketch edge as the axis, then two points or two matching edges. For ellipses use a module centerline. Select circle centers to mirror position alone, or select circumferences to link radii too. |
 | Point on curve | Choose a point and a circle, ellipse or arc in either order. The point can slide along the curve and stays within the ends of an arc. |
 
 ### Drive a position, size or angle
 
-Choose **Dimensions → X position** or **Y position** and click a point. These signed distances are relative to the box centerlines. Select a shape or its coordinate card to show the corresponding dimension on the canvas.
+Choose **Dimensions → X position** or **Y position** and click a point. These signed distances are relative to the module centerlines. Select a shape or its coordinate card to show the corresponding dimension on the canvas.
 
 Under **Dimensions**, choose **Radius** or **Diameter** and click a circle or circular arc. Choose **Line angle** for the direction of a straight edge relative to positive X (−180° to 180°), or **Angle between lines** for two straight edges (0° to 180°). Connected edges use the interior angle at their shared vertex.
 
 Edit the value in the sidebar and press Enter. Click the dimension on the drawing to find it again. The solver maintains these values through drags, other edits and model rebuilds. Choosing Radius on an existing diameter or vice versa converts the same dimension. Delete the dimension to free the size or angle.
 
-For two matching holes, draw two circles and apply **Equal** to their rims. Set a **Diameter** on one rim. Choose **Symmetric**, click the vertical box centerline and then both center handles. Changing the diameter now resizes both holes, and moving either center updates the other.
+For two matching holes, draw two circles and apply **Equal** to their rims. Set a **Diameter** on one rim. Choose **Symmetric**, click the vertical module centerline and then both center handles. Changing the diameter now resizes both holes, and moving either center updates the other.
+
+</details>
+
+<details>
+<summary><strong>Solid editing, measurements and model parameters</strong></summary>
+
+Use the toolbar at the top of the viewport in Base grid, Box or Cut-out. The first four tools are also in **Add feature → Solid operations**. After picking geometry, adjust the teal handle or enter a value in the inspector. **Apply feature** saves the preview. **Cancel** discards it.
+
+- **Push/Pull** moves a planar face along its normal. A positive distance adds material and a negative distance removes it. Re-selecting a recognized end face opens its existing operation. Recognized wall and partition tops open their height controls. For a new face edit, choose free motion or increments of 0.5, 1, 7 or 42 mm. Parallel faces are snap targets. Hold Shift to bypass snapping.
+- **Fillet** and **Chamfer** work on a picked edge. Adjust the radius or distance. If the preview fails, reduce the value or choose a different edge.
+- **Feature pattern** repeats an existing cut, extrusion, face edit or edge finish. Linear patterns use signed spacing along X, Y or Z. Circular patterns rotate around an axis through the specified center. A full turn spaces the copies evenly without duplicating the first one. A mirror reflects the source across a plane perpendicular to the chosen axis. Count includes the source and ranges from 2 to 64. Each copy must change the solid and leave it connected. Suppressing a source pauses its patterns. Delete the dependent patterns before removing their source.
+- **Measure** accepts face and edge picks in any combination. Picked distance uses the two clicked locations on the display mesh. Minimum clearance uses the underlying CAD faces or edges, so adjacent surfaces can report zero even when the picks are far apart. Straight edges and planes give the smaller angle. Circular edges give radius and diameter. A third pick starts a new pair.
+- **Section view** cuts the display along X, Y or Z. Move the slider or enter a plane position in millimeters. Flip direction to inspect the opposite half. Teal shows the cut material. Closing the tool restores the full display. Measurements and section views leave history and exports unchanged.
+
+### Drive model dimensions
+
+Open **Parameters** in the viewport toolbar. Add a variable, give it a name and enter a number or expression. Choose the feature dimension it should drive or keep it as a variable only. For example, set `clearance` to `0.4`, then use `gridPitch - 2 * clearance` to drive linear pattern spacing. Press **Apply parameters** to validate and save the table. To edit a linked dimension, change its variable or set its target to **Variable only**.
+
+Each module has its own table. Expressions can use other named values and the built-ins `gridPitch`, `binWidth`, `binDepth` and `binHeight`. These describe the base before additional operations. On Base grid the height is the socket height. Sketch variables remain local to each sketch. Circular references, duplicate drivers and out-of-range values are rejected.
+
+</details>
+
+<details>
+<summary><strong>Feature timeline and change history</strong></summary>
+
+Click the model to select a feature and open its settings. Hover over the model to see the feature name and bring its timeline entry into view. Where regions overlap, the picker favors specific changes such as a handle over its supporting wall. Select the underlying feature directly in the timeline. Dragging still moves the camera.
+
+Right-click a feature on the model, or open its timeline menu. **Focus feature** centers and highlights it in the full model. **Isolate feature** displays just its visible surfaces or closed sketch outline. Use the timeline menu for hidden features. A suppressed feature or a feature without surviving geometry cannot be framed.
+
+Choose **Show all** or press **Escape** to restore the previous camera. If edits changed the model envelope, the camera fits the updated model. Dimension labels in these views show approximate mesh extents. Focus and isolation leave the saved design, undo history and full-model exports unchanged.
+
+Press **Delete** or **Backspace** to remove the selected feature. The base is permanent. In the sketch editor the same keys remove the selected shapes and their constraints in one undoable change. Remove linked patterns or offsets before deleting their sources. Text and dimension fields keep their normal editing shortcuts.
+
+Hover over a feature or focus it with the keyboard to highlight its geometry in teal. On touchscreens, hold a feature to inspect it. Preset highlights cover the affected region, including shared surfaces. Sketches show the closed profile and custom operations highlight surviving faces.
+
+A chain icon marks a dependency. Select an entry to follow **Uses** and **Used by** links in the settings panel. Amber symbols flag adjustments or missing requirements. Red symbols identify build errors. Hover over the entry for details.
+
+Drag the orange handle along the timeline or choose **Roll back here** in a feature menu. The viewport rebuilds through that entry and dims the later entries. In this read-only preview, select another entry to move the marker. With the handle focused, use Up, Down, Home and End. Choose **Return to end** or press Escape to resume editing. Previewing a stage leaves undo history and the saved design intact.
+
+Right-click an entry or choose its three-dot menu to **Edit**, **Rename**, **Duplicate**, **Suppress**, **Enable** or **Delete** it. Focus a timeline entry and press **F2** to rename it. Save an empty name to restore the default. The base can be renamed and always stays first.
+
+Drag an entry onto another to move it to that position. You can also choose **Move earlier** or **Move later**, or press **Alt + Up** or **Alt + Down** on a focused entry. Timeline changes support Undo and Redo and are saved with the design.
+
+Box features with a single active version, such as **Top edge** and **Label tab**, create suppressed copies. You can edit a copy while the original is active. Enabling the copy suppresses the previous version and preserves its settings. Partitions can be active together.
+
+In all three modules, preset features precede sketches and operations. A cut or extrusion must follow its source sketch. Reassign or remove dependent operations before deleting a sketch. Suppressing a sketch pauses its dependent cuts and extrusions. Duplicate cuts, extrusions, chamfers and fillets start suppressed so they can be adjusted before use. If a change removes a supporting face or edge, undo the change or restore the required geometry.
+
+### Change history
+
+Open **Change history** beside Undo and Redo to jump to a named revision. Use **Ctrl+Z** or **⌘Z** to undo and add **Shift** to redo. On Windows and Linux, **Ctrl+Y** also redoes a change. Editing from an earlier revision starts a new branch and clears the previous redo steps.
+
+Sketch and feature editors have their own undo and redo controls while you work. Each drag records one change. Saving a sketch adds its drawing edits to project history. Applying a cut or extrusion adds a separate step, so undoing it leaves its source sketch available. Closing an editor discards its draft. The project history and current revision are saved locally and restored when you reopen the page. Projects saved by older versions start their history at the saved design.
+
+</details>
+
+<details>
+<summary><strong>STL, 3MF and filament assignments</strong></summary>
+
+Each of the three presets has its own timeline saved in this browser. Both export formats use millimeters. Choose **Export 3MF** for multicolor printing.
+
+Enable **Color top edge** or **Color tab top surface** to choose a color for either body. Both default to the box color and always export as separate parts when present. Choose **Transparent** under **Color tab top surface** to preview a clear tab. Assign clear filament to **Label tab** in your slicer. Switching back to **Solid** restores the previous color. The label tab part covers one standard wall thickness at the top of the shelf. Full-width support tapers at the front tip.
+
+Under **Support color**, choose **Box** (default), **Tab top**, or **Top edge**. The support follows the selected color, including a transparent tab top. When the selected color is enabled, the 3MF includes a separate **Tab support** part for the wedge or ribs.
+
+A flat edge occupies one standard wall thickness at the top of the perimeter wall. A stackable edge includes the full lip above the nominal box height.
+
+Raised label text, colored inlays, and individual sketch extrusions also export as separate parts. For a colored label, the tab contains the engraving and the lettering part fills it. Open the assembled model in your slicer and assign a filament to each part. Engraved text is a recess in the tab.
+
+Choose **STL** for a single mesh. A flush inlay merges into the shelf in STL, which carries no material assignments.
+
+</details>
+
+## Technical details
+
+### Run locally
+
+Install [Bun](https://bun.sh/), then run these commands from the project directory.
+
+```sh
+bun install
+bun run dev
+```
+
+Open the local URL printed by Vite.
+
+### Test and build
+
+| Command | Purpose |
+| --- | --- |
+| `bun test` | Run the test suite, including geometry and export checks. |
+| `bun run build` | Type-check the app and build the static site in `dist/`. |
+| `bun run preview` | Serve the built site locally. |
+
+### Deploy to GitHub Pages
+
+In the repository, open **Settings → Pages** and choose **GitHub Actions** as the source.
+
+To publish the current version of `main`, open **Actions → Promote main to release → Run workflow** and select `main`. The [release workflow](.github/workflows/release.yml) creates or fast-forwards `release` to that commit, then starts the [Pages workflow](.github/workflows/pages.yml) to build and publish `dist/`. If `release` contains commits missing from `main`, the push stops to preserve those commits.
+
+Direct pushes to `release` also publish the site. To redeploy the existing release, open **Actions → Deploy Gridform to GitHub Pages → Run workflow** and select `release`.
+
+The build uses relative URLs so it works under `/gridfinity-module-maker/` or at a domain root. For other static hosts, serve the entire contents of `dist/` over HTTP or HTTPS. Keep `index.html`, the SVGs and `assets/` together. The browser loads JavaScript modules, workers and WebAssembly, so opening the HTML directly via `file://` won't work.
+
+### How Gridform works
+
+Gridform runs locally and is built with Bun and TypeScript. Three.js displays a lightweight Manifold preview while you edit preset dimensions and features. The preview reuses repeated feet, screw holes, and grid sockets. Choosing STL or 3MF builds the printable model with OpenCascade in a separate worker. Face selection and sketch operations in every module also use OpenCascade for precise sketch and edge references.
+
+**Gridform was made 100% with AI.**
+
+## License
+
+Gridform is available under the [MIT License](LICENSE).

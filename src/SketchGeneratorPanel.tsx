@@ -98,7 +98,7 @@ export function SketchGeneratorPanel({
                 Rotate shapes
               </label>
               <p>
-                Count includes the original. The center is relative to the box.
+                Count includes the original. Measure offsets from the module center.
                 Use a negative sweep for clockwise rotation.
               </p>
             </>

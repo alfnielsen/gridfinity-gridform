@@ -157,6 +157,284 @@ test("grips adapt to smaller grids, and finger openings follow their supporting 
   }
 });
 
+test("handle fillets soften the grip and T bar independently of the outline radius", () => {
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  for (const style of ["grip", "tee"] as const) {
+    const f = { ...handle, style };
+    const p = grid([f]);
+    expect(handleFit(p, f).fillet).toBe(1);
+    const rounded = preview(p, "grid");
+    const legacy = { ...f, fillet: undefined };
+    const plain = preview(grid([legacy]), "grid");
+    rounded.bounds.flat().forEach((value, i) =>
+      expect(value).toBeCloseTo(plain.bounds.flat()[i], 5),
+    );
+    expect(rounded.volume).toBeLessThan(plain.volume);
+    expect(handleFit(p, f).radius).toBe(handleFit(p, legacy).radius);
+    expect(handleFit(p, legacy).fillet).toBe(0);
+    expect(preview(grid([{ ...f, fillet: 0 }]), "grid").volume).toBeCloseTo(plain.volume, 5);
+    const thin = { ...f, thickness: 0.8, barRadius: 0 };
+    expect(handleFit(p, thin).fillet).toBeCloseTo(0.35);
+    expect(preview(grid([thin]), "grid").volume).toBeGreaterThan(0);
+  }
+  const wall = newGridFeature("wall");
+  const opening = { ...handle, style: "cutout" as const };
+  expect(handleFit(grid([wall]), opening).fillet).toBe(0);
+});
+
+test("the O ring has a clear opening and shares its outer diameter with the solid O", () => {
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const ring = { ...handle, style: "ring" as const, diameter: 30, thickness: 4, fillet: 0 };
+  const hollow = preview(grid([ring]), "grid");
+  const solid = preview(grid([{ ...ring, style: "disc" }]), "grid");
+  expect(solid.bounds[1][2]).toBeCloseTo(52.65);
+  expect(hollow.bounds[1][2]).toBeCloseTo(52.65);
+  // The preview uses a 64-sided circle with an 11 mm inside radius.
+  const removed = 32 * 11 ** 2 * Math.sin(Math.PI / 32) * 3;
+  expect(solid.volume - hollow.volume).toBeCloseTo(removed, 3);
+  expect(handleFit(grid(), { ...ring, diameter: 8 }).border).toBe(2);
+});
+
+test("the triangle and curled V fit small grids and retain independent sizes", () => {
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  for (const style of ["vee", "hooks"] as const) {
+    const f = { ...handle, style, vWidth: 40, vHeight: 18, hookWidth: 60, hookHeight: 28 };
+    const p = grid([f]);
+    const model = preview(p, "grid");
+    const fit = handleFit(p, f);
+    expect(fit.width).toBe(style === "hooks" ? 60 : 40);
+    expect(model.bounds[1][2]).toBeCloseTo(style === "hooks" ? 50.65 : 40.65, 1);
+    p.cols = 1;
+    expect(handleFit(p, f).width).toBe(33.4);
+    expect(preview(p, "grid").volume).toBeGreaterThan(0);
+    if (style === "hooks") {
+      expect(handleFit(p, f).curlRadius).toBeCloseTo(3.85);
+      p.cols = 3;
+      f.curlRadius = 6;
+      expect(preview(p, "grid").volume).not.toBeCloseTo(model.volume, 1);
+    }
+  }
+});
+
+test("Curled V measures the sweep from the tangent and keeps older hook tips in place", () => {
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const f = { ...handle, style: "hooks" as const };
+  const p = grid([f]);
+  const hook = handleFit(p, f).hook!;
+  expect(hook.angle).toBe(180);
+  const original = handleFit(p, { ...f, arcAngle: undefined }).hook!;
+  expect(original.turn).toBeCloseTo(-Math.PI / 9, 8);
+  const volume = (arcAngle: number) => preview(grid([{ ...f, arcAngle }]), "grid").volume;
+  expect(volume(0)).toBeLessThan(volume(90));
+  expect(volume(90)).toBeLessThan(volume(180));
+  const long = handleFit(p, { ...f, hookHeight: 40, arcAngle: 270 }).hook!;
+  expect(long.tangent - long.turn).toBeCloseTo(1.5 * Math.PI);
+  expect(long.bend).toBe(hook.bend);
+  const limited = handleFit(p, { ...f, arcAngle: 360 });
+  expect(limited.clipped).toBe(true);
+  expect(limited.hook!.angle).toBe(hook.maxAngle);
+  expect(volume(360)).toBeCloseTo(volume(hook.maxAngle), 5);
+});
+
+test("each handle can bend outward, add a horizontal tab or restore its straight profile", () => {
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  for (const style of ["grip", "tee", "vee", "hooks", "ring", "disc", "pull", "cutout"] as const) {
+    const f = { ...handle, style, height: 14, curveOut: false, bendRadius: 9, curveAngle: 45 };
+    const wall = style === "cutout" ? [newGridFeature("wall")] : [];
+    const original = preview(grid([f, ...wall]), "grid");
+    const bent = { ...f, curveOut: true };
+    const curved = preview(grid([bent, ...wall]), "grid");
+    if (style === "cutout") {
+      // Only the bend projects beyond the wall. The opening stays in place.
+      expect(original.bounds[0][1] - curved.bounds[0][1]).toBeCloseTo(9 * (1 - Math.SQRT1_2));
+    } else expect(curved.bounds[0][1]).toBeLessThan(original.bounds[0][1] - 3);
+    for (const base of [f, bent]) {
+      const tabbed = { ...base, topTab: true, tabLength: 16, tabThickness: 3, matchHandleThickness: false };
+      const p = grid([tabbed, ...wall]);
+      const tab = handleFit(p, tabbed).tab!;
+      expect(tab.centers.length).toBe(style === "hooks" ? 2 : 1);
+      const model = preview(p, "grid");
+      expect(model.bounds[0][1]).toBeCloseTo(-p.rows * 21 - tab.outer, 1);
+      const bare = base === f ? original : curved;
+      expect(model.bounds[1][2]).toBeCloseTo(bare.bounds[1][2], 1);
+      expect(model.bounds[1][2]).toBeCloseTo(4.65 + tab.high, 1);
+      expect(model.volume).toBeGreaterThan(base === f ? original.volume : curved.volume);
+    }
+    const zero = { ...bent, curveAngle: 0, bendAngle: 0 };
+    expect(preview(grid([zero, ...wall]), "grid").volume).toBeCloseTo(original.volume, 4);
+  }
+}, 20000);
+
+test("flush tabs stay within the height of short curls, low bends and wall slots", () => {
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const manual = { ...handle, matchHandleThickness: false, tabThickness: 12 };
+  for (const f of [
+    { ...manual, style: "hooks" as const, arcAngle: 25, curveOut: true, curveAngle: 35 },
+    { ...manual, style: "pull" as const, bendAngle: 45 },
+    { ...manual, style: "tee" as const, height: 4, curveOut: true, bendRadius: 1, curveAngle: 90 },
+    { ...manual, style: "cutout" as const },
+  ]) {
+    const walls = f.style === "cutout" ? [newGridFeature("wall")] : [];
+    const bare = preview(grid([f, ...walls]), "grid");
+    const tabbed = { ...f, topTab: true };
+    const p = grid([tabbed, ...walls]);
+    const fit = handleFit(p, tabbed);
+    const model = preview(p, "grid");
+    expect(model.bounds[1][2]).toBeCloseTo(bare.bounds[1][2], 1);
+    expect(model.bounds[0][2]).toBeCloseTo(0);
+    if (f.style === "tee") expect(fit.tab?.thickness).toBe(8.65);
+    if (f.style === "cutout") expect(fit.tab?.low).toBe(fit.openingBottom + fit.height);
+  }
+});
+
+test("curved pull follows the selected edge and measures projection through the bend", () => {
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  for (const side of gridSides) {
+    const pull = { ...handle, style: "pull" as const, side };
+    const p = grid([pull]);
+    const fit = handleFit(p, pull);
+    expect(fit).toMatchObject({ width: 58, fillet: 1, bendRadius: 12, outerTop: 34 });
+    const axis = side === "left" || side === "right" ? 0 : 1;
+    const sign = side === "left" || side === "front" ? -1 : 1;
+    const extent = (axis ? p.rows : p.cols) * 21;
+    const model = preview(p, "grid");
+    expect(model.bounds[sign > 0 ? 1 : 0][axis]).toBeCloseTo(sign * (extent + 18), 1);
+    expect(model.bounds[1][2]).toBeCloseTo(38.65, 1);
+    const full = handleFit(p, { ...pull, bendAngle: 180 });
+    expect(full.depthOut).toBeCloseTo(32);
+    expect(full.outerTop).toBe(fit.outerTop);
+    const partial = { ...pull, bendAngle: 45 };
+    const short = preview(grid([partial]), "grid");
+    expect(short.bounds[1][2]).toBeCloseTo(4.65 + 18 + 14 / Math.SQRT2 + 2, 1);
+    expect(short.volume).toBeLessThan(model.volume);
+  }
+});
+
+test("new handles follow the selected wall and restore manual thickness without it", () => {
+  const handle = newGridFeature("handle");
+  const wall = newGridFeature("wall");
+  if (handle.kind !== "handle" || wall.kind !== "wall") throw Error();
+  expect(handle.matchWallThickness).toBe(true);
+  wall.sides = ["front"];
+  handle.thickness = 5;
+  const p = grid([handle, wall]);
+  expect(handleFit(p, handle)).toMatchObject({ border: 2.4, outerWidth: 62.8, baseThickness: 4 });
+  const thin = preview(p, "grid");
+  wall.thickness = 3.6;
+  expect(preview(p, "grid").bounds[1][2] - thin.bounds[1][2]).toBeCloseTo(1.2);
+  for (const style of ["grip", "pull", "tee", "ring", "vee", "hooks"] as const) {
+    const f = { ...handle, style, curveOut: true, topTab: true };
+    expect(handleFit(p, f).border).toBe(3.6);
+    expect(handleFit(p, f).tab?.thickness).toBe(3.6);
+    expect(handleFit(p, { ...f, side: "back" }).border).toBe(5);
+    expect(handleFit(p, { ...f, matchWallThickness: false }).border).toBe(5);
+    expect(handleFit(p, { ...f, matchWallThickness: undefined }).border).toBe(5);
+  }
+  wall.suppressed = true;
+  expect(handleFit(p, handle).border).toBe(5);
+  wall.suppressed = false;
+  wall.thickness = 12;
+  expect(handleFit(p, { ...handle, style: "ring", diameter: 10 })).toMatchObject({
+    border: 3, wallThickness: 12, clipped: true,
+  });
+});
+
+test("top tabs follow the fitted thickness and stop at rounded corner tangencies", () => {
+  const handle = newGridFeature("handle");
+  if (handle.kind !== "handle") throw Error();
+  const grip = { ...handle, topTab: true, thickness: 5, radius: 2, tabThickness: 2.8 };
+  const p = grid([grip]);
+  // Outside width is 68 mm. The two outside corners each take 3 mm.
+  expect(handleFit(p, grip).tab).toMatchObject({ matched: true, thickness: 5, width: 62 });
+  const manual = { ...grip, matchHandleThickness: false };
+  expect(handleFit(p, manual).tab?.thickness).toBe(2.8);
+  expect(handleFit(p, { ...grip, matchHandleThickness: undefined }).tab?.thickness).toBe(2.8);
+  expect(handleFit(p, { ...grip, radius: 7, curveOut: true }).tab?.width).toBe(58);
+  const tee = { ...grip, style: "tee" as const, width: 38 };
+  expect(handleFit(p, { ...tee, barRadius: 2 }).tab?.width).toBe(34);
+  expect(handleFit(p, { ...tee, barRadius: 0 }).tab?.width).toBe(38);
+  expect(handleFit(p, { ...grip, style: "vee", vWidth: 42 }).tab?.width).toBe(37);
+  expect(handleFit(p, { ...grip, style: "pull", fillet: 1.5 }).tab?.width).toBe(55);
+  const ring = handleFit(p, { ...grip, style: "ring", diameter: 10 });
+  expect(ring.tab?.thickness).toBe(3);
+  const wall = newGridFeature("wall");
+  if (wall.kind !== "wall") throw Error();
+  p.gridFeatures = [wall, grip];
+  for (const style of ["grip", "disc", "cutout"] as const)
+    expect(handleFit(p, { ...grip, style }).tab?.thickness).toBe(wall.thickness);
+  expect(handleFit(p, manual).tab?.thickness).toBe(2.8);
+  wall.thickness = 3.2;
+  expect(handleFit(p, grip).tab?.thickness).toBe(3.2);
+  expect(handleFit(p, { ...grip, matchWallThickness: false }).tab?.thickness).toBe(5);
+});
+
+test("the grip frame and material below the opening size independently", () => {
+  const grip = newGridFeature("handle");
+  if (grip.kind !== "handle") throw Error();
+  grip.fillet = 0;
+  const p = grid([grip]);
+  const original = preview(p, "grid");
+  expect(original.bounds[1][2]).toBeCloseTo(30.65);
+  const legacy = { ...grip, thickness: undefined, baseThickness: undefined };
+  expect(handleFit(p, legacy)).toEqual(handleFit(p, grip));
+
+  grip.thickness = 6.5;
+  grip.matchWallThickness = false;
+  expect(handleFit(p, grip)).toMatchObject({
+    width: 58, height: 18, openingBottom: 4, outerWidth: 71,
+  });
+  const thick = preview(p, "grid");
+  expect(thick.bounds[1][2]).toBeCloseTo(33.15);
+  grip.baseThickness = 2;
+  const lower = preview(p, "grid");
+  expect(lower.bounds[1][2]).toBeCloseTo(31.15);
+  expect(thick.volume - lower.volume).toBeCloseTo(71 * 3 * 2, 4);
+
+  p.cols = 1;
+  p.gridFeatures!.push(newGridFeature("wall"));
+  expect(handleFit(p, grip)).toMatchObject({
+    width: 20.4, offset: 0, openingBottom: 26,
+  });
+  expect(preview(p, "grid").bounds[1][2]).toBeCloseTo(55.15);
+  expect(handleFit(p, { ...grip, style: "cutout" })).toMatchObject({
+    width: 25.4, height: 16, openingBottom: 4,
+  });
+});
+
+test("T handles have one centered stem and a bar fitted to each grid edge", () => {
+  const grip = newGridFeature("handle");
+  if (grip.kind !== "handle") throw Error();
+  const tee = {
+    ...grip, style: "tee" as const, width: 40, height: 15, offset: 7,
+    stemWidth: 10, thickness: 5, matchWallThickness: false, barRadius: 0, baseThickness: 9, fillet: 0,
+  };
+  const plain = preview(grid(), "grid");
+  for (const side of gridSides) {
+    const p = grid([{ ...tee, side }]);
+    const model = preview(p, "grid");
+    expect(model.volume - plain.volume).toBeCloseTo((10 * 19.65 + 40 * 5) * 3, 4);
+    expect(model.bounds[1][2]).toBeCloseTo(24.65);
+  }
+  const p = { ...grid(), cols: 1 };
+  expect(handleFit(p, { ...tee, stemWidth: 35 })).toMatchObject({
+    width: 33.4, stemWidth: 29.4, offset: 0, clipped: true,
+  });
+  const wall = newGridFeature("wall");
+  p.gridFeatures = [wall];
+  const tray = preview(p, "grid");
+  p.gridFeatures.push(tee);
+  const raised = preview(p, "grid");
+  expect(raised.bounds[1][2]).toBeCloseTo(48.65);
+  expect(raised.volume - tray.volume).toBeCloseTo((10 * 15 + 33.4 * 5) * 2.4, 4);
+});
+
 test("floor openings follow front-left cell coordinates across grid resizes", () => {
   const p = grid();
   const floor = {

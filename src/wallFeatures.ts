@@ -95,6 +95,8 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
   const minWidth = vertical ? round(wallThickness + 2) : 1;
   const minLength = horizontal ? round(wallThickness + 2) : 1;
   const { surfaceOffset, surfaceZ, topEdge } = settings;
+  const scoop = mode === "box" && p.scoop ? scoopRadius(surfaceOffset) : 0;
+  const scoopEnd = scoop > 0.1 ? -(gridPitch - 0.5) / 2 + wallThickness + scoop : undefined;
   const top = 7 * p.units;
   const lettering = p.label && p.lettering?.text.trim() ? p.lettering : undefined;
   const shelfDrop = topEdge === "stackable" && lettering?.style === "raised" ? lettering.height : 0;
@@ -119,7 +121,7 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
   return {
     ...settings, ledge, baseZ, lettering, textBottom, cavityFloor, partitionHeight, tabUnderside,
     ceilingZ, ceilingOverlap, maxDepth, depth, wallThickness, maxRecessSize, minWidth, minLength,
-    support, vertical, horizontal, recessLayout: bottomRecessLayout(p, mode, maxRecessSize),
+    support, vertical, horizontal, scoop, recessLayout: bottomRecessLayout(p, mode, maxRecessSize, scoopEnd),
   };
 }
 export const scoopRadius = (surfaceOffset: number) => Math.min(14, surfaceOffset * 0.72);
@@ -231,7 +233,7 @@ export function fittedPaneWidth(area: WallArea, pane: Exclude<WallFeature, Patte
 
 // Project the visible window openings onto each foot. Right and back wall
 // coordinates run opposite to the model axes. Glass edges hide behind guides.
-function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: number) {
+function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: number, scoopEnd?: number) {
   const recess = p.bottomRecess ?? defaultBottomRecess;
   function axis(sides: Side[], preferred: Side | "manual" | undefined, manual: number) {
     const options = [];
@@ -252,10 +254,17 @@ function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: nu
     const limited = source && (size !== source.size || center !== source.center);
     return { options, side: source?.side, size, center, limited };
   }
-  return {
-    width: axis(["front", "back"], recess.widthFrom, recess.width),
-    length: axis(["left", "right"], recess.lengthFrom, recess.length),
-  };
+  const width = axis(["front", "back"], recess.widthFrom, recess.width);
+  const length = axis(["left", "right"], recess.lengthFrom, recess.length);
+  // The scoop ends at the floor tangent, in coordinates local to the front foot.
+  // Trim after matching windows so the back edge and all other rows stay fixed.
+  const trim = recess.matchScoop && scoopEnd !== undefined
+    ? Math.max(0, scoopEnd - (length.center - length.size / 2))
+    : 0;
+  const frontLength = trim
+    ? { size: length.size - trim, center: length.center + trim / 2 }
+    : length;
+  return { width, length, frontLength };
 }
 
 // Find where a rectangular pane first enters the stacking socket. Its inner
@@ -278,16 +287,38 @@ function glassTopZ(nominal: number, stackable: boolean, thickness = defaultGlass
     : nominal;
 }
 
-export function glassWindowFit(area: WallArea, thickness = defaultGlassThickness) {
+export function glassWindowFit(area: WallArea, thickness = defaultGlassThickness, paneHeight?: number) {
   const slotDepth = thickness + 2 * glassClearance;
   const glassTop = glassTopZ(area.nominal, area.stackable, thickness);
   // On shallow boxes lower the sill locally so the shortened pane still
   // engages the side guides, keeping the recess above the tapered feet.
-  const bottom = area.stackable
+  const lowest = area.stackable
     ? Math.max(shoulderZ, Math.min(area.bottom, glassTop - guideSkin - 2 * guideOverlap))
     : area.bottom;
-  const seatZ = bottom + guideSkin;
-  return { bottom, seatZ, slotDepth, cutHeight: glassTop - seatZ };
+  // Keep the slide-in slot open at the top and the stop below the stacking seat.
+  const maxHeight = glassTop - (lowest + guideSkin);
+  const minHeight = Math.min(maxHeight, Math.max(2 * guideOverlap, glassTop - area.nominal + 0.1));
+  const cutHeight = Math.min(maxHeight, Math.max(minHeight, paneHeight ?? maxHeight));
+  const seatZ = glassTop - cutHeight;
+  return { bottom: seatZ - guideSkin, seatZ, slotDepth, cutHeight, minHeight, maxHeight };
+}
+
+export function paneFit(area: WallArea, pane: Exclude<WallFeature, Pattern>) {
+  if (pane.kind === "window") {
+    const fit = glassWindowFit(area, pane.thickness, pane.paneHeight);
+    return { bottom: fit.seatZ, top: fit.seatZ + fit.cutHeight, height: fit.cutHeight,
+      minHeight: fit.minHeight, maxHeight: fit.maxHeight, offset: 0, maxOffset: 0 };
+  }
+  const maxHeight = area.top - area.bottom;
+  const minHeight = Math.min(1, maxHeight);
+  const height = Math.min(maxHeight, Math.max(minHeight, pane.paneHeight ?? maxHeight));
+  // Fit the height first. The offset moves the whole pane inward from its fixed edge.
+  const maxOffset = maxHeight - height;
+  const offset = Math.min(maxOffset, Math.max(0, pane.verticalOffset ?? 0));
+  const below = pane.fixedEdge === "top" ? maxOffset - offset : offset;
+  const bottom = area.bottom + below;
+  const top = below === maxOffset ? area.top : bottom + height;
+  return { bottom, top, height, minHeight, maxHeight, offset, maxOffset };
 }
 
 export function applyWallFeature<S>(
@@ -326,14 +357,25 @@ export function applyWallFeature<S>(
       const prism = k.sidePrism(path, -center - width / 2, width);
       return side === "front" ? prism : k.rotateZ(prism, rotation[side] - 90);
     };
+    const wall = section(wallProfile(bottom, area.nominal, area.stackable, wallThickness));
+    const fit = paneFit(area, feature);
+    if (fit.top < top) {
+      // A framed pane follows the wall profile, leaving the original rim intact.
+      const panel = k.intersect(wall, block(width, fit.bottom, fit.top, 0, seatInset));
+      return k.pane(body, panel, side);
+    }
     const bevel = wallThickness - crownThickness;
     const pane = section([[wallThickness, bottom], [wallThickness, top - bevel], [crownThickness, top]]);
-    const wall = section(wallProfile(bottom, area.nominal, area.stackable, wallThickness));
+    if (fit.bottom > bottom) {
+      const clip = block(width, fit.bottom, top, 0, seatInset);
+      const panel = k.intersect(pane, clip);
+      return k.pane(k.cut(body, k.cut(k.intersect(wall, clip), panel)), panel, side);
+    }
     return k.pane(k.cut(body, k.cut(wall, pane)), pane, side);
   }
 
   const slot = width + 2 * glassClearance;
-  const fit = glassWindowFit(area, feature.thickness);
+  const fit = glassWindowFit(area, feature.thickness, feature.paneHeight);
   const { seatZ, slotDepth } = fit;
   const guideDepth = slotDepth + 2 * guideSkin;
   // Above the stacking seat the original wall already has the exact socket

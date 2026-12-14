@@ -6,7 +6,7 @@ export function numberField(
   update: (n: number) => void,
   min?: number,
   max?: number,
-  linked = false,
+  linked: boolean | string = false,
 ) {
   return (
     <label className="number-field" key={name}>
@@ -14,8 +14,8 @@ export function numberField(
       <input
         aria-label={name}
         type="number"
-        readOnly={linked}
-        title={linked ? "Edit this value in Parameters" : undefined}
+        readOnly={!!linked}
+        title={typeof linked === "string" ? linked : linked ? "Edit this value in Parameters" : undefined}
         step="any"
         key={value}
         defaultValue={round(value)}

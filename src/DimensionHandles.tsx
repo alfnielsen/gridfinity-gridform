@@ -33,7 +33,7 @@ function layout(
   { width, height, project }: Projection,
 ) {
   const placed: { left: number; top: number }[] = [];
-  return dimensions.map((d) => {
+  const handles = dimensions.map((d) => {
     const [x, y] = project(...d.anchor);
     const [a, b, c] = d.anchor;
     const [u, v, w] = d.axis;
@@ -50,9 +50,11 @@ function layout(
           ? 18
           : d.unit === "%"
             ? 2
-            : d.max - d.min <= 12
-              ? 18
-              : 5,
+            : d.anchorAt
+              ? 1.5
+              : d.max - d.min <= 12
+                ? 18
+                : 5,
     );
     const margin = Math.min(87, width / 2);
     const bottom = height - (height < 350 ? 54 : 78);
@@ -67,6 +69,16 @@ function layout(
     // Keep the witness point visible even at the edge of the viewport.
     if (Math.abs(x - left) < 85 && Math.abs(y - top) < 28)
       left = clampX(x + (x > width / 2 ? -103 : 103));
+    if (d.labelSpan) {
+      const positions = d.labelSpan.map((p) => project(...p)[0]);
+      const low = Math.min(...positions) - 102, high = Math.max(...positions) + 102;
+      if (low >= margin && high <= width - margin) {
+        const fromCenter = x - (low + high) / 2;
+        const onLeft = Math.abs(fromCenter) > 2 ? fromCenter < 0 : (dx || dy) < 0;
+        left = onLeft ? low : high;
+        top = clampY(y);
+      }
+    }
     const wanted = top,
       preferred = left;
     const free = (px: number, py: number) =>
@@ -89,6 +101,15 @@ function layout(
     placed.push({ left, top });
     return { d, x, y, dx, dy, speed, left, top };
   });
+  // Match label order to the projected edges to avoid crossing leaders.
+  if (dimensions[0]?.labelSpan) {
+    for (const column of new Set(handles.map((h) => h.left))) {
+      const group = handles.filter((h) => h.left === column);
+      const slots = group.map((h) => h.top).sort((a, b) => a - b);
+      group.sort((a, b) => a.y - b.y).forEach((h, i) => { h.top = slots[i]; });
+    }
+  }
+  return handles;
 }
 type Handle = ReturnType<typeof layout>[number];
 type Gesture = {
@@ -145,9 +166,9 @@ export function DimensionHandles({
   if (drag) {
     const h = drag.handle;
     const delta = drag.value - h.d.value;
-    const [x, y] = view.project(
-      ...(h.d.anchor.map((v, i) => v + h.d.axis[i] * delta) as Vec),
-    );
+    const anchor = h.d.anchorAt?.(drag.value) ??
+      (h.d.anchor.map((v, i) => v + h.d.axis[i] * delta) as Vec);
+    const [x, y] = view.project(...anchor);
     handles[0] = {
       ...h,
       x,

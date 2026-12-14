@@ -5,15 +5,44 @@ export function startHistory<T>(label: string, value: T): ChangeHistory<T> {
   return { entries: [{ label, value }], index: 0 };
 }
 
+// IndexedDB shares immutable image sources. For JSON, keep the first copy
+// in the backup and use its index for repeats. Comparisons only need indices.
+function imageReferences(mode: "backup" | "compare") {
+  const images = new Map<string, number>();
+  return (key: string, value: unknown) => {
+    if (key !== "dataUrl" || typeof value !== "string") return value;
+    const index = images.get(value);
+    if (index !== undefined) return index;
+    const next = images.size;
+    images.set(value, next);
+    return mode === "backup" ? value : next;
+  };
+}
+
+export function serializeHistory<T>(history: ChangeHistory<T>) {
+  return JSON.stringify(history, imageReferences("backup"));
+}
+
+export function parseHistory(json: string) {
+  const images: string[] = [];
+  return JSON.parse(json, (key, value) => {
+    if (key !== "dataUrl") return value;
+    if (typeof value === "number") return images[value];
+    if (typeof value === "string") images.push(value);
+    return value;
+  });
+}
+
 export function recordChanges<T>(
   history: ChangeHistory<T>,
   changes: Revision<T>[],
 ): ChangeHistory<T> {
   let previous = history.entries[history.index].value;
+  const compare = imageReferences("compare");
   const added = changes.filter(({ value }) => {
     if (
       previous === value ||
-      JSON.stringify(previous) === JSON.stringify(value)
+      JSON.stringify(previous, compare) === JSON.stringify(value, compare)
     )
       return false;
     previous = value;
@@ -41,7 +70,7 @@ export function historyShortcut(event: KeyboardEvent) {
   if (
     event.target instanceof HTMLElement &&
     event.target.matches(
-      "textarea, [contenteditable=true], input:not([type=checkbox]):not([type=radio]):not([type=button])",
+      "textarea, [contenteditable=true], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range])",
     )
   )
     return 0;

@@ -34,6 +34,7 @@ import { numberField } from "./numberField";
 import { WallEditor } from "./WallEditor";
 import { SideFields } from "./SideFields";
 import { noOffset } from "./gridFeatures";
+import { activeFloor } from "./gridHardware";
 import { BoxFeatureEditor } from "./BoxFeatureEditor";
 import { boxFeatureList, boxEditorParams, boxId, editPartition, isWallSide, boxSettingsSnapshot, shareWallThickness } from "./boxFeatures";
 import { featureChange, type FeatureAction } from "./featureActions";
@@ -45,8 +46,8 @@ import { inspectFeatures, previewThrough } from "./featureInspection";
 import { FeatureTimeline, timelineItems, type TimelineItem } from "./FeatureTimeline";
 import { boxInterior, minWallThickness, seatInset, wallWidth, nextPartitionPosition, partitionOverlap } from "./wallFeatures";
 import { FontField } from "./FontField";
+import { moduleCenterInSketch } from "./sketchParameters";
 import {
-  boxCenterInSketch,
   hasSketchProfile,
   defaultBottomRecess,
   defaultLettering,
@@ -75,6 +76,47 @@ import {
 const SketchEditor = lazy(async () => ({
   default: (await import("./SketchEditor")).SketchEditor,
 }));
+
+const repository = "alfnielsen/gridfinity-module-maker";
+
+function RepoBadge() {
+  const [stars, setStars] = useState<number | "private">();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`https://api.github.com/repos/${repository}`, {
+      signal: controller.signal,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    })
+      .then(async response => {
+        if (response.status === 404) return setStars("private");
+        if (!response.ok) return;
+        const { stargazers_count: count } = await response.json();
+        if (Number.isSafeInteger(count) && count >= 0) setStars(count);
+      })
+      .catch(() => { /* Leave the count unavailable when offline. */ });
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <a
+      href={`https://github.com/${repository}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="View Gridform on GitHub (opens in a new tab)"
+    >
+      {stars === "private" ? (
+        <img src="./github-repo.svg" alt="GitHub Repo" width="85" height="20" />
+      ) : (
+        <>
+          <img className="repo-label" src="./github-repo.svg" alt="GitHub Repo" width="54" height="20" />
+          <span className="repo-stars">★ {stars?.toLocaleString() ?? "–"}</span>
+        </>
+      )}
+    </a>
+  );
+}
 
 function ModuleIcon({ mode }: { mode: Mode }) {
   const pt = (x: number, y: number, z: number) =>
@@ -688,24 +730,21 @@ export function App({
     revisions: Revision<Sketch>[],
   ) {
     const replaceSketch = (value: Sketch) =>
-      doc.steps.some((e) => e.id === value.id)
-        ? doc.steps.map((e) => (e.id === value.id ? value : e))
-        : [...doc.steps, value];
+      operations.some((e) => e.id === value.id)
+        ? operations.map((e) => (e.id === value.id ? value : e))
+        : [...operations, value];
     const changes: Revision<Project>[] = revisions.map((r) => ({
       label: r.label,
-      value: { ...doc, steps: replaceSketch(r.value) },
+      value: withSteps(doc, replaceSketch(r.value)),
     }));
     const steps = replaceSketch(s);
     if (!changes.length && !editing)
-      changes.push({ label: "Add sketch", value: { ...doc, steps } });
+      changes.push({ label: "Add sketch", value: withSteps(doc, steps) });
     if (op !== "none") {
       const operation = { id: uid(), kind: op, sketch: s.id, depth };
       changes.push({
         label: "Add " + stepName(op).toLowerCase(),
-        value: {
-          ...doc,
-          steps: [...steps, operation],
-        },
+        value: withSteps(doc, [...steps, operation]),
       });
       setFeature(operation);
     }
@@ -719,7 +758,7 @@ export function App({
     ready && mesh
       ? mesh.bounds[1].map((n, i) => round(n - mesh.bounds[0][i]))
       : null;
-  const lastSketch = doc.steps
+  const lastSketch = operations
     .filter((s) => s.kind === "sketch")
     .filter((s) => !s.suppressed && hasSketchProfile(s))
     .at(-1);
@@ -897,7 +936,7 @@ export function App({
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
       <header className="app-header" inert={modalOpen || !!direct || !!sketch}>
         <div className="brand">
-          <img src="/gridform.svg" alt="" />
+          <img src="./gridform.svg" alt="" />
           <span>Gridform</span>
         </div>
         <div className="brand-divider" />
@@ -1028,16 +1067,7 @@ export function App({
                 )}
                 {adding&&<div className="panel-section"><h3>Solid operations</h3><ModelTools {...toolProps} library/>
                   {!canPattern&&<p className="field-note">Add a cut, extrusion, face edit or edge finish to create a pattern.</p>}</div>}
-                {mode === "grid" && active !== "base" && (
-                  <GridFeatureEditor
-                    params={p}
-                    active={active}
-                    manage={manageSelected}
-                    select={setSelection}
-                    change={(gridFeatures, label) => patch({ ...noOffset, gridFeatures }, label)}
-                  />
-                )}
-                {adding && mode === "custom" && (
+                {adding && (
                   <div className="panel-section">
                     <button
                       className={"sketch-button " + (pick === "face" ? "on" : "")}
@@ -1052,24 +1082,36 @@ export function App({
                     </button>
                     <p className="field-note">
                       Select a face to draw a cut or extrusion.
+                      {mode === "grid" && !activeFloor(preset) &&
+                        " Add a Floor to sketch on the bottom of a socket."}
                     </p>
                     {lastSketch && (
                       <button
                         className="reuse"
                         disabled={!ready}
-                        onClick={() =>
+                        onClick={() => {
+                          setPick(null);
                           setFeature({
                             id: uid(),
                             kind: "extrude",
                             sketch: lastSketch.id,
                             depth: 2,
-                          })
-                        }
+                          });
+                        }}
                       >
                         <Plus size={13} /> Feature from sketch
                       </button>
                     )}
                   </div>
+                )}
+                {mode === "grid" && active !== "base" && (
+                  <GridFeatureEditor
+                    params={p}
+                    active={active}
+                    manage={manageSelected}
+                    select={(id) => { setPick(null); setSelection(id); }}
+                    change={(gridFeatures, label) => patch({ ...noOffset, gridFeatures }, label)}
+                  />
                 )}
                 {mode !== "grid" && (
                   <BoxFeatureEditor
@@ -1467,10 +1509,30 @@ export function App({
                           <input type="checkbox" checked={!!recess.matchSides}
                             onChange={(e) => editRecess(
                               { matchSides: e.target.checked },
-                              e.target.checked ? "Match side cuts" : "Use manual recess dimensions",
+                              e.target.checked ? "Match side cuts" : "Stop matching side cuts",
                             )} />
                           <i />
                         </label>
+                        {mode === "box" && (
+                          <label className="toggle-row">
+                            <span>Match Finger Scoop</span>
+                            <input type="checkbox" checked={!!recess.matchScoop}
+                              onChange={(e) => editRecess(
+                                { matchScoop: e.target.checked },
+                                e.target.checked ? "Match Finger Scoop" : "Stop matching finger scoop",
+                              )} />
+                            <i />
+                          </label>
+                        )}
+                        {mode === "box" && recess.matchScoop && (
+                          <p className="field-note">
+                            {!p.scoop ? "Add or enable Finger scoop to trim the front row."
+                              : boxTop.scoop <= 0.1 ? "Increase the surface offset to give the scoop room."
+                              : boxTop.recessLayout.frontLength.size < boxTop.recessLayout.length.size
+                                ? `Front row trimmed to ${round(boxTop.recessLayout.frontLength.size)} mm at the scoop. The back edge stays fixed.`
+                                : "The front row already clears the scoop."}
+                          </p>
+                        )}
                         {recess.matchSides && !boxTop.recessLayout.width.options.length && !boxTop.recessLayout.length.options.length && (
                           <p className="field-note">Add a transparent or glass window under Box walls to match its opening.</p>
                         )}
@@ -1608,11 +1670,11 @@ export function App({
                               )
                             }
                           >
-                            {doc.steps
+                            {operations
                               .slice(
                                 0,
                                 editing
-                                  ? doc.steps.findIndex((s) => s.id === feature.id)
+                                  ? operations.findIndex((s) => s.id === feature.id)
                                   : undefined,
                               )
                               .map(
@@ -1747,10 +1809,11 @@ export function App({
                 sketch={sketch}
                 optionsContainer={sketchOptions}
                 onClose={() => setSketch(null)}
-                params={doc.presets.custom}
-                boxCenter={boxCenterInSketch(sketch.face, doc.presets.custom)}
+                params={preset}
+                mode={mode}
+                boxCenter={moduleCenterInSketch(sketch.face, preset, mode)}
                 editing={editing}
-                requiresProfile={doc.steps.some(
+                requiresProfile={operations.some(
                   (step) => "sketch" in step && step.sketch === sketch.id,
                 )}
                 onSave={saveSketch}
@@ -1772,7 +1835,7 @@ export function App({
           viewing={detail?.id === menu.id ? (detail.isolated ? "isolated" : "focused") : undefined}
         />
       )}
-      <footer className="status-bar">
+      <footer className="status-bar" inert={modalOpen}>
         <span>
           <i className={"light " + (busy || error ? "pending" : "")} />
           {direct ? (direct.commit ? "Checking " : "Adjusting ") + direct.label : sketch ? "Editing sketch" : pending ? "Editing feature" : busy
@@ -1788,15 +1851,27 @@ export function App({
             {storageOk ? "Saved locally" : "Session only"}
           </span>
         )}
-        <span className="push" />
-        <span>
-          <Box size={12} />
-          {ready && mesh
-            ? (mesh.triangles.length / 3).toLocaleString() + " triangles"
-            : "— triangles"}
+        <div className="model-stats push">
+          <span>
+            <Box size={12} />
+            {ready && mesh
+              ? (mesh.triangles.length / 3).toLocaleString() + " triangles"
+              : "— triangles"}
+          </span>
+          <i className="status-divider" />
+          <span>Units: mm</span>
+        </div>
+        <span className="project-badges">
+          <a
+            href="https://opensource.org/license/mit"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Read the MIT License (opens in a new tab)"
+          >
+            <img src="./license-mit.svg" alt="License: MIT" width="82" height="20" />
+          </a>
+          <RepoBadge />
         </span>
-        <i className="status-divider" />
-        <span>Units: mm</span>
       </footer>
       {help && (
         <div className="scrim">
@@ -1863,11 +1938,11 @@ export function App({
               Delete or Backspace removes the selected feature or selected sketch shapes.
               Use Undo to restore them.
             </p>
-            <h3>Build a custom insert</h3>
+            <h3>Sketch on a face</h3>
             <p>
-              Choose Cut-out, then Add feature and New sketch. Click a face, draw a profile and
+              In any module, choose Add feature → New sketch. Click a face, draw a profile and
               enter its dimensions. Curved faces use a tangent plane at the
-              point you click. Apply a pocket or extrusion, then select a new
+              point you click. Choose Pocket cut, Extrude or Sketch only, then select a new
               face to continue. Select a sketch in the timeline to preview it on the model,
               then choose Edit sketch to change the drawing.
             </p>

@@ -1,6 +1,6 @@
 import { numberField } from "./numberField";
 import { round, patternSizes, wallPatterns, type Params, type Side, type WallFeature } from "./model";
-import { defaultGlassThickness, fittedPaneWidth, glassClearance, glassWindowFit, maxPaneWidth, wallArea } from "./wallFeatures";
+import { defaultGlassThickness, fittedPaneWidth, glassClearance, maxPaneWidth, paneFit, wallArea } from "./wallFeatures";
 
 type Props = {
   params: Params;
@@ -12,6 +12,7 @@ type Props = {
 export function WallEditor({ params, mode, side, onChange }: Props) {
   const feature = params.walls?.[side];
   const area = wallArea(params, mode, side);
+  const fit = feature && feature.kind !== "pattern" ? paneFit(area, feature) : undefined;
   const title = side[0].toUpperCase() + side.slice(1);
   function edit(value: WallFeature | undefined, label: string) {
     const walls = { ...params.walls };
@@ -64,10 +65,45 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
           })}
         </div>
       </>}
-      {feature && feature.kind !== "pattern" && <>
+      {feature && feature.kind !== "pattern" && fit && <>
         {numberField("Pane width (mm)", fittedPaneWidth(area, feature),
           n => edit({ ...feature, width: round(n) }, "Pane width · " + round(n) + " mm"),
           3, maxPaneWidth(area, feature.kind === "window"))}
+        <label className="toggle-row">
+          <span>Custom pane height</span>
+          <input type="checkbox" checked={feature.paneHeight !== undefined}
+            onChange={e => edit({ ...feature, paneHeight: e.target.checked ? fit.maxHeight : undefined },
+              e.target.checked ? "Custom pane height" : "Full pane height")} />
+          <i />
+        </label>
+        {feature.paneHeight !== undefined && <>
+          {numberField("Pane height (mm)", fit.height,
+            n => edit({ ...feature, paneHeight: round(n) }, "Pane height · " + round(n) + " mm"),
+            fit.minHeight, fit.maxHeight)}
+          {feature.kind === "transparent" && <>
+            <label className="number-field">Keep edge fixed
+              <select value={feature.fixedEdge ?? "bottom"} onChange={e => {
+                const fixedEdge = e.target.value === "top" ? "top" : "bottom";
+                edit({ ...feature, fixedEdge }, "Keep " + fixedEdge + " edge fixed");
+              }}>
+                <option value="bottom">Bottom</option>
+                <option value="top">Top</option>
+              </select>
+            </label>
+            {fit.maxOffset > 0 ? <>
+              {numberField("Vertical offset (mm)", fit.offset,
+                n => edit({ ...feature, verticalOffset: round(n) }, "Vertical offset · " + round(n) + " mm"),
+                0, fit.maxOffset)}
+              <p className="field-note">
+                {feature.fixedEdge === "top" ? "Down from the top" : "Up from the bottom"} · {round(fit.maxOffset)} mm maximum.
+              </p>
+            </> : <p className="field-note">Reduce the pane height to add a vertical offset.</p>}
+          </>}
+          <p className="field-note">
+            Pane spans {round(fit.bottom)}–{round(fit.top)} mm above the print bed.
+            {" "}Maximum height {round(fit.maxHeight)} mm.
+          </p>
+        </>}
         {feature.kind === "window" && numberField("Glass thickness (mm)", feature.thickness ?? defaultGlassThickness,
           n => edit({ ...feature, thickness: round(n) }, "Glass thickness · " + round(n) + " mm"), 0.3, 3)}
         {mode === "box" && side === "front" && <>
@@ -75,7 +111,7 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
             <span>Start above finger scoop</span>
             <input type="checkbox" checked={!!feature.aboveScoop}
               onChange={e => edit({ ...feature, aboveScoop: e.target.checked },
-                e.target.checked ? "Start above finger scoop" : "Full-height window")} />
+                e.target.checked ? "Start above finger scoop" : "Remove scoop clearance")} />
             <i />
           </label>
           {feature.aboveScoop && (area.aboveScoop ? <>
@@ -83,18 +119,20 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
               n => edit({ ...feature, scoopGap: round(n) }, "Scoop gap · " + round(n) + " mm"),
               0, area.maxScoopGap)}
             <p className="field-note">
-              {feature.kind === "window" ? "Glass guide" : "Pane"} starts {round(area.bottom)} mm above the print bed.
+              Minimum sill height {round(area.bottom)} mm above the print bed.
               The scoop runs across the full width.
             </p>
           </> : <p className="field-note">
             {params.scoop
-              ? "Increase the surface offset or box height to fit a window above the scoop. The window currently uses full height."
+              ? "Increase the surface offset or box height to fit a window above the scoop."
               : "Enable Finger scoop in the timeline to raise the window."}
           </p>)}
         </>}
         <p className="field-note">{feature.kind === "window"
-          ? `Slide the glass in from the top. Cut the glass to ${round(glassWindowFit(area, feature.thickness).cutHeight)} mm tall ${area.stackable ? "to clear the stacking rim" : "for a flush top"}. The guides allow ${glassClearance} mm clearance on each side.`
-          : "The pane matches the wall thickness with a small bevel on the inside top edge. Export 3MF to assign transparent filament."}</p>
+          ? `Slide the glass in from the top. Cut the glass to ${round(fit.height)} mm tall ${area.stackable ? "to clear the stacking rim" : "for a flush top"}. The guides allow ${glassClearance} mm clearance on each side.`
+          : fit.top < area.top
+            ? "The wall continues above the pane. Export 3MF to assign transparent filament."
+            : "The pane matches the wall thickness with a small bevel on the inside top edge. Export 3MF to assign transparent filament."}</p>
       </>}
     </div>
   );

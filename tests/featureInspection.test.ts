@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { initialProject, type Project } from "../src/model";
+import { initialProject, stepsFor, withSteps, type Project } from "../src/model";
 import { boxFeatureChange } from "../src/boxFeatures";
 import { newGridFeature, gridOffset } from "../src/gridFeatures";
 import { timelineItems } from "../src/FeatureTimeline";
@@ -51,6 +51,21 @@ test("box rollback retains independent partitions and removes only later setting
   expect(inspect(doc).get("partition")?.uses).toEqual(["walls", "edge"]);
   expect(inspect(doc).get("walls")?.usedBy).toContain("label");
   expect(doc).toEqual(saved);
+});
+
+test("the recess tracks the finger scoop dependency across suppression", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const p = doc.presets.box;
+  for (const kind of ["scoop", "recess"])
+    Object.assign(p, boxFeatureChange(p, "box", kind, "add"));
+  expect(inspect(doc).get("recess")?.uses).not.toContain("scoop");
+  p.bottomRecess!.matchScoop = true;
+  expect(inspect(doc).get("scoop")?.usedBy).toContain("recess");
+  Object.assign(p, boxFeatureChange(p, "box", "scoop", "toggle"));
+  expect(inspect(doc).get("recess")?.warnings[0]).toContain("full length");
+  Object.assign(p, boxFeatureChange(p, "box", "scoop", "toggle"));
+  expect(inspect(doc).get("recess")?.warnings).toEqual([]);
 });
 
 test("grid inspection links hardware, reports suppression, and assigns thickness errors", () => {
@@ -107,4 +122,27 @@ test("custom rollback keeps only preceding operations and resolves errors by ste
   expect(info.get("base")?.error).toBeUndefined();
   doc.steps[0].suppressed = true;
   expect(inspect(doc).get("c")?.warnings[0]).toContain("source sketch");
+});
+
+test("grid and box inspect and roll back only their own sketch operations", () => {
+  let doc = initialProject();
+  for (const mode of ["grid", "box"] as const) {
+    doc = withSteps({ ...doc, mode }, [
+      {
+        kind: "sketch", id: mode, suppressed: true, entities: [], outline: [],
+        face: { index: 0, origin: [0, 0, 0], normal: [0, 0, 1] },
+      },
+      { kind: "extrude", id: "op", sketch: mode, depth: 1 },
+    ]);
+  }
+  expect(doc.steps).toEqual([]);
+  for (const mode of ["grid", "box"] as const) {
+    const active = { ...doc, mode };
+    const info = inspect(active);
+    expect(info.get(mode)?.usedBy).toEqual(["op"]);
+    expect(info.get("op")?.uses).toEqual([mode]);
+    expect(info.get("op")?.warnings[0]).toContain("source sketch");
+    expect(stepsFor(previewThrough(active, mode))).toHaveLength(1);
+    expect(stepsFor(active)).toHaveLength(2);
+  }
 });

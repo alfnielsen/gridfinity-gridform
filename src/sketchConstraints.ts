@@ -397,7 +397,7 @@ function reflection(
     const line = getCurve(geom, axis);
     if (line.kind !== "line" || length(minus(line.b, line.a)) < 1e-8)
       throw Error(
-        "Choose a straight edge or box centerline as the symmetry axis.",
+        "Choose a straight edge or module centerline as the symmetry axis.",
       );
     origin = line.a;
     n = normal(line);
@@ -823,7 +823,7 @@ function sketchSystem(
         isEllipse(r.a.entity) &&
         "curve" in r.axis
       )
-        throw Error("Use a box centerline for symmetry between ellipses.");
+        throw Error("Use a module centerline for symmetry between ellipses.");
     }
     if (
       r.kind === "parallel" ||

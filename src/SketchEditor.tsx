@@ -29,6 +29,7 @@ import {
   segmentAt,
   uid,
   type Entity,
+  type Mode,
   type Params,
   type SketchVariable,
   type SketchGenerator,
@@ -77,6 +78,12 @@ import {
   projectEdge,
 } from "./sketchGenerators";
 import { SketchGeneratorPanel } from "./SketchGeneratorPanel";
+import {
+  ImageCalibration,
+  ImageMoveTarget,
+  ImageUnderlay,
+  SketchImageControls,
+} from "./SketchImage";
 import { SketchParametersDialog } from "./SketchParametersDialog";
 import { circleLinePair, circularSize, smartDimension } from "./smartDimension";
 import { HistoryControls } from "./HistoryControls";
@@ -112,6 +119,7 @@ import { ConstraintPanel } from "./ConstraintPanel";
 import { SketchOverlay, pointLabel, type Target } from "./SketchOverlay";
 
 type Tool =
+  | "moveImage"
   | "project"
   | "smart"
   | RelationTool
@@ -240,7 +248,7 @@ function glyph(e: Entity) {
   }
 }
 
-type SketchDraft = Pick<Sketch, "entities" | "mirrorAxis"> & {
+type SketchDraft = Pick<Sketch, "entities" | "mirrorAxis" | "referenceImage"> & {
   relations: Relation[];
   variables: SketchVariable[];
   generators: SketchGenerator[];
@@ -252,6 +260,7 @@ type SketchDraft = Pick<Sketch, "entities" | "mirrorAxis"> & {
 export function SketchEditor({
   sketch,
   params,
+  mode,
   boxCenter,
   onSave,
   onClose,
@@ -261,6 +270,7 @@ export function SketchEditor({
 }: {
   sketch: Sketch;
   params: Params;
+  mode: Mode;
   boxCenter: Pt;
   onClose: () => void;
   optionsContainer: HTMLElement | null;
@@ -276,6 +286,7 @@ export function SketchEditor({
   const [history, setHistory] = useState(() =>
     startHistory<SketchDraft>(editing ? "Saved sketch" : "New sketch", {
       entities: sketch.entities,
+      referenceImage: sketch.referenceImage,
       mirrorAxis: sketch.mirrorAxis,
       relations: sketch.relations ?? [],
       variables: sketch.variables ?? [],
@@ -286,10 +297,16 @@ export function SketchEditor({
     }),
   );
   const draft = history.entries[history.index].value;
+  const [calibrating, setCalibrating] = useState(false);
+  const [imageLoading, setImageLoading] = useState(false);
+  const [imageOpacity, setImageOpacity] = useState<number>();
+  const [imagePreview, setImagePreview] = useState<Sketch["referenceImage"]>();
   const [preview, setPreview] = useState<Entity[] | null>(null);
   const entities = preview ?? draft.entities;
   const { relations, variables, generators, op, depth, snap, mirrorAxis } =
     draft;
+  const { referenceImage } = draft;
+  const displayedImage = imagePreview ?? referenceImage;
   const [editingGenerator, setEditingGenerator] =
     useState<SketchGenerator | null>(null);
   const proposed = useMemo(() => {
@@ -303,7 +320,7 @@ export function SketchEditor({
   const expanded = useMemo(() => {
     try {
       const values = proposed.length
-        ? resolveParameters(variables, relations, params).values
+        ? resolveParameters(variables, relations, params, mode).values
         : new Map<string, number>();
       return {
         ...expandSketch(entities, proposed, values, boxCenter),
@@ -317,7 +334,7 @@ export function SketchEditor({
         error: (error as Error).message,
       };
     }
-  }, [entities, proposed, variables, relations, params, boxCenter]);
+  }, [entities, proposed, variables, relations, params, mode, boxCenter]);
   const copies = useMemo(
     () =>
       new Map(
@@ -466,10 +483,14 @@ export function SketchEditor({
     function escape(ev: KeyboardEvent) {
       if (ev.key !== "Escape") return;
       ev.preventDefault();
+      if (calibrating) return;
       releaseDrag();
+      setImagePreview(undefined);
       setEditingGenerator(null);
       setTool((t) =>
-        t === "project" || t === "smart" || t in relationNames ? "select" : t,
+        t === "moveImage" || t === "project" || t === "smart" || t in relationNames
+          ? "select"
+          : t,
       );
       select("");
       setMulti(false);
@@ -484,9 +505,11 @@ export function SketchEditor({
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, []);
+  }, [calibrating]);
   function restore(index: number) {
     releaseDrag();
+    setImagePreview(undefined);
+    setImageOpacity(undefined);
     setHistory((h) => restoreRevision(h, index));
     setEditingGenerator(null);
     setPicked(null);
@@ -508,7 +531,7 @@ export function SketchEditor({
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (editingGenerator || parameterTarget !== null) return;
+      if (calibrating || editingGenerator || parameterTarget !== null) return;
       if (deleteShortcut(e) && selection.length && !drag.current && !activeId) {
         e.preventDefault();
         deleteShapes(selection);
@@ -549,7 +572,7 @@ export function SketchEditor({
     try {
       if (rules !== relations || nextVariables !== variables) {
         try {
-          rules = resolveParameters(nextVariables, rules, params).relations;
+          rules = resolveParameters(nextVariables, rules, params, mode).relations;
         } catch (error) {
           if (rules.length >= relations.length) throw error;
           setError(
@@ -564,7 +587,7 @@ export function SketchEditor({
         expandSketch(
           solved,
           generators,
-          resolveParameters(nextVariables, rules, params).values,
+          resolveParameters(nextVariables, rules, params, mode).values,
           boxCenter,
         );
       if (drag.current) {
@@ -1098,7 +1121,7 @@ export function SketchEditor({
     tool === "smart" && picked && "curve" in picked ? picked : null;
   const roundSize = sizePick && circularSize(entities, sizePick);
   useEffect(() => {
-    if (!sizePick) return;
+    if (calibrating || !sizePick) return;
     function enter(ev: KeyboardEvent) {
       if (
         ev.key !== "Enter" ||
@@ -1187,6 +1210,7 @@ export function SketchEditor({
     return [...(lines.length ? lines : [entity]), ...axes];
   }
   function movePointer(ev: React.PointerEvent) {
+    if (tool === "moveImage") return;
     const gesture = drag.current;
     if (!gesture) {
       if (tool !== "select" && !relationTool) setHoverPick(drawingPick(ev));
@@ -1220,10 +1244,14 @@ export function SketchEditor({
     ]),
     xs = pts.map((p) => p[0]),
     ys = pts.map((p) => p[1]);
-  const a = Math.min(-5, boxCenter[0], ...xs),
-    b = Math.max(5, boxCenter[0], ...xs),
-    c = Math.min(-5, boxCenter[1], ...ys),
-    d = Math.max(5, boxCenter[1], ...ys),
+  const left = Math.min(...xs),
+    right = Math.max(...xs),
+    bottom = Math.min(...ys),
+    top = Math.max(...ys);
+  const a = Math.min(-5, boxCenter[0], left),
+    b = Math.max(5, boxCenter[0], right),
+    c = Math.min(-5, boxCenter[1], bottom),
+    d = Math.max(5, boxCenter[1], top),
     pad = Math.max(8, Math.max(b - a, d - c) * 0.12);
   const current = entities.find((e) => e.id === selected),
     path = entities.find((e) => e.id === pathId);
@@ -1260,9 +1288,10 @@ export function SketchEditor({
     return pt;
   }
   function changeTool(t: Tool) {
+    setImagePreview(undefined);
     setTool(t);
     setMulti(false);
-    if (t !== "select" && selection.length > 1) select("");
+    if (t === "moveImage" || (t !== "select" && selection.length > 1)) select("");
     setPicked(null);
     setSymmetryAxis(null);
     setActiveId("");
@@ -1624,14 +1653,15 @@ export function SketchEditor({
     );
   };
   const hints: Record<Tool, string> = {
+    moveImage: "Drag the image to position it. Choose Done to resume sketching.",
     project:
       "Click a straight or circular face edge to create a linked construction guide.",
     select: multi
       ? "Click shapes to add or remove them from the selection."
       : "Drag a shape or handle to edit. Shift-click to select several shapes.",
-    xPosition: "Choose a point to dimension from the vertical box centerline.",
+    xPosition: "Choose a point to dimension from the vertical module centerline.",
     yPosition:
-      "Choose a point to dimension from the horizontal box centerline.",
+      "Choose a point to dimension from the horizontal module centerline.",
     gap: picked
       ? "Choose an edge parallel to the first."
       : "Choose two parallel edges.",
@@ -1670,7 +1700,7 @@ export function SketchEditor({
       ? "Choose another edge to lie on the same line."
       : "Choose two straight edges.",
     symmetric: !symmetryAxis
-      ? "Choose a box centerline or a straight edge as the symmetry axis."
+      ? "Choose a module centerline or a straight edge as the symmetry axis."
       : !picked
         ? "Choose the first of two points or edges."
         : "Choose its symmetric partner.",
@@ -1689,8 +1719,8 @@ export function SketchEditor({
     centerline: picked
       ? "axis" in picked
         ? "Choose a point to place on this centerline."
-        : "Choose the horizontal or vertical box centerline."
-      : "Choose a sketch point and a box centerline.",
+        : "Choose the horizontal or vertical module centerline."
+      : "Choose a sketch point and a module centerline.",
     horizontal: picked
       ? "Choose the point to align horizontally."
       : "Choose a straight edge or two points at the same height.",
@@ -1717,8 +1747,8 @@ export function SketchEditor({
     arc: "Click the start, a point on the arc, and the end.",
     text: "Click to place the text baseline.",
   };
-  return (
-    <section className="sketch-editor" aria-label="Sketch editor">
+  const drawing = (
+    <>
       <div className="constraint-strip">
         <output
           aria-label="Sketch degrees of freedom"
@@ -1881,7 +1911,7 @@ export function SketchEditor({
             onPointerUp={releaseDrag}
             onPointerCancel={releaseDrag}
             onLostPointerCapture={releaseDrag}
-            onPointerDown={(e) => clicked(drawingPick(e))}
+            onPointerDown={tool === "moveImage" ? undefined : (e) => clicked(drawingPick(e))}
             onPointerLeave={() => setHoverPick(null)}
           >
             <defs>
@@ -1917,6 +1947,9 @@ export function SketchEditor({
                 <circle cx="0" cy="0" r=".22" fill="#aaa99a" />
               </pattern>
             </defs>
+            {displayedImage && (
+              <ImageUnderlay image={displayedImage} opacity={imageOpacity} />
+            )}
             <rect
               x="-10000"
               y="-10000"
@@ -2078,6 +2111,13 @@ export function SketchEditor({
                   pointerEvents="none"
                 />
               )}
+              {tool === "moveImage" && displayedImage && (
+                <ImageMoveTarget
+                  image={displayedImage}
+                  preview={setImagePreview}
+                  commit={(next) => change("Move image", { referenceImage: next })}
+                />
+              )}
             </g>
           </svg>
           <div className="sketch-hint">
@@ -2108,6 +2148,7 @@ export function SketchEditor({
               <>
                 {construction &&
                   !relationTool &&
+                  tool !== "moveImage" &&
                   tool !== "select" &&
                   tool !== "project" && <strong>Construction</strong>}
                 {tool === "smart" && !picked && (
@@ -2115,6 +2156,9 @@ export function SketchEditor({
                 )}
                 {hints[tool]}
               </>
+            )}
+            {tool === "moveImage" && (
+              <button onClick={() => changeTool("select")}>Done</button>
             )}
             {tool === "project" && (
               <button onClick={() => changeTool("select")}>Cancel</button>
@@ -2303,7 +2347,7 @@ export function SketchEditor({
                         return (
                           (t.axis === "horizontal"
                             ? "Horizontal"
-                            : "Vertical") + " box centerline"
+                            : "Vertical") + " module centerline"
                         );
                       if ("edge" in t) return "Surface edge " + (t.edge + 1);
                       const index = entities.findIndex(
@@ -2486,9 +2530,23 @@ export function SketchEditor({
           )}
         </aside>
       </div>
+    </>
+  );
+  return (
+    <section className="sketch-editor" aria-label="Sketch editor">
+      {calibrating && referenceImage ? (
+        <ImageCalibration
+          image={referenceImage}
+          apply={(scaled) => {
+            change("Calibrate reference image", { referenceImage: scaled });
+            setCalibrating(false);
+          }}
+          cancel={() => setCalibrating(false)}
+        />
+      ) : drawing}
       {optionsContainer &&
         createPortal(
-          <>
+          <fieldset disabled={calibrating}>
             <label>
               <input
                 type="checkbox"
@@ -2521,6 +2579,31 @@ export function SketchEditor({
               />{" "}
               Snap 1 mm
             </label>
+            <SketchImageControls
+              image={displayedImage}
+              face={
+                right > left && top > bottom
+                  ? { left, right, bottom, top }
+                  : { left: a, right: b, bottom: c, top: d }
+              }
+              loading={imageLoading}
+              setLoading={setImageLoading}
+              preview={imageOpacity}
+              setPreview={setImageOpacity}
+              moving={tool === "moveImage"}
+              toggleMove={editingGenerator ? undefined : () =>
+                changeTool(tool === "moveImage" ? "select" : "moveImage")
+              }
+              calibrate={() => {
+                if (tool === "moveImage") changeTool("select");
+                setCalibrating(true);
+              }}
+              change={(label, next) => {
+                if (tool === "moveImage" && next?.source !== referenceImage?.source)
+                  changeTool("select");
+                change(label, { referenceImage: next });
+              }}
+            />
             {!editing && (
               <>
                 <label className="number-field">
@@ -2562,7 +2645,8 @@ export function SketchEditor({
                 disabled={
                   !!editingGenerator ||
                   !!expanded.error ||
-                  !entities.length ||
+                  imageLoading ||
+                  (!entities.length && !referenceImage) ||
                   ((op !== "none" || requiresProfile) && !hasProfile) ||
                   entities.some((e) => e.kind === "text" && !e.text.trim())
                 }
@@ -2573,6 +2657,7 @@ export function SketchEditor({
                       const previous = history.entries[i].value;
                       if (
                         previous.entities === value.entities &&
+                        previous.referenceImage === value.referenceImage &&
                         previous.relations === value.relations &&
                         previous.variables === value.variables &&
                         previous.generators === value.generators &&
@@ -2586,6 +2671,7 @@ export function SketchEditor({
                             ...sketch,
                             boundary,
                             entities: value.entities,
+                            referenceImage: value.referenceImage,
                             mirrorAxis: value.mirrorAxis,
                             relations: value.relations,
                             variables: value.variables,
@@ -2598,6 +2684,7 @@ export function SketchEditor({
                     {
                       ...sketch,
                       entities,
+                      referenceImage,
                       relations,
                       variables,
                       generators,
@@ -2614,12 +2701,13 @@ export function SketchEditor({
                 {editing || op === "none" ? "Save sketch" : "Apply feature"}
               </button>
             </div>
-          </>,
+          </fieldset>,
           optionsContainer,
         )}
       {parameterTarget !== null && (
         <SketchParametersDialog
           params={params}
+          mode={mode}
           variables={variables}
           relations={relations}
           label={relationLabel}

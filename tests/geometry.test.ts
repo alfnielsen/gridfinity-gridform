@@ -22,6 +22,7 @@ import {
   bodyColor,
   transparentColor,
   initialProject,
+  withSteps,
   defaultBottomRecess,
   defaultPartition,
   defaultLettering,
@@ -104,6 +105,33 @@ const circle = (r: number): Entity => ({
   y: 0,
   radius: r,
 });
+for (const mode of ["grid", "box"] as const) {
+  test(mode + " sketches use local dimensions for pocket cuts and extrusions", () => {
+    const doc = fixture(mode);
+    if (mode === "grid")
+      doc.presets.grid.gridFeatures = [
+        { id: "floor", kind: "floor", thickness: 2, includeOffsets: true, chamfer: 0 },
+      ];
+    const volume = measureVolume(buildModel(doc));
+    const s = sketchOnTop(doc, [circle(1)], mode === "grid" ? 2 : 6.8);
+    s.relations = [{
+      id: "r", kind: "radius", a: { entity: s.entities[0].id, curve: 0 },
+      expression: "binWidth / 10", value: 1,
+    }];
+    const radius = mode === "grid" ? 4.2 : 4.15;
+    for (const kind of ["cut", "extrude"] as const) {
+      const project = withSteps(doc, [s, { kind, id: "feature", depth: 1, sketch: s.id }]);
+      const resolved: Record<string, Sketch> = {};
+      const solid = buildModel(project, resolved);
+      expect(resolved[s.id].entities[0]).toMatchObject({ radius: expect.closeTo(radius, 5) });
+      expect(resolved[s.id].boundary?.length).toBeGreaterThan(0);
+      const change = (kind === "cut" ? -1 : 1) * Math.PI * radius ** 2;
+      expect(measureVolume(solid) - volume).toBeCloseTo(change, 4);
+      expect(measureVolume(buildModel(project))).toBeCloseTo(volume + change, 4);
+    }
+  }, 30000);
+}
+
 test("timeline inspection tracks pocket faces, sketch outlines and nested supports", () => {
   const doc = fixture("custom");
   const source = sketchOnTop(doc, [circle(5)], 21);
@@ -416,6 +444,25 @@ describe("Gridfinity solids", () => {
       }
     }
     for (const solid of [shape, frame.shape, ceiling.shape]) checkSTL(binarySTL(solid.mesh(meshOptions)));
+  }, 30000);
+
+  test("matching the scoop trims only front feet and recenters their support ribs", () => {
+    const doc = fixture("box"), p = doc.presets.box;
+    Object.assign(p, { rows: 2, units: 4, scoop: true });
+    p.bottomRecess = { ...defaultBottomRecess, enabled: true, material: "transparent", matchScoop: true, support: "horizontal" };
+    const ops: BodyOperation[] = [];
+    const shape = buildModel(doc, undefined, ops);
+    const ceiling = printBodies(shape, "Box", ops).find(part => part.name === "Recess ceiling")!;
+    // The front opening spans -26.5 to -13, the rear spans 13 to 29.
+    const [lo, hi] = ceiling.shape.boundingBox.bounds;
+    expect(lo[1]).toBeCloseTo(-26.5 - 1.25, 5);
+    expect(hi[1]).toBeCloseTo(29 + 1.25, 5);
+    for (const [y, filled] of [[-27, true], [-26, false], [-19.75, true], [-21, false],
+      [-13.25, false], [-12.75, true], [13.25, false], [21, true], [28.75, false]] as const) {
+      const probe = makeBox([-0.5, y - 0.1, 1], [0.5, y + 0.1, 2]);
+      expect(measureVolume(shape.intersect(probe) as typeof shape)).toBeCloseTo(filled ? 0.2 : 0, 5);
+    }
+    checkSTL(binarySTL(shape.mesh(meshOptions)));
   }, 30000);
 
   test("the standard wall sets the transparent ceiling and single ribs under matched windows", () => {
@@ -1401,6 +1448,61 @@ test("a second box seats over the glass guides and installed pane", () => {
   expect(seatZ + cutHeight).toBe(area.top);
 }, 30000);
 
+test("custom panes keep their own edge, and shorter glass retains a top-loading slot", () => {
+  const doc = fixture("box"), p = doc.presets.box;
+  p.units = 4;
+  p.scoop = true;
+  p.walls = {
+    back: { kind: "transparent", width: 19.1, paneHeight: 10, fixedEdge: "bottom" },
+    front: { kind: "transparent", width: 18, paneHeight: 8, fixedEdge: "top" },
+    right: { kind: "window", width: 16, paneHeight: 9 },
+  };
+  const ops: BodyOperation[] = [];
+  const solid = buildModel(doc, undefined, ops);
+  const parts = printBodies(solid, "Box", ops);
+  for (const [side, lo, hi] of [["back", 6.8, 16.8], ["front", 23.8, 31.8]] as const) {
+    const pane = parts.find(part => part.name === `Transparent window (${side})`)!;
+    const bounds = pane.shape.boundingBox.bounds;
+    expect(bounds[0][2]).toBeCloseTo(lo, 5);
+    expect(bounds[1][2]).toBeCloseTo(hi, 5);
+    checkSTL(binarySTL(pane.shape.mesh(meshOptions)));
+  }
+  const frame = parts[0].shape;
+  const volume = (lo: [number, number, number], hi: [number, number, number]) =>
+    measureVolume(frame.intersect(makeBox(lo, hi)) as typeof solid);
+  expect(volume([-1, 20, 17], [1, 20.5, 23])).toBeCloseTo(6, 5);
+  expect(volume([-1, -19, 7], [1, -18, 8])).toBeCloseTo(2, 5);
+  const { seatZ } = glassWindowFit(wallArea(p, "box", "right"), 1, 9);
+  expect(seatZ).toBeCloseTo(19.35, 5);
+  expect(volume([19, -1, seatZ], [20, 1, 32])).toBeCloseTo(0, 5);
+  expect(volume([19, -1, seatZ - 0.5], [20, 1, seatZ])).toBeCloseTo(1, 5);
+  checkSTL(binarySTL(solid.mesh(meshOptions)));
+}, 30000);
+
+test("offset transparent panes leave solid wall on both sides of their height", () => {
+  const doc = fixture("box"), p = doc.presets.box;
+  const pane = { kind: "transparent" as const, width: 18, paneHeight: 8, verticalOffset: 3 };
+  p.walls = { front: pane, back: { ...pane, fixedEdge: "top" } };
+  const ops: BodyOperation[] = [];
+  const solid = buildModel(doc, undefined, ops);
+  const parts = printBodies(solid, "Box", ops);
+  for (const [side, y, z] of [["front", -20.5, 9.8], ["back", 20, 13.8]] as const) {
+    const panel = parts.find(part => part.name === `Transparent window (${side})`)!.shape;
+    const [lo, hi] = panel.boundingBox.bounds;
+    expect(lo[2]).toBeCloseTo(z, 5);
+    expect(hi[2]).toBeCloseTo(z + 8, 5);
+    for (const dz of [-1, 4, 8.5]) {
+      const sample = makeBox([-1, y, z + dz], [1, y + 0.5, z + dz + 0.5]);
+      // The upper border may be part of the separately printed stacking rim.
+      const opaque = parts.filter(part => !part.pane).reduce((sum, part) =>
+        sum + measureVolume(part.shape.intersect(sample) as typeof solid), 0);
+      expect(opaque).toBeCloseTo(dz === 4 ? 0 : 0.5, 5);
+    }
+    checkSTL(binarySTL(panel.mesh(meshOptions)));
+  }
+  checkSTL(binarySTL(parts[0].shape.mesh(meshOptions)));
+}, 30000);
+
 test("a raised front window preserves the scoop under the pane and adjusts glass guides", () => {
   const doc = fixture("box"), p = doc.presets.box;
   p.units = 5;
@@ -1715,6 +1817,173 @@ describe("grid features", () => {
     const xml = strFromU8(unzipSync(file)["3D/3dmodel.model"]);
     expect(xml).toContain("#223344");
   }, 30000);
+  for (const style of ["grip", "tee"] as const) {
+    test(`handle fillets round both faces of the ${style} and export a closed STL`, () => {
+      const doc = fixture("grid");
+      const p = doc.presets.grid;
+      const handle = {
+        id: "h", kind: "handle" as const, style, side: "front" as const,
+        width: 23, height: 15, offset: 0, radius: 5, thickness: 4, fillet: 0,
+      };
+      p.gridFeatures = [handle];
+      const plain = measureVolume(buildModel(doc));
+      handle.fillet = 1;
+      const model = buildModel(doc);
+      expect(solidCount(model)).toBe(1);
+      expect(measureVolume(model)).toBeLessThan(plain);
+      const z = style === "grip" ? 27.65 : 23.65;
+      const mesh = modelMesh(model);
+      expect(checkSTL(binarySTL(mesh))[2]).toBeCloseTo(z, 4);
+      const topYs = mesh.vertices.filter((_, i, a) =>
+        i % 3 === 1 && Math.abs(a[i + 1] - z) < 0.001,
+      );
+      expect(Math.min(...topYs)).toBeCloseTo(-23, 3);
+      expect(Math.max(...topYs)).toBeCloseTo(-22, 3);
+      p.gridFeatures = [
+        { ...handle, barRadius: 0, baseThickness: 0, fillet: 5 },
+        { id: "w", kind: "wall", sides: ["front"], height: 12, thickness: 2, radius: 4 },
+      ];
+      const onWall = buildModel(doc);
+      expect(solidCount(onWall)).toBe(1);
+      expect(checkSTL(binarySTL(modelMesh(onWall)))[2]).toBeCloseTo(35.65, 4);
+    }, 30000);
+  }
+  for (const style of ["ring", "disc", "vee", "hooks"] as const) {
+    test(`${style} handle exports a centered, watertight profile above the wall`, () => {
+      const doc = fixture("grid");
+      doc.presets.grid.gridFeatures = [
+        { id: "w", kind: "wall", sides: ["back"], height: 10, thickness: 2.4, radius: 5 },
+        {
+          id: "h", kind: "handle", style, side: "back", width: 58, height: 15,
+          offset: 2, radius: 7, diameter: 26, vWidth: 28, vHeight: 16,
+          hookWidth: 28, hookHeight: 16, curlRadius: 2,
+          thickness: 4, fillet: 1, stemWidth: style === "vee" ? 14 : 6,
+        },
+      ];
+      const model = buildModel(doc);
+      expect(solidCount(model)).toBe(1);
+      const mesh = modelMesh(model);
+      const top = 29.65 + (style === "vee" || style === "hooks" ? 16 : 26);
+      // The tessellation need not put a vertex exactly at the crown of the arc.
+      expect(Math.abs(checkSTL(binarySTL(mesh))[2] - top)).toBeLessThan(meshOptions.tolerance);
+      const tips = mesh.vertices.filter((_, i, a) =>
+        i % 3 === 0 && Math.abs(a[i + 2] - top) < 0.01,
+      );
+      const reach = style === "vee" ? 12 : style === "hooks" ? 8 : 0;
+      expect(Math.min(...tips)).toBeCloseTo(-2 - reach, 0);
+      expect(Math.max(...tips)).toBeCloseTo(-2 + reach, 0);
+      if (style === "vee") {
+        const cap = makeBox([-3, 21.5, top - 3], [-1, 23, top - 1]);
+        expect(measureVolume(model.intersect(cap))).toBeCloseTo(6, 3);
+        // The entire stem continues past the bottom of the V, but its
+        // center must not plug the lower point of the opening.
+        const joint = top - 14;
+        const stem = makeBox([-8.9, 22, joint], [4.9, 22.4, joint + 1.5]);
+        const opening = makeBox([-2.5, 22, joint + 4], [-1.5, 22.4, joint + 5]);
+        expect(measureVolume(model.intersect(stem))).toBeCloseTo(13.8 * 0.4 * 1.5, 3);
+        expect(measureVolume(model.intersect(opening))).toBeCloseTo(0, 3);
+      }
+    }, 30000);
+  }
+  test("a quarter-turn adds the matching arc length to both exported hook tips", () => {
+    const doc = fixture("grid");
+    const f = {
+      id: "h", kind: "handle" as const, style: "hooks" as const, side: "front" as const,
+      width: 58, height: 15, offset: 0, radius: 7, hookWidth: 28, hookHeight: 16,
+      thickness: 4, curlRadius: 2, arcAngle: 90, fillet: 0,
+    };
+    doc.presets.grid.gridFeatures = [f];
+    const quarter = measureVolume(buildModel(doc));
+    f.arcAngle = 180;
+    const half = buildModel(doc);
+    // Two 90° extensions at 4 mm centerline radius, each 4 mm wide and 3 mm deep.
+    expect(measureVolume(half) - quarter).toBeCloseTo(Math.PI * 4 * 4 * 3, 4);
+    expect(solidCount(half)).toBe(1);
+    checkSTL(binarySTL(modelMesh(half)));
+  }, 30000);
+  test("a reverse L on the grip projects from the top and leaves the opening clear", () => {
+    const doc = fixture("grid");
+    doc.presets.grid.gridFeatures = [{
+      id: "h", kind: "handle", style: "grip", side: "front", width: 20, height: 18,
+      radius: 5, offset: 0, fillet: 1, topTab: true, tabLength: 10, tabThickness: 3,
+    }];
+    const model = buildModel(doc);
+    expect(solidCount(model)).toBe(1);
+    const size = checkSTL(binarySTL(modelMesh(model)));
+    expect(size[1]).toBeCloseTo(42 + 3 + 10, 1);
+    expect(size[2]).toBeCloseTo(4.65 + 4 + 18 + 4, 3);
+    const probe = (y: number, z: number) => makeBox([-2, y, z], [2, y + 1, z + 1]);
+    expect(measureVolume(model.intersect(probe(-32, 29.5)))).toBeCloseTo(4);
+    expect(measureVolume(model.intersect(probe(-32, 24)))).toBeCloseTo(0);
+    expect(measureVolume(model.intersect(probe(-23, 16)))).toBeCloseTo(0);
+    // The top straight ends at x = 10. The grip itself extends to x = 14.
+    const corner = makeBox([10.1, -30, 29], [14, -25, 34]);
+    expect(measureVolume(model.intersect(corner))).toBeCloseTo(0);
+    const straight = makeBox([8, -30, 29], [9, -25, 30]);
+    expect(measureVolume(model.intersect(straight))).toBeCloseTo(5);
+  }, 30000);
+  test("a curved wall-mounted ring and horizontal tab export as a single watertight solid", () => {
+    const doc = fixture("grid");
+    doc.presets.grid.gridFeatures = [
+      { id: "wall", kind: "wall", height: 10, thickness: 2, radius: 4, sides: ["left"] },
+      { id: "h", kind: "handle", style: "ring", side: "left", width: 20, height: 14,
+        radius: 4, diameter: 26, offset: 0, fillet: 0.8, curveOut: true,
+        curveAngle: 45, bendRadius: 8, topTab: true, tabLength: 14, tabThickness: 3 },
+    ];
+    const model = buildModel(doc);
+    expect(solidCount(model)).toBe(1);
+    const size = checkSTL(binarySTL(modelMesh(model)));
+    expect(size[0]).toBeGreaterThan(42 + 40);
+    const crown = 14.65 + (10 - 0.8 + 14 + 26 - 0.8) * Math.SQRT1_2 + 0.8;
+    expect(size[2]).toBeCloseTo(crown, 2);
+  }, 30000);
+  test("curved pull bends outside the grid and exports a watertight wall joint", () => {
+    const doc = fixture("grid");
+    const p = doc.presets.grid;
+    const pull = {
+      id: "pull", kind: "handle", style: "pull", side: "right",
+      width: 30, height: 18, thickness: 4, radius: 7, offset: 1, fillet: 1,
+    } as const;
+    p.gridFeatures = [pull];
+    const upright = buildModel(doc);
+    expect(solidCount(upright)).toBe(1);
+    const size = checkSTL(binarySTL(modelMesh(upright)));
+    expect(size[0]).toBeCloseTo(42 + 18, 1);
+    expect(size[2]).toBeCloseTo(4.65 + 18 + 16, 1);
+    p.gridFeatures = [
+      { ...pull, bendAngle: 180, bendRadius: 8 },
+      { id: "wall", kind: "wall", height: 12, thickness: 2, radius: 4, sides: ["right"] },
+    ];
+    const hooked = buildModel(doc);
+    expect(solidCount(hooked)).toBe(1);
+    const bent = checkSTL(binarySTL(modelMesh(hooked)));
+    expect(bent[0]).toBeCloseTo(42 + 24, 1);
+    expect(bent[2]).toBeCloseTo(4.65 + 12 + 18 + 12, 1);
+    // The returned tip is solid, with room for fingers underneath the bend.
+    const probe = (x: number) => makeBox([x, 0, 35], [x + 1, 2, 36]);
+    expect(measureVolume(hooked.intersect(probe(42)))).toBeCloseTo(2);
+    expect(measureVolume(hooked.intersect(probe(32)))).toBeCloseTo(0);
+  }, 30000);
+  test("T profile exports a single watertight solid on a grid or a wall", () => {
+    const doc = fixture("grid");
+    const p = doc.presets.grid;
+    const tee = {
+      id: "tee", kind: "handle", style: "tee", side: "right",
+      width: 30, height: 16, stemWidth: 8, thickness: 5,
+      radius: 7, barRadius: 2, offset: 1,
+    } as const;
+    p.gridFeatures = [tee];
+    const model = buildModel(doc);
+    expect(solidCount(model)).toBe(1);
+    expect(checkSTL(binarySTL(modelMesh(model)))[2]).toBeCloseTo(25.65, 4);
+    p.gridFeatures.push({
+      id: "wall", kind: "wall", height: 10, thickness: 2.4,
+      radius: 4, sides: ["right"],
+    });
+    const withWall = buildModel(doc);
+    expect(solidCount(withWall)).toBe(1);
+    expect(checkSTL(binarySTL(modelMesh(withWall)))[2]).toBeCloseTo(35.65, 4);
+  }, 30000);
   test("raised handles, wall openings and partial walls give a connected watertight tray", () => {
     const doc = fixture("grid"),
       p = doc.presets.grid;
@@ -1732,6 +2001,11 @@ describe("grid features", () => {
     const handleOnly = buildModel(doc);
     expect(solidCount(handleOnly)).toBe(1);
     expect(checkSTL(binarySTL(modelMesh(handleOnly)))[1]).toBeCloseTo(45, 4);
+    p.gridFeatures = [{ ...grip, thickness: 6, baseThickness: 0 }];
+    const flush = buildModel(doc);
+    expect(solidCount(flush)).toBe(1);
+    expect(checkSTL(binarySTL(modelMesh(flush)))[2]).toBeCloseTo(28.65, 4);
+    p.gridFeatures = [grip];
     p.gridFeatures.push({
       id: "w",
       kind: "wall",
