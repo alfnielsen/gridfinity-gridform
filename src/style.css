@@ -152,16 +152,33 @@ input[type="checkbox"] {
 .app-shell .product {
   white-space: nowrap;
 }
-.secondary-export {
-  color: #dbdfd6;
+.export-menu {
+  position: relative;
+}
+.export-btn[aria-expanded=true] svg:last-child {
+  transform: rotate(180deg);
+}
+.export-menu .export-options {
   padding: 5px;
+  max-height: calc(100dvh - 75px);
+  overflow-y: auto;
+}
+.export-options button {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 15px;
+}
+.export-options button:is(:enabled:hover, :focus-visible) {
+  background: #e8edde;
+}
+.export-options strong { font-weight: 600; }
+.export-options span {
+  color: #586251;
   font-size: 13px;
 }
-.secondary-export[aria-busy="true"] {
-  color: var(--orange);
-  opacity: 1;
-}
-.sc-short { display: none; }
 .export-notes {
   display: flex;
   justify-content: space-between;
@@ -1617,18 +1634,13 @@ h3 {
 @media (max-width: 530px) {
   .app-shell .brand span { display: none; }
 }
-@media (max-width: 440px) {
-  .sc-short { display: inline; }
-  .sc-name { display: none; }
-}
 @media (max-width: 398px) {
-  .export-btn svg { display: none; }
+  .export-btn svg:first-child { display: none; }
   .app-shell .header-actions { gap: 3px; }
   .app-shell .history-buttons button { padding: 5px; }
 }
 @media (max-width: 350px) {
   .app-shell .app-header { column-gap: 4px; padding-inline: 5px; }
-  .app-shell .secondary-export { padding-inline: 3px; }
   .app-shell .export-btn { padding-inline: 6px; }
 }
 @media (max-width: 1160px) {
@@ -2039,6 +2051,7 @@ h3 {
 .small-dialog .history-buttons button {
   color: inherit;
 }
+.export-options,
 .history-panel {
   position: absolute;
   top: calc(100% + 6px);

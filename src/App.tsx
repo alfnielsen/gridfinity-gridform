@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDownToLine,
   Box,
   Check,
   CircleHelp,
@@ -33,7 +32,9 @@ import {
 import { newModel, type Model } from "./projectStorage";
 import { MainNavigation, type StartView } from "./Brand";
 import { ModuleButtons } from "./ModuleButtons";
-import { ModelControls } from "./ModelControls";
+import { ExportMenu, formatName } from "./ExportMenu";
+import { downloadModel } from "./modelFile";
+import { ModelControls, useModelName } from "./ModelControls";
 import { numberField } from "./numberField";
 import { WallEditor } from "./WallEditor";
 import { SideFields } from "./SideFields";
@@ -83,7 +84,6 @@ const SketchEditor = lazy(async () => ({
 }));
 
 const repository = "alfnielsen/gridfinity-gridform";
-const formatName = (format: ExportFormat) => format === "sc" ? "SolidCraft" : format.toUpperCase();
 
 function RepoBadge() {
   const [stars, setStars] = useState<number | "private">();
@@ -221,6 +221,8 @@ export function App({
   onOpen: (model: Model) => void;
 }) {
   const [history, setHistory] = useState(model.history);
+  const revision = history.entries[history.index].value;
+  const modelName = useModelName(model, revision.mode);
   const [through, setThrough] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
@@ -237,7 +239,7 @@ export function App({
   const [panel,setPanel]=useState<Panel|null>(null);
   const [probes,setProbes]=useState<Probe[]>([]);
   const [section,setSection]=useState<Section|null>(null);
-  const raw=direct?.value ?? history.entries[history.index].value;
+  const raw=direct?.value ?? revision;
   const linked=useMemo(()=>{
     const rows=raw.parameters?.[raw.mode];
     if(!rows?.length)return {doc:raw,error:""};
@@ -833,7 +835,7 @@ export function App({
     if (destination === "new") onOpen(newModel(undefined, { ...initialProject(), mode }));
     else onNavigate(destination);
   }
-  const exportDisabled = !ready || !!exporting || pending || rolling || !!linked.error;
+  const modelDisabled = pending || !!pick || !!exporting || rolling || !!direct;
   const toolProps:React.ComponentProps<typeof ModelTools>={choose:chooseTool,canPattern,disabled:!!direct || !!sketch || pending || rolling || busy,
     active:panel??(pick==="edge"?finishKind:pick==="push"?"push":undefined)};
   return (
@@ -855,18 +857,13 @@ export function App({
           >
             <CircleHelp size={18} />
           </button>
-          {(["sc", "step", "stl"] as const).map(format => (
-            <button key={format} className="secondary-export" aria-label={"Export " + formatName(format)}
-              title={format === "sc" ? "Export SolidCraft design (.sc)" : format === "step" ? "Export STEP for CAD" : "Export STL"}
-              aria-busy={exporting === format}
-              disabled={exportDisabled} onClick={() => exportFile(format)}>
-              {format === "sc" ? <><span className="sc-name">SolidCraft</span><span className="sc-short">SC</span></> : formatName(format)}
-            </button>
-          ))}
-          <button className="export-btn" aria-label="Export 3MF" disabled={exportDisabled} onClick={() => exportFile("3mf")}>
-            <ArrowDownToLine size={17} />
-            {exporting === "3mf" ? "Exporting…" : "Export 3MF"}
-          </button>
+          <ExportMenu
+            exporting={exporting}
+            geometryDisabled={!ready || !!exporting || pending || rolling || !!linked.error}
+            jsonDisabled={modelDisabled}
+            onExport={exportFile}
+            onExportJson={() => downloadModel(modelName.name, revision, model.timestamp)}
+          />
         </div>
       </header>
       {exportNotes.length > 0 && (
@@ -878,13 +875,14 @@ export function App({
       <main ref={workbench} className="workbench" inert={modalOpen}>
         <aside inert={!!direct} className="inspector" ref={inspector} aria-label="Feature settings">
           <ModelControls
+            modelName={modelName}
             model={model}
             history={history}
             onOpen={onOpen}
             onStatus={setSaveStatus}
             onSwitching={setSwitching}
             hidden={!!panel || !!sketch}
-            disabled={pending || !!pick || !!exporting || rolling || !!direct}
+            disabled={modelDisabled}
           />
           {panel && ActiveIcon ? (
             <>
@@ -1860,17 +1858,17 @@ export function App({
             </p>
             <h3>Export for CAD</h3>
             <p>
-              Choose SolidCraft (SC) for an editable .sc design. Change dimensions in
+              Choose Export → SolidCraft for an editable .sc design. Change dimensions in
               Parameters or open a sketch in the SolidCraft timeline. Complex presets
               use a fixed base. Check the export notice for details.
-              Choose STEP for the finished solid.
-              Use the sidebar’s JSON export to keep editable Gridform sketches and parameters.
+              Choose Export → STEP for the finished solid.
+              Choose Export → JSON to keep editable Gridform sketches and parameters.
             </p>
             <h3>Export a print</h3>
             <p>
-              Choose Export 3MF for multicolor printing. In your slicer, expand
+              Choose Export → 3MF for multicolor printing. In your slicer, expand
               the model and assign a filament to the box, top edge, label tab, tab supports, recess ceiling, transparent windows, lettering, or
-              individual sketch extrusions. Choose STL for a single mesh.
+              individual sketch extrusions. Choose Export → STL for a single mesh.
             </p>
           </section>
         </div>

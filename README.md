@@ -101,7 +101,7 @@ To recreate the screw organizer in the editor screenshot, [run Gridform locally]
 2. Choose **Add feature → Finger scoop** so small parts slide up the front wall. Then add a **Partition** and leave it at **50%** for two equal compartments.
 3. Add a **Label tab**, type `M3 SCREWS` in **Label text** and press **Enter**. Choose **Barlow Bold** and set **Lettering** to **Colored**.
 4. Add **Top edge** and enable **Color top edge** for a contrasting rim.
-5. Choose **Export 3MF**. Open the file in your slicer and assign filaments to the box, rim and lettering.
+5. Choose **Export → 3MF**. Open the file in your slicer and assign filaments to the box, rim and lettering.
 
 For a single-color print, choose **Engraved** lettering and export **STL**. A flush colored label disappears into the shelf when exported as a single mesh.
 
@@ -121,7 +121,7 @@ Click the name above **Feature timeline** to rename the current model. Press **E
 - **Save** keeps the model immediately. Naming it or making the first edit also saves it. Gridform automatically saves subsequent changes.
 - **Save As** suggests a new name. Accept it or enter another unused name, then choose **Save copy**. The copy opens with all three presets from the current revision and a fresh undo history. The original keeps its name, settings and history.
 - **Open saved models** (the arrow beside the name) lists the models saved in this browser. The check mark identifies the current model.
-- **Export** downloads the current model as editable [JSON](#model-json-format). **Import** opens a JSON file as a separate model with fresh undo history. If a name is taken, Gridform adds a number such as `Drawer tray (2)`.
+- **Export → JSON** in the top toolbar downloads the current model as editable [JSON](#model-json-format). **Import** opens a JSON file as a separate model with fresh undo history. If a name is taken, Gridform adds a number such as `Drawer tray (2)`.
 - **Delete** (the trash icon) asks for confirmation before removing the current model and its history. Export a copy first if you might need it again.
 
 The library belongs to this site in this browser profile. Gridform stores snapshots in `localStorage` and undo history in IndexedDB. If a model is too large for a snapshot, Gridform keeps its name and type in the list and loads its data from IndexedDB. Clearing site data removes local models. Use JSON files to back them up or move them to another device.
@@ -272,7 +272,7 @@ Select a text shape and choose **Font** to set its typeface independently. Sketc
 
 Select a vector to edit its anchor and dimensions. Connected segments share endpoints. Lines support length and angle, horizontal, or vertical constraints. Arcs support radius, start angle, and sweep. Dimension changes take effect on Enter or when the field loses focus.
 
-Apply a cut or extrusion, or save the sketch for a later feature. Select a face created by an earlier operation to make a nested sketch. To finish an edge, choose **Add feature**, select **Fillet** or **Chamfer**, click the edge, and enter a size. Click a timeline entry to edit it. For cuts, extrusions, fillets and chamfers, choose **Apply feature** to commit edits or **Cancel** to discard them. If a geometric operation fails, the viewport displays the error and export stays disabled until the design rebuilds.
+Apply a cut or extrusion, or save the sketch for a later feature. Select a face created by an earlier operation to make a nested sketch. To finish an edge, choose **Add feature**, select **Fillet** or **Chamfer**, click the edge, and enter a size. Click a timeline entry to edit it. For cuts, extrusions, fillets and chamfers, choose **Apply feature** to commit edits or **Cancel** to discard them. If a geometric operation fails, the viewport displays the error and geometry exports stay disabled until the design rebuilds.
 
 ### Edit a sketch
 
@@ -475,7 +475,7 @@ Sketch and feature editors have their own undo and redo controls while you work.
 <details>
 <summary><strong>Editable SolidCraft designs</strong></summary>
 
-Choose **SolidCraft** (**SC** on narrow screens) in the top toolbar. Open the downloaded `.sc` file in SolidCraft with **File → Open**. The exporter runs locally in the browser and targets SolidCraft 0.56.0.
+Choose **Export → SolidCraft** in the top toolbar. Open the downloaded `.sc` file in SolidCraft with **File → Open**. The exporter runs locally in the browser and targets SolidCraft 0.56.0.
 
 Try the **AA battery holder** template. Open its sketch in the SolidCraft timeline to change a circle radius. In **Parameters**, change `PocketDepth` from 20 to 18 to make all eight pockets shallower. Keep a Gridform JSON copy if you also want to edit the project in Gridform.
 
@@ -491,9 +491,9 @@ Try the **AA battery holder** template. Open its sketch in the SolidCraft timeli
 
 All three formats use millimeters and export the active module.
 
-Choose **STEP** in the top toolbar to download a `.step` file. In SolidCraft, choose **File → Open** and select the file. The finished solid includes cuts, extrusions and edge treatments. Gridform sketches, parameters, timeline entries and filament assignments stay out of the STEP file. Use **Export** in the sidebar to save an editable Gridform JSON file.
+Choose **Export → STEP** in the top toolbar to download a `.step` file. In SolidCraft, choose **File → Open** and select the file. The finished solid includes cuts, extrusions and edge treatments. Gridform sketches, parameters, timeline entries and filament assignments stay out of the STEP file. Use **Export → JSON** to save an editable Gridform JSON file.
 
-Choose **Export 3MF** for multicolor printing.
+Choose **Export → 3MF** for multicolor printing.
 
 Enable **Color top edge** or **Color tab top surface** to choose a color for either body. Both default to the box color and always export as separate parts when present. Choose **Transparent** under **Color tab top surface** to preview a clear tab. Assign clear filament to **Label tab** in your slicer. Switching back to **Solid** restores the previous color. The label tab part covers one standard wall thickness at the top of the shelf. Full-width support tapers at the front tip.
 
@@ -511,7 +511,7 @@ Choose **STL** for a single mesh. A flush inlay merges into the shelf in STL, wh
 
 ### Model JSON format
 
-A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-model.d.ts). The TypeScript definition is self-contained and has no package dependencies. The sidebar exports the committed revision, including suppressed features, sketches and embedded reference images. Review images before sharing a file. Local storage IDs, undo and redo entries, draft edits, camera settings and generated meshes stay out of the file.
+A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-model.d.ts). The TypeScript definition is self-contained and has no package dependencies. **Export → JSON** downloads the committed revision, including suppressed features, sketches and embedded reference images. Review images before sharing a file. Local storage IDs, undo and redo entries, draft edits, camera settings and generated meshes stay out of the file.
 
 | Field | Meaning |
 | --- | --- |

@@ -1,12 +1,23 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Box, Check, ChevronDown, Download, Plus, Save, SaveAll, Trash2, Upload } from "lucide-react";
-import { initialProject } from "./model";
-import { downloadModel } from "./modelFile";
+import { Box, Check, ChevronDown, Plus, Save, SaveAll, Trash2, Upload } from "lucide-react";
+import { initialProject, type Mode } from "./model";
 import {
   copyModel, defaultModelName, deleteModel, importModel, newModel, openModel, savedModels, saveModel, uniqueName, type Model,
 } from "./projectStorage";
 
+export function useModelName(model: Model, mode: Mode) {
+  const { id } = model;
+  const [customName, setCustomName] = useState(model.autoName ? null : model.name);
+  const name = useMemo(() => {
+    if (customName !== null) return customName;
+    const originalMode = model.history.entries[model.history.index].value.mode;
+    return mode === originalMode ? model.name : defaultModelName(mode, id);
+  }, [customName, mode, model, id]);
+  return { name, customName, setCustomName };
+}
+
 type Props = {
+  modelName: ReturnType<typeof useModelName>;
   model: Model;
   history: Model["history"];
   onOpen: (model: Model) => void;
@@ -17,16 +28,11 @@ type Props = {
 };
 
 export function ModelControls({
-  model, history, onOpen, onStatus, onSwitching, hidden, disabled,
+  model, modelName, history, onOpen, onStatus, onSwitching, hidden, disabled,
 }: Props) {
   const { id, timestamp } = model;
   const mode = history.entries[history.index].value.mode;
-  const [customName, setCustomName] = useState(model.autoName ? null : model.name);
-  const name = useMemo(() => {
-    if (customName !== null) return customName;
-    const originalMode = model.history.entries[model.history.index].value.mode;
-    return mode === originalMode ? model.name : defaultModelName(mode, id);
-  }, [customName, mode, model, id]);
+  const { name, customName, setCustomName } = modelName;
   const dialog = useRef<HTMLDialogElement>(null);
   const copyName = useRef<HTMLInputElement>(null);
   const [copyError, setCopyError] = useState("");
@@ -203,12 +209,10 @@ export function ModelControls({
           e.target.value = "";
           if (selected) switchTo(() => importModel(selected));
         }} />
-        <button disabled={disabled} aria-label="Export JSON" title="Export model as JSON"
-          onClick={() => downloadModel(name, history.entries[history.index].value, timestamp)}><Download />Export</button>
         <button disabled={disabled || blank} aria-label="Delete model" title="Delete model"
           onClick={remove}><Trash2 />Delete</button>
       </div>
-      {failed && <p role="alert">Couldn’t save locally. Export JSON to keep your changes.</p>}
+      {failed && <p role="alert">Couldn’t save locally. Choose Export → JSON to keep your changes.</p>}
       {message && <p role="alert">{message}<button aria-label="Dismiss error" onClick={() => setMessage("")}>×</button></p>}
     </div>
     <dialog ref={dialog} className="small-dialog save-as-dialog" aria-labelledby="save-as-title"
