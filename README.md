@@ -10,7 +10,7 @@ Gridform is an open-source app for designing **Gridfinity base grids, boxes and 
 https://img.shields.io/github/stars/alfnielsen/gridfinity-gridform?style=flat&logo=github&logoColor=white&label=Repo%20%E2%98%85&color=007ec6
 -->
 
-[Base grids](#base-grids) · [Boxes](#boxes) · [Handles](#base-grid-handles) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
+[Base grids](#base-grids) · [Boxes](#boxes) · [Handles](#base-grid-handles) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Saved models](#saved-models) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
 
 ## What you can make
 
@@ -103,6 +103,17 @@ To recreate the screw organizer in the editor screenshot, [run Gridform locally]
 5. Choose **Export 3MF**. Open the file in your slicer and assign filaments to the box, rim and lettering.
 
 For a single-color print, choose **Engraved** lettering and export **STL**. A flush colored label disappears into the shelf when exported as a single mesh.
+
+## Saved models
+
+Click the name above **Feature timeline** to rename the current model. Press **Enter** or click away to save the name. Press **Escape** to cancel. Each model keeps its own Base grid, Box and Cut-out presets and undo history.
+
+- **New** starts a blank model. Choose **Save** to keep it immediately. Naming it or making the first edit also saves it. Gridform automatically saves subsequent changes.
+- **Open saved models** (the arrow beside the name) lists the models saved in this browser. The check mark identifies the current model. Reloading the page opens the last saved model you used.
+- **Export** downloads the current model as editable [JSON](#model-json-format). **Import** opens a JSON file as a separate model with fresh undo history. If a name is taken, Gridform adds a number such as `Drawer tray (2)`.
+- **Delete** (the trash icon) asks for confirmation before removing the current model and its history. Export a copy first if you might need it again.
+
+The library belongs to this site in this browser profile. Gridform stores snapshots in `localStorage` and undo history in IndexedDB. If a model is too large for a snapshot, Gridform keeps its name in the list and loads its data from IndexedDB. Clearing site data removes local models. Use JSON files to back them up or move them to another device.
 
 ## Editor reference
 
@@ -245,7 +256,7 @@ Choose **Apply scale** to resize the image around its center and remember the li
 
 ![The calibration line spans the two marks on the spanner drawing, with Known length set to 50 mm](docs/images/sketch-calibration.png)
 
-Each sketch can store one reference image locally. Choose **Sketch only** to save it before drawing. You can replace or remove the image without changing your vectors. Only sketch geometry contributes to the 3D model and exports.
+Each sketch can store one reference image locally. Choose **Sketch only** to save it before drawing. You can replace or remove the image without changing your vectors. Only sketch geometry contributes to the 3D model and STL or 3MF exports. Editable JSON files include reference images.
 
 Choose an icon in the left side panel under **Constraints** or **Dimensions**, then follow the prompt below the drawing. Click the highlighted tool again or press Escape to cancel. On narrow screens, switch between **Constraints** and **Details** to add constraints and edit their values in the same panel.
 
@@ -415,7 +426,7 @@ In all three modules, preset features precede sketches and operations. A cut or 
 
 Open **Change history** beside Undo and Redo to jump to a named revision. Use **Ctrl+Z** or **⌘Z** to undo and add **Shift** to redo. On Windows and Linux, **Ctrl+Y** also redoes a change. Editing from an earlier revision starts a new branch and clears the previous redo steps.
 
-Sketch and feature editors have their own undo and redo controls while you work. Each drag records one change. Saving a sketch adds its drawing edits to project history. Applying a cut or extrusion adds a separate step, so undoing it leaves its source sketch available. Closing an editor discards its draft. The project history and current revision are saved locally and restored when you reopen the page. Projects saved by older versions start their history at the saved design.
+Sketch and feature editors have their own undo and redo controls while you work. Each drag records one change. Saving a sketch adds its drawing edits to project history. Applying a cut or extrusion adds a separate step, so undoing it leaves its source sketch available. Closing an editor discards its draft. The project history and current revision are saved locally and restored when you reopen the page. An existing single project opens as **My model**, with its history when available.
 
 </details>
 
@@ -437,6 +448,51 @@ Choose **STL** for a single mesh. A flush inlay merges into the shelf in STL, wh
 </details>
 
 ## Technical details
+
+### Model JSON format
+
+A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-model.d.ts). The sidebar exports the committed revision, including suppressed features, sketches and embedded reference images. Review images before sharing a file. Local storage IDs, undo and redo entries, draft edits, camera settings and generated meshes stay out of the file.
+
+| Field | Meaning |
+| --- | --- |
+| `format`, `version` | Required string `"gridform-model"` and number `1`. The importer rejects unsupported versions. |
+| `name` | Non-empty display name, independent of the filename. |
+| `project.mode` | Selected preset, one of `"grid"`, `"box"` or `"custom"` (Cut-out). |
+| `project.presets` | All three [`Params`](src/model.ts) objects. Each includes cell counts, height units, offsets in millimeters, fill and feature settings. Optional [`gridFeatures`](src/gridFeatures.ts) and [`boxFeatures`](src/boxFeatures.ts) arrays preserve timeline order. |
+| `project.steps` | Required array of Cut-out sketch and solid operation [steps](src/model.ts), empty when unused. Preserve IDs and put source sketches before operations that reference them. |
+| `project.moduleSteps` | Optional object containing step arrays for `grid` and `box`. |
+| `project.parameters` | Optional object keyed by preset. Each value is an array of variables with `name`, `expression` and an optional `target` containing a feature `id` and dimension `label`. |
+
+Save this example as `Drawer tray.json` and choose **Import** to open a 4 × 2 base grid.
+
+```json
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Drawer tray",
+  "project": {
+    "mode": "grid",
+    "presets": {
+      "grid": {
+        "cols": 4, "rows": 2, "units": 3,
+        "offsets": { "left": 0, "right": 0, "front": 0, "back": 0 },
+        "fill": "solid", "magnets": false, "screws": false, "label": false, "scoop": false
+      },
+      "box": {
+        "cols": 2, "rows": 2, "units": 3, "topEdge": "stackable",
+        "offsets": { "left": 0, "right": 0, "front": 0, "back": 0 },
+        "fill": "solid", "magnets": false, "screws": false, "label": false, "scoop": false
+      },
+      "custom": {
+        "cols": 2, "rows": 2, "units": 3, "topEdge": "flat", "surfaceOffset": 0,
+        "offsets": { "left": 0, "right": 0, "front": 0, "back": 0 },
+        "fill": "solid", "magnets": false, "screws": false, "label": false, "scoop": false
+      }
+    },
+    "steps": []
+  }
+}
+```
 
 ### Run locally
 

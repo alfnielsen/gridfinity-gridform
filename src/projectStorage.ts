@@ -40,7 +40,10 @@ export function savedModels() {
 }
 
 export function uniqueName(name: string, except?: string) {
-  const names = new Set(savedModels().filter(m => m.id !== except).map(m => m.name));
+  // Keep the editor and JSON exchange available without browser storage.
+  let models;
+  try { models = savedModels(); } catch { return name; }
+  const names = new Set(models.filter(m => m.id !== except).map(m => m.name));
   let candidate = name;
   for (let i = 2; names.has(candidate); i++) candidate = name + " (" + i + ")";
   return candidate;
@@ -93,9 +96,10 @@ export async function loadWorkspace(): Promise<Model> {
   } catch {}
   try {
     const active = localStorage.getItem(activeKey);
+    if (active && localStorage.getItem(prefix + active)) return await openModel(active);
     const models = savedModels();
-    if (active && models.some(m => m.id === active)) return await openModel(active);
     if (models.length) return await openModel(models[0].id);
+    if (active === "") return newModel();
     // Reuse the old single-project history key, including any interrupted save.
     const history = await readHistory(legacyId);
     if (history) return { id: legacyId, name: "My model", history };
@@ -103,7 +107,7 @@ export async function loadWorkspace(): Promise<Model> {
     if (isProject(saved))
       return { id: legacyId, name: "My model", history: startHistory("Saved project", saved) };
   } catch {}
-  return { id: uid(), name: "Untitled model", blank: true, history: startHistory("New model", initialProject()) };
+  return newModel();
 }
 
 // Keep shared immutable image sources across revisions in IndexedDB. A
@@ -154,6 +158,7 @@ export async function deleteModel(id: string) {
   localStorage.removeItem(prefix + id);
   localStorage.removeItem(backupKey(id));
   if (id === legacyId) localStorage.removeItem(legacyProject);
-  if (localStorage.getItem(activeKey) === id) localStorage.removeItem(activeKey);
+  // An empty active key distinguishes an emptied library from a first upgrade.
+  if (localStorage.getItem(activeKey) === id) localStorage.setItem(activeKey, "");
   await writeHistory(id);
 }

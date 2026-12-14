@@ -21,13 +21,16 @@ export function ModelControls({
   const { id } = model;
   const [name, setName] = useState(model.name);
   const [saveCount, setSaveCount] = useState(0);
+  const [confirmed, setConfirmed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState("");
   const [list, setList] = useState<ReturnType<typeof savedModels> | null>(null);
   const picker = useRef<HTMLDivElement>(null);
   const arrow = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
-  const blank = model.blank && history === model.history && name === model.name && !saveCount;
+  const [unnamed, setUnnamed] = useState(model.blank);
+  const blank = unnamed && history === model.history && !saveCount;
+  const lastRequest = useRef(0);
 
   useLayoutEffect(() => {
     if (blank) {
@@ -35,12 +38,19 @@ export function ModelControls({
       return;
     }
     let current = true;
+    let timer: number | undefined;
+    setConfirmed(false);
     onStatus("Saving…");
     saveModel({ id, name, history }).then(
       () => {
         if (!current) return;
         onStatus("Saved locally");
         setFailed(false);
+        if (saveCount !== lastRequest.current) {
+          lastRequest.current = saveCount;
+          setConfirmed(true);
+          timer = window.setTimeout(() => setConfirmed(false), 1500);
+        }
       },
       () => {
         if (!current) return;
@@ -48,7 +58,10 @@ export function ModelControls({
         setFailed(true);
       },
     );
-    return () => { current = false; };
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [blank, id, name, history, saveCount, onStatus]);
 
   useEffect(() => {
@@ -74,11 +87,8 @@ export function ModelControls({
 
   function rename(input: HTMLInputElement) {
     const next = input.value.trim() || name;
-    try {
-      input.value = uniqueName(next, id);
-    } catch {
-      input.value = next;
-    }
+    input.value = uniqueName(next, id);
+    if (input.value !== name) setUnnamed(false);
     setName(input.value);
   }
 
@@ -153,7 +163,9 @@ export function ModelControls({
         <button disabled={disabled} aria-label="New model" title="New model"
           onClick={() => switchTo(() => newModel())}><Plus />New</button>
         <button disabled={disabled} aria-label="Save model" title="Save model locally"
-          onClick={() => { setMessage(""); setSaveCount(n => n + 1); }}><Save />Save</button>
+          onClick={() => { setMessage(""); setSaveCount(n => n + 1); }}>
+          {confirmed ? <Check /> : <Save />}Save
+        </button>
         <button disabled={disabled} aria-label="Import JSON" title="Import model from JSON"
           onClick={() => file.current?.click()}><Upload />Import</button>
         <input ref={file} type="file" hidden accept=".json,application/json" onChange={e => {

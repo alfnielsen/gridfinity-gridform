@@ -163,8 +163,12 @@ const file = z.object({
 });
 
 export function parseModel(json: string): GridformModelFile {
-  const value = JSON.parse(json);
-  if (value?.format === "gridform-model" && value.version !== 1)
+  let value;
+  try { value = JSON.parse(json); }
+  catch { throw Error("Couldn’t read this file. Choose a valid JSON file."); }
+  if (value?.format !== "gridform-model")
+    throw Error("Choose a Gridform model exported as JSON.");
+  if (value.version !== 1)
     throw Error("Unsupported Gridform file version. Expected version 1.");
   const result = file.safeParse(value);
   if (!result.success) {
