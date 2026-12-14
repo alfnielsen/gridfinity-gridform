@@ -3,7 +3,7 @@ import { Box, Check, ChevronDown, Download, Plus, Save, SaveAll, Trash2, Upload 
 import { initialProject } from "./model";
 import { downloadModel } from "./modelFile";
 import {
-  copyModel, defaultModelName, deleteModel, newModel, openModel, savedModels, saveModel, uniqueName, type Model,
+  copyModel, defaultModelName, deleteModel, importModel, newModel, openModel, savedModels, saveModel, uniqueName, type Model,
 } from "./projectStorage";
 
 type Props = {
@@ -19,7 +19,7 @@ type Props = {
 export function ModelControls({
   model, history, onOpen, onStatus, onSwitching, hidden, disabled,
 }: Props) {
-  const { id } = model;
+  const { id, timestamp } = model;
   const mode = history.entries[history.index].value.mode;
   const [customName, setCustomName] = useState(model.autoName ? null : model.name);
   const name = useMemo(() => {
@@ -50,7 +50,7 @@ export function ModelControls({
     let timer: number | undefined;
     setConfirmed(false);
     onStatus("Saving…");
-    saveModel({ id, name, history, autoName: customName === null }).then(
+    saveModel({ id, name, timestamp, history, autoName: customName === null }).then(
       () => {
         if (!current) return;
         onStatus("Saved locally");
@@ -71,7 +71,7 @@ export function ModelControls({
       current = false;
       clearTimeout(timer);
     };
-  }, [blank, id, name, customName, history, saveCount, onStatus]);
+  }, [blank, id, timestamp, name, customName, history, saveCount, onStatus]);
 
   useEffect(() => {
     if (!list) return;
@@ -201,14 +201,10 @@ export function ModelControls({
         <input ref={file} type="file" hidden accept=".json,application/json" onChange={e => {
           const selected = e.target.files?.[0];
           e.target.value = "";
-          if (selected) switchTo(async () => {
-            const { parseModel } = await import("./importModel");
-            const imported = parseModel(await selected.text());
-            return newModel(imported.name, imported.project);
-          });
+          if (selected) switchTo(() => importModel(selected));
         }} />
         <button disabled={disabled} aria-label="Export JSON" title="Export model as JSON"
-          onClick={() => downloadModel(name, history.entries[history.index].value)}><Download />Export</button>
+          onClick={() => downloadModel(name, history.entries[history.index].value, timestamp)}><Download />Export</button>
         <button disabled={disabled || blank} aria-label="Delete model" title="Delete model"
           onClick={remove}><Trash2 />Delete</button>
       </div>

@@ -1,6 +1,6 @@
 import { numberField } from "./numberField";
 import { round, patternSizes, wallPatterns, type Params, type Side, type WallFeature } from "./model";
-import { cutoutFit, defaultGlassThickness, fittedPaneWidth, glassClearance, isPane, maxPaneWidth, paneFit, shoulderZ, wallArea } from "./wallFeatures";
+import { cutoutFit, defaultGlassThickness, fittedPaneWidth, glassClearance, isPane, maxPaneWidth, openEndFit, paneFit, shoulderZ, wallArea } from "./wallFeatures";
 
 type Props = {
   params: Params;
@@ -14,6 +14,7 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
   const area = wallArea(params, mode, side);
   const fit = feature && isPane(feature) ? paneFit(area, feature) : undefined;
   const cut = feature?.kind === "cutout" ? cutoutFit(area, feature) : undefined;
+  const opening = feature?.kind === "open" ? openEndFit(params, mode, side) : undefined;
   const title = side[0].toUpperCase() + side.slice(1);
   function edit(value: WallFeature | undefined, label: string) {
     const walls = { ...params.walls };
@@ -23,6 +24,7 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
   }
   function changeKind(kind: WallFeature["kind"] | "plain") {
     if (kind === "plain") return edit(undefined, "Plain");
+    if (kind === "open") return edit({ kind }, "Open-ended");
     if (kind === "pattern")
       return edit({ kind, pattern: "hexagon", finish: "engraved" }, "Hexagon pattern");
     const previous = feature && isPane(feature) ? feature : undefined;
@@ -39,12 +41,36 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
       <label className="number-field">Wall feature
         <select value={feature?.kind ?? "plain"} onChange={e => changeKind(e.target.value as WallFeature["kind"] | "plain")}>
           <option value="plain">Plain</option>
+          <option value="open">Open-ended</option>
           <option value="pattern">Pattern</option>
           <option value="cutout">Cut-out</option>
           <option value="window">Window (glass)</option>
           <option value="transparent">Transparent window</option>
         </select>
       </label>
+      {opening && <>
+        <p className="field-note">{opening.top === opening.surfaceZ
+          ? "Increase Surface offset under Top edge to give the walls height."
+          : "Removes the full wall down to the inside floor."}</p>
+        {side === "front" && params.scoop && <p className="field-note">The finger scoop is hidden while the front is open.</p>}
+        {side === "back" && params.label && <p className="field-note">The label tab is hidden while the back is open.</p>}
+        {opening.maxRadius > 0 && <>
+          <label className="toggle-row">
+            <span>Round adjacent corners</span>
+            <input type="checkbox" checked={opening.radius > 0}
+              onChange={e => edit(e.target.checked
+                ? { kind: "open", cornerRadius: Math.min(10, round(opening.maxRadius / 2)) }
+                : { kind: "open" }, e.target.checked ? "Rounded corners" : "Square corners")} />
+            <i />
+          </label>
+          {opening.radius > 0 && <>
+            {numberField("Corner radius (mm)", opening.radius,
+              n => edit({ kind: "open", cornerRadius: round(n) }, "Corner radius · " + round(n) + " mm"),
+              0, opening.maxRadius)}
+            <p className="field-note">Rounds the exposed top corners of the neighboring walls. Maximum {round(opening.maxRadius)} mm.</p>
+          </>}
+        </>}
+      </>}
       {feature?.kind === "pattern" && <>
         <label className="number-field">Pattern
           <select value={feature.pattern} onChange={e => {

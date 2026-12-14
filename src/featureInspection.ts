@@ -12,6 +12,7 @@ import {
   boxInterior,
   cutoutFit,
   fittedPaneWidth,
+  openEndFit,
   paneFit,
   partitionOverlap,
   wallArea,
@@ -161,7 +162,7 @@ export function inspectFeatures(
           warn(id, "This divider overlaps a parallel partition.");
         if (f.partition.heightMode === "tab") {
           link(id, parent("label"));
-          if (!p.label)
+          if (!interior.hasLabel)
             warn(
               id,
               "A matching tab is missing. This partition uses full height.",
@@ -177,7 +178,14 @@ export function inspectFeatures(
       }
       if (isWallSide(f.kind)) {
         const pane = p.walls?.[f.kind];
-        if (pane?.kind === "cutout") {
+        if (pane?.kind === "open") {
+          link(id, parent("edge"));
+          const fit = openEndFit(p, mode, f.kind);
+          if (fit.top === fit.surfaceZ)
+            warn(id, "Increase Surface offset under Top edge to give the walls height.");
+          else if ((pane.cornerRadius ?? 0) > fit.radius + 0.005 && fit.maxRadius > 0)
+            warn(id, "The corner radius was reduced to fit the adjacent walls.");
+        } else if (pane?.kind === "cutout") {
           link(id, parent("edge"));
           if (cutoutFit(wallArea(p, mode, f.kind), pane).clipped)
             warn(id, "The cut-out dimensions were reduced to fit this wall.");
@@ -200,6 +208,10 @@ export function inspectFeatures(
           }
         }
       }
+      if (f.kind === "scoop" && p.walls?.front?.kind === "open")
+        warn(id, "The finger scoop is hidden while the front is open.");
+      if (f.kind === "label" && !interior.hasLabel)
+        warn(id, "The label tab is hidden while the back is open.");
       if (f.kind === "recess" && mode === "box" && p.bottomRecess?.matchScoop) {
         link(id, parent("scoop"));
         if (interior.scoop <= 0.1)

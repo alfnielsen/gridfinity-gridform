@@ -1,6 +1,6 @@
 # Gridform
 
-Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. Start with a preset, adjust the fit in 3D and export an STL or 3MF file for your slicer. No CAD experience is required.
+Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. Choose a template or **New model** in the library, adjust the fit in 3D and export an STL or 3MF file for your slicer. No CAD experience is required.
 
 [![Try Gridform in your browser](docs/images/try-gridform.svg)](https://alfnielsen.github.io/gridfinity-gridform/)
 
@@ -94,7 +94,7 @@ Compare how **Pocket cut** and **Extrude** use the same sketch.
 
 ![Gridform editor showing a divided box labeled M3 SCREWS, with the feature timeline on the left and editable dimensions on the 3D model](docs/images/gridform-editor.png)
 
-To recreate the screw organizer in the editor screenshot, [run Gridform locally](#run-locally) and choose **Box**.
+To recreate the screw organizer in the editor screenshot, [run Gridform locally](#run-locally) and choose **New model → Box**.
 
 1. Set **Columns** to **3**, **Rows** to **2** and **Height units** to **4**. Check **Model envelope** for the outside dimensions, including the stacking rim.
 2. Choose **Add feature → Finger scoop** so small parts slide up the front wall. Then add a **Partition** and leave it at **50%** for two equal compartments.
@@ -106,16 +106,24 @@ For a single-color print, choose **Engraved** lettering and export **STL**. A fl
 
 ## Saved models
 
+Gridform opens on **Home**. Click the Gridform logo or title to return from the editor. Click any section heading to collapse or expand it.
+
+Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Both groups are sorted by name. Use **Search models** and **Filter by type** together to narrow the results. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
+
+**Recent** shows the last 10 distinct models opened or saved in this browser, most recent first. Until you have local models, it suggests the latest additions to the library. Reopening a saved model restores its undo history.
+
+**Custom**, **Base grids**, **Boxes** and **Complex models** contain templates. Choosing a template opens a separate editable copy. Use the search field to filter by name, **Import JSON** to open a file, or **New model** to start with the default base grid.
+
 Click the name above **Feature timeline** to rename the current model. Press **Enter** or click away to save the name. Press **Escape** to cancel. Each model keeps its own Base grid, Box and Cut-out presets and undo history.
 
 - **New** starts a blank model with the selected base type. Gridform suggests the first available number for each type, starting with **Base Grid 1**, **Box 1** or **Cut-out 1**. The default name follows the selected type until you give the model a custom name.
 - **Save** keeps the model immediately. Naming it or making the first edit also saves it. Gridform automatically saves subsequent changes.
 - **Save As** suggests a new name. Accept it or enter another unused name, then choose **Save copy**. The copy opens with all three presets from the current revision and a fresh undo history. The original keeps its name, settings and history.
-- **Open saved models** (the arrow beside the name) lists the models saved in this browser. The check mark identifies the current model. Reloading the page opens the last saved model you used.
+- **Open saved models** (the arrow beside the name) lists the models saved in this browser. The check mark identifies the current model.
 - **Export** downloads the current model as editable [JSON](#model-json-format). **Import** opens a JSON file as a separate model with fresh undo history. If a name is taken, Gridform adds a number such as `Drawer tray (2)`.
 - **Delete** (the trash icon) asks for confirmation before removing the current model and its history. Export a copy first if you might need it again.
 
-The library belongs to this site in this browser profile. Gridform stores snapshots in `localStorage` and undo history in IndexedDB. If a model is too large for a snapshot, Gridform keeps its name in the list and loads its data from IndexedDB. Clearing site data removes local models. Use JSON files to back them up or move them to another device.
+The library belongs to this site in this browser profile. Gridform stores snapshots in `localStorage` and undo history in IndexedDB. If a model is too large for a snapshot, Gridform keeps its name and type in the list and loads its data from IndexedDB. Clearing site data removes local models. Use JSON files to back them up or move them to another device.
 
 ## Editor reference
 
@@ -455,7 +463,7 @@ In all three modules, preset features precede sketches and operations. A cut or 
 
 Open **Change history** beside Undo and Redo to jump to a named revision. Use **Ctrl+Z** or **⌘Z** to undo and add **Shift** to redo. On Windows and Linux, **Ctrl+Y** also redoes a change. Editing from an earlier revision starts a new branch and clears the previous redo steps.
 
-Sketch and feature editors have their own undo and redo controls while you work. Each drag records one change. Saving a sketch adds its drawing edits to project history. Applying a cut or extrusion adds a separate step, so undoing it leaves its source sketch available. Closing an editor discards its draft. The project history and current revision are saved locally and restored when you reopen the page. An existing single project opens as **My model**, with its history when available.
+Sketch and feature editors have their own undo and redo controls while you work. Each drag records one change. Saving a sketch adds its drawing edits to project history. Applying a cut or extrusion adds a separate step, so undoing it leaves its source sketch available. Closing an editor discards its draft. The project history and current revision are saved locally and restored when you reopen the model. An existing single project appears as **My model**, with its history when available.
 
 </details>
 
@@ -486,11 +494,14 @@ A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-mod
 | --- | --- |
 | `format`, `version` | Required string `"gridform-model"` and number `1`. The importer rejects unsupported versions. |
 | `name` | Non-empty display name, independent of the filename. |
+| `timestamp` | ISO 8601 creation time with a time zone. Older files may omit it. The library shows **New** for two calendar months from this time. Editing and reopening a model preserve its date. **Save As** gives the copy a new timestamp. |
 | `project.mode` | Selected preset, one of `"grid"`, `"box"` or `"custom"` (Cut-out). |
 | `project.presets` | All three [`Params`](src/gridform-model.d.ts) objects. Each includes cell counts, height units, offsets in millimeters, fill and feature settings. Optional `gridFeatures` and `boxFeatures` arrays preserve timeline order. |
 | `project.steps` | Required array of Cut-out sketch and solid operation steps, empty when unused. Preserve IDs and put source sketches before operations that reference them. |
 | `project.moduleSteps` | Optional object containing step arrays for `grid` and `box`. |
 | `project.parameters` | Optional object keyed by preset. Each value is an array of variables with `name`, `expression` and an optional `target` containing a feature `id` and dimension `label`. |
+
+To add a template, place an exported JSON file in [`src/models/custom`](src/models/custom), [`src/models/base-grid`](src/models/base-grid), [`src/models/boxes`](src/models/boxes) or [`src/models/complex`](src/models/complex). Set `timestamp` to the date you add it. Files appear in filename order after rebuilding. An optional WebP image with the same filename stem supplies the preview. Without one, the card shows a module icon.
 
 Save this example as `Drawer tray.json` and choose **Import** to open a 4 × 2 base grid.
 
@@ -499,6 +510,7 @@ Save this example as `Drawer tray.json` and choose **Import** to open a 4 × 2 b
   "format": "gridform-model",
   "version": 1,
   "name": "Drawer tray",
+  "timestamp": "2026-12-14T10:00:00.000Z",
   "project": {
     "mode": "grid",
     "presets": {

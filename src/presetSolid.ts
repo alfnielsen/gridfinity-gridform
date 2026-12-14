@@ -243,7 +243,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
   const interior = boxInterior(p, mode);
   const {
     topEdge, surfaceZ: floor, lettering, ledge, cavityFloor, textBottom, baseZ,
-    surfaceOffset, tabUnderside, wallThickness: wall,
+    surfaceOffset, tabUnderside, wallThickness: wall, hasLabel,
   } = interior;
   if (lettering && textBottom <= baseZ)
     throw Error("The text reaches the box base. Reduce the text height or increase the box height.");
@@ -284,7 +284,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     const inner = k.prism(w - 2 * wall, h - 2 * wall, 3.75 - wall, bottom - 1, wall + stackingLipHeight + 3);
     return k.cut(cap, inner);
   });
-  if (!stackable && floor === top && !p.label && !Object.keys(p.walls ?? {}).length) return body;
+  if (!stackable && floor === top && !hasLabel && !Object.keys(p.walls ?? {}).length) return body;
   const cavity = boxCavity(k, w, h, top, cavityFloor, stackable, wall);
   let voidShape = cavity;
   const front = -h / 2 + wall,
@@ -306,7 +306,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     let divider = alongY
       ? k.block([low, -h / 2, cavityFloor], [high, h / 2, dividerTop])
       : k.block([-w / 2, low, cavityFloor], [w / 2, high, dividerTop]);
-    if (p.label && dividerTop > ledge) {
+    if (hasLabel && dividerTop > ledge) {
       // Terminate at the shelf surface so the label stays clear across its width.
       divider = k.cut(
         divider,
@@ -348,7 +348,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
       voidShape = k.cut(voidShape, scoop);
     }
   }
-  if (p.label) {
+  if (hasLabel) {
     if (cavityFloor < floor) {
       // Restrict the relief on shallow inserts to the selected side of the shelf.
       const beneathSurface = k.cut(

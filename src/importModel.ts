@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { GridformModelFile } from "./gridform-model";
 import { labelFonts, textAlignments } from "./model";
 
-// Loaded only when importing. Validate inactive presets too, before any
+// Validate inactive presets too, before any
 // imported data reaches the editor, geometry workers or local storage.
 const num = z.number();
 const bool = z.boolean();
@@ -54,6 +54,7 @@ const partition = z.object({
   heightMode: z.enum(["full", "custom", "tab"]).optional(), height: num.optional(),
 });
 const wall = z.union([
+  z.object({ kind: z.literal("open"), cornerRadius: num.nonnegative().optional() }),
   z.object({ kind: z.literal("cutout"), width: num.positive(), depth: num.positive().optional(),
     offset: num.optional(), bottomOffset: num.nonnegative().optional(),
     angle: num.min(0).max(60).optional(), topRadius: num.nonnegative(), bottomRadius: num.nonnegative() }),
@@ -163,6 +164,7 @@ const mode = z.enum(["grid", "box", "custom"]);
 const parameter = variable.extend({ target: z.object({ id, label: str }).optional() });
 const file = z.object({
   format: z.literal("gridform-model"), version: z.literal(1), name: str.trim().min(1),
+  timestamp: z.iso.datetime({ offset: true }).optional(),
   project: z.object({
     mode, presets: z.record(mode, preset), steps,
     moduleSteps: z.partialRecord(mode, steps).optional(),

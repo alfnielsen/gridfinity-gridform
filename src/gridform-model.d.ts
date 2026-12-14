@@ -4,6 +4,8 @@ export interface GridformModelFile {
   version: 1;
   /** Non-empty display name, independent of the filename and local storage ID. */
   name: string;
+  /** ISO 8601 creation time with time zone. Older v1 files may omit it. */
+  timestamp?: string;
   /** The current committed revision. Local history, view state and meshes are excluded. */
   project: GridformProject;
 }
@@ -28,6 +30,11 @@ export type Side = "left" | "right" | "front" | "back";
 
 /** Box walls, lettering, partitions and the bottom recess. */
 export type WallFeature =
+  | {
+      kind: "open";
+      /** Radius on the exposed upper corners of the neighboring walls. Omit for square ends. */
+      cornerRadius?: number;
+    }
   | {
       kind: "cutout";
       /** Overall opening at the rim, including the two upper arcs. */

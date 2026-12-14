@@ -1450,6 +1450,46 @@ test("3MF keeps only surviving extrusions as closed parts in one aligned assembl
   expect(printBodies(cut, "Box", revised).map(p => p.name)).toEqual(["Box", "Top edge"]);
 }, 30000);
 
+test("open ends clear the rim down to the floor and round only the neighboring walls", () => {
+  const doc = fixture("box"), p = doc.presets.box;
+  p.partition = { ...defaultPartition, enabled: true };
+  p.scoop = true;
+  for (const edge of ["flat", "stackable"] as const) {
+    p.topEdge = edge;
+    const top = edge === "flat" ? 21 : 24.8;
+    for (const cornerRadius of [0, 6]) {
+      p.walls = { front: { kind: "open", cornerRadius } };
+      const operations: BodyOperation[] = [];
+      const body = buildModel(doc, {}, operations);
+      expect(solidCount(body)).toBe(1);
+      const probe = (x: number, y: number, z: number) =>
+        measureVolume(body.intersect(makeBox([x, y, z], [x + 0.2, y + 0.2, z + 0.2])) as typeof body);
+      expect(measureVolume(body.intersect(makeBox([-21, -21, 6.8], [21, -17, top + 1])) as typeof body)).toBeCloseTo(0, 6);
+      expect(probe(5, -20.6, 6.6)).toBeCloseTo(0.008, 6);
+      expect(probe(5, -16, 7)).toBeCloseTo(0, 6);
+      expect(probe(0, -16.9, 20.7)).toBeCloseTo(0.008, 6);
+      for (const x of [-20.7, 20.5]) {
+        expect(probe(x, -16.9, top - 1)).toBeCloseTo(cornerRadius ? 0 : 0.008, 6);
+        expect(probe(x, -16.9, top - 7)).toBeCloseTo(0.008, 6);
+        expect(probe(x, -10.9, top - 0.3)).toBeCloseTo(0.008, 6);
+      }
+      const parts = printBodies(body, "Box", operations);
+      expect(parts.reduce((v, part) => v + measureVolume(part.shape), 0)).toBeCloseTo(measureVolume(body), 4);
+      checkSTL(binarySTL(body.mesh(meshOptions)));
+    }
+  }
+}, 30000);
+
+test("adjacent open ends keep a single printable insert with a fitted corner radius", () => {
+  const doc = fixture("custom"), p = doc.presets.custom;
+  p.surfaceOffset = 4;
+  const open = { kind: "open", cornerRadius: 12 } as const;
+  p.walls = { left: open, back: open, right: { kind: "window", width: 40 } };
+  const shape = buildModel(doc);
+  expect(solidCount(shape)).toBe(1);
+  checkSTL(binarySTL(shape.mesh(meshOptions)));
+}, 15000);
+
 test("wall cut-outs open the full rim and wall with tangent arcs and no pane", () => {
   const doc = fixture("box"), p = doc.presets.box;
   const cut = { kind: "cutout", width: 26, topRadius: 2, bottomRadius: 3 } as const;

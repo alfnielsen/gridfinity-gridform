@@ -30,6 +30,7 @@ import {
   deleteShortcut,
 } from "./history";
 import type { Model } from "./projectStorage";
+import { Brand } from "./Brand";
 import { ModelControls } from "./ModelControls";
 import { numberField } from "./numberField";
 import { WallEditor } from "./WallEditor";
@@ -321,9 +322,10 @@ const settingNames: Record<keyof Params, string> = {
   surfaceOffset: "Surface offset",
 };
 export function App({
-  model, onOpen,
+  model, onOpen, onHome,
 }: {
   model: Model;
+  onHome: () => void;
   onOpen: (model: Model) => void;
 }) {
   const [history, setHistory] = useState(model.history);
@@ -929,14 +931,14 @@ export function App({
     active:panel??(pick==="edge"?finishKind:pick==="push"?"push":undefined)};
   return (
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
-      <header className="app-header" inert={modalOpen || !!direct || !!sketch}>
-        <div className="brand">
-          <img src="./gridform.svg" alt="" />
-          <span>Gridform</span>
-        </div>
-        <div className="brand-divider" />
-        <span className="product">Gridfinity Designer</span>
-        <div className="module-list" role="group" aria-label="Module type">
+      <header className="app-header" inert={modalOpen || !!direct}>
+        <Brand onHome={() => {
+          if (saveStatus === "Session only" && !confirm("This model could not be saved. Discard unsaved changes?")) return;
+          if ((sketch || pending) && !confirm("Discard the current draft and return to the library?")) return;
+          if (exporting && !confirm("Cancel the export and return to the library?")) return;
+          onHome();
+        }} />
+        <div className="module-list" role="group" aria-label="Module type" inert={!!sketch}>
           {(["grid", "box", "custom"] as const).map((m) => (
             <button
               key={m}
@@ -949,7 +951,7 @@ export function App({
             </button>
           ))}
         </div>
-        <div className="header-actions">
+        <div className="header-actions" inert={!!sketch}>
           {featureHistory && (!editing || featureHistory.entries.length > 1) ? (
             <HistoryControls history={featureHistory} onRestore={(i) =>
               setFeatureHistory((h) => h && restoreRevision(h, i))

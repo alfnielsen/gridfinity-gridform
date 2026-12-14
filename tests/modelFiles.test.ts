@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { initialProject, type Sketch } from "../src/model";
 import { newGridFeature, gridFeatureNames, type GridKind } from "../src/gridFeatures";
 import { boxFeatureChange, boxKinds } from "../src/boxFeatures";
-import { modelFile } from "../src/modelFile";
+import { isNewModel, modelFile } from "../src/modelFile";
 import { parseModel } from "../src/importModel";
 import { recordChanges, restoreRevision } from "../src/history";
 import {
-  copyModel, defaultModelName, deleteModel, loadWorkspace, newModel, openModel,
-  savedModels, saveModel, uniqueName,
+  copyModel, defaultModelName, deleteModel, importModel, libraryModels, loadWorkspace, newModel, openModel,
+  recentModels, savedModels, saveModel, uniqueName,
 } from "../src/projectStorage";
 
 test("JSON preserves presets, suppressed features, sketch images and parameter bindings", () => {
@@ -147,4 +147,85 @@ test("Save As copies the current revision and retains the original's undo and re
     expect((await openModel(source.id)).history).toEqual(source.history);
     expect(selected.presets.grid.cols).toBe(5);
     expect(savedModels()).toHaveLength(2);
+  }));
+
+test("the New badge uses two calendar months, inclusive, and excludes future or missing dates", () => {
+  const now = new Date("2026-04-30T12:00:00Z");
+  expect(isNewModel("2026-02-28T12:00:00Z", now)).toBe(true);
+  expect(isNewModel("2026-02-28T11:59:59Z", now)).toBe(false);
+  expect(isNewModel("2026-04-30T14:00:00+02:00", now)).toBe(true);
+  expect(isNewModel("2026-04-30T12:00:01Z", now)).toBe(false);
+  expect(isNewModel(undefined, now)).toBe(false);
+  expect(isNewModel("invalid", now)).toBe(false);
+  expect(isNewModel("2025-11-30T00:00:00Z", new Date("2026-01-31T00:00:00Z"))).toBe(true);
+});
+
+test("model files preserve creation time and accept older version 1 files", async () => {
+  const timestamp = "2024-02-29T12:30:45.123Z";
+  const file = modelFile("Imported", initialProject(), timestamp);
+  const model = await importModel(new File([JSON.stringify(file)], "grid.json"));
+  expect(model.timestamp).toBe(timestamp);
+  expect(parseModel(JSON.stringify({ ...file, timestamp: undefined })).timestamp).toBeUndefined();
+  expect(() => parseModel(JSON.stringify({ ...file, timestamp: "yesterday" }))).toThrow("timestamp");
+  expect(modelFile("New", initialProject()).timestamp).toBeDefined();
+});
+
+test("recent models follow last use, with ten distinct entries and stable creation times", () =>
+  withStorage(async () => {
+    const timestamp = "2020-03-20T08:00:00Z";
+    const models = Array.from({ length: 12 }, (_, i) => newModel("Model " + i, initialProject(), timestamp));
+    for (const model of models) await saveModel(model);
+    expect(recentModels().map(m => m.id)).toEqual(models.slice(-10).reverse().map(m => m.id));
+    const reopened = await openModel(models[3].id);
+    reopened.name = "Renamed";
+    await saveModel(reopened);
+    const recent = recentModels();
+    expect(recent[0].name).toBe("Renamed");
+    expect(recent[0].timestamp).toBe(timestamp);
+    expect(new Set(recent.map(m => m.id)).size).toBe(10);
+    expect(copyModel("Copy", reopened.history).timestamp).not.toBe(timestamp);
+    await deleteModel(reopened.id);
+    expect(recentModels()).toHaveLength(10);
+    expect(recentModels().some(m => m.id === reopened.id)).toBe(false);
+  }));
+
+test("each bundled section has editable Gridform files", async () => {
+  for (const section of ["custom", "base-grid", "boxes", "complex"]) {
+    const paths = [...new Bun.Glob("src/models/" + section + "/*.json").scanSync(".")];
+    expect(paths.length).toBeGreaterThan(0);
+    for (const path of paths) {
+      const file = parseModel(await Bun.file(path).text());
+      expect(file.project.presets[file.project.mode]).toBeDefined();
+    }
+  }
+});
+
+test("the library lists every saved model by name and follows changes to the active type", () =>
+  withStorage(async () => {
+    const first = newModel("Model 1");
+    await saveModel(first);
+    for (let i = 2; i <= 12; i++)
+      await saveModel(newModel("Model " + i, { ...initialProject(), mode: "box" }));
+    expect(recentModels().some(m => m.id === first.id)).toBe(false);
+    const all = await libraryModels();
+    expect(all.map(m => m.name)).toEqual(Array.from({ length: 12 }, (_, i) => "Model " + (i + 1)));
+    expect(all[0].mode).toBe("grid");
+    expect(all.filter(m => m.mode === "box")).toHaveLength(11);
+    first.history = recordChanges(first.history, [{ label: "Switch", value: { ...initialProject(), mode: "custom" } }]);
+    await saveModel(first);
+    expect((await libraryModels())[0].mode).toBe("custom");
+    await deleteModel(first.id);
+    expect((await libraryModels()).some(m => m.id === first.id)).toBe(false);
+  }));
+
+test("type filtering works without a local snapshot, including legacy history-only entries", () =>
+  withStorage(async data => {
+    const model = newModel("Photo insert", { ...initialProject(), mode: "custom" });
+    await saveModel(model);
+    const key = "gridform.model.v1." + model.id;
+    data.set(key, JSON.stringify({ name: model.name }));
+    expect((await libraryModels())[0].mode).toBe("custom");
+    data.delete("gridform.history.pending.v1." + model.id);
+    data.set(key, JSON.stringify({ name: model.name, mode: "box" }));
+    expect((await libraryModels())[0].mode).toBe("box");
   }));

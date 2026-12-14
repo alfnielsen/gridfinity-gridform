@@ -38,6 +38,8 @@ import {
   fittedPaneWidth,
   maxPaneWidth,
   minWallThickness,
+  openEndFit,
+  openEndInset,
   paneFit,
   partitionSpan,
   seatInset,
@@ -809,6 +811,16 @@ export function directDimensions(
       const at = (u: number, z: number) =>
         sidePoint(side, -area.outer, u - center, z);
       const [x, y] = outward[side];
+      if (pane.kind === "open") {
+        const { radius, maxRadius, ends, half, top } = openEndFit(p, mode, side);
+        if (radius > 0) add(
+          "Corner radius", radius, 0, maxRadius,
+          sidePoint(side, -area.outer - openEndInset - radius, ends[0] ? half : -half, top),
+          [-x, -y, 0],
+          (cornerRadius) => ({ walls: { ...p.walls, [side]: { ...pane, cornerRadius } } }),
+        );
+        return result;
+      }
       if (pane.kind === "cutout") {
         const cut = cutoutFit(area, pane);
         add(

@@ -24,7 +24,8 @@ import {
   dividerHeight,
   labelReach,
   partitionSpan,
-  scoopRadius,
+  openEndFit,
+  openEndInset,
   seatInset,
   shoulderZ,
 } from "./wallFeatures";
@@ -285,6 +286,8 @@ function boxMask(
     cavityFloor,
     ledge,
     lettering,
+    hasLabel,
+    scoop,
   } = boxInterior(p, mode);
   const edgeZ = topEdge === "stackable" ? top : top - t;
   const topZ = top + stackingLipHeight;
@@ -305,6 +308,16 @@ function boxMask(
             [w / 2 - t, center + t / 2, end],
           ],
     ];
+  }
+  if (isWallSide(f.kind) && p.walls?.[f.kind]?.kind === "open") {
+    const { radius, half, ends, top } = openEndFit(p, mode, f.kind);
+    const regions = [sideRegion(f.kind, 0, 0, w, h, 0, 2 * half, -openEndInset, 0, shoulderZ, top)];
+    const depth = topEdge === "stackable" ? seatInset : t;
+    if (radius) ends.forEach((present, i) => {
+      if (present) regions.push(sideRegion(f.kind as Side, 0, 0, w, h,
+        (i ? -1 : 1) * (half - depth / 2), depth, -openEndInset - radius, -openEndInset, top - radius, top));
+    });
+    return regions;
   }
   if (f.kind === "walls" || f.kind === "edge" || isWallSide(f.kind)) {
     const sides: Side[] = isWallSide(f.kind)
@@ -327,6 +340,7 @@ function boxMask(
       ),
     );
   }
+  if (f.kind === "label" && !hasLabel) return [];
   if (f.kind === "label")
     return [
       [
@@ -343,7 +357,7 @@ function boxMask(
       ],
     ];
   if (f.kind === "scoop") {
-    const r = scoopRadius(surfaceOffset);
+    const r = scoop;
     return r
       ? [
           [

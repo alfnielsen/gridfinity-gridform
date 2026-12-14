@@ -7,6 +7,7 @@ export const defaultWallThickness = 1.25;
 export const minWallThickness = 0.65;
 const crownThickness = 0.6;
 export const shoulderZ = 4.75;
+export const openEndInset = 3.75; // Tangent of the outside plan-view corner.
 export const seatInset = 2.6;
 export const labelReach = 11;
 export const shelfTipThickness = 0.65;
@@ -83,6 +84,13 @@ export function dividerHeight(
   return surfaceOffset;
 }
 
+// Keep the saved scoop and tab settings while their supporting wall is open.
+function wallAttachments(p: Params, mode: "box" | "custom", surfaceOffset: number) {
+  const scoop = mode === "box" && p.scoop && p.walls?.front?.kind !== "open"
+    ? scoopRadius(surfaceOffset) : 0;
+  return { scoop, hasLabel: p.label && p.walls?.back?.kind !== "open" };
+}
+
 // Both the editor and the two geometry kernels use the same vertical references.
 export function boxInterior(p: Params, mode: "box" | "custom") {
   const settings = boxSettings(p, mode);
@@ -95,23 +103,23 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
   const minWidth = vertical ? round(wallThickness + 2) : 1;
   const minLength = horizontal ? round(wallThickness + 2) : 1;
   const { surfaceOffset, surfaceZ, topEdge } = settings;
-  const scoop = mode === "box" && p.scoop ? scoopRadius(surfaceOffset) : 0;
+  const { scoop, hasLabel } = wallAttachments(p, mode, surfaceOffset);
   const scoopEnd = scoop > 0.1 ? -(gridPitch - 0.5) / 2 + wallThickness + scoop : undefined;
   const top = 7 * p.units;
-  const lettering = p.label && p.lettering?.text.trim() ? p.lettering : undefined;
+  const lettering = hasLabel && p.lettering?.text.trim() ? p.lettering : undefined;
   const shelfDrop = topEdge === "stackable" && lettering?.style === "raised" ? lettering.height : 0;
   const ledge = top - 0.1 - shelfDrop;
   const baseZ = p.screws ? 6.1 : shoulderZ;
   // The relief exposes the label even on a flush insert.
-  const cavityFloor = p.label
+  const cavityFloor = hasLabel
     ? Math.min(surfaceZ, Math.max(shelfDrop ? baseZ : 6.8, top - 2 - shelfDrop))
     : surfaceZ;
   const textBottom = ledge - (lettering && lettering.style !== "raised" ? lettering.height : 0);
   const underside = ledge - (p.centerRib ? wallThickness : shelfTipThickness);
-  const tabUnderside = p.label ? underside : undefined;
+  const tabUnderside = hasLabel ? underside : undefined;
   const partitionHeight = dividerHeight(p.partition, surfaceOffset, surfaceZ, tabUnderside);
 
-  const ceilingZ = p.label ? Math.min(cavityFloor, textBottom) : surfaceZ;
+  const ceilingZ = hasLabel ? Math.min(cavityFloor, textBottom) : surfaceZ;
   const maxDepth = ceilingZ - wallThickness;
   const transparent = p.bottomRecess?.material === "transparent";
   const ceilingOverlap = transparent ? wallThickness : 0;
@@ -119,7 +127,7 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
     ? maxDepth
     : Math.min(maxDepth, Math.max(0.1, p.bottomRecess?.depth ?? maxDepth));
   return {
-    ...settings, ledge, baseZ, lettering, textBottom, cavityFloor, partitionHeight, tabUnderside,
+    ...settings, hasLabel, ledge, baseZ, lettering, textBottom, cavityFloor, partitionHeight, tabUnderside,
     ceilingZ, ceilingOverlap, maxDepth, depth, wallThickness, maxRecessSize, minWidth, minLength,
     support, vertical, horizontal, scoop, recessLayout: bottomRecessLayout(p, mode, maxRecessSize, scoopEnd),
   };
@@ -130,6 +138,26 @@ export const defaultGlassThickness = 1;
 export const guideSkin = 0.65;
 const guideOverlap = 1;
 const rotation = { left: 0, front: 90, right: 180, back: -90 };
+// In increasing local wall coordinates (right to left when viewed from outside).
+const neighbors = {
+  front: ["right", "left"], right: ["back", "front"],
+  back: ["left", "right"], left: ["front", "back"],
+} as const;
+
+export function openEndFit(p: Params, mode: "box" | "custom", side: Side) {
+  const { surfaceZ, topEdge } = boxSettings(p, mode);
+  const top = 7 * p.units + (topEdge === "stackable" ? stackingLipHeight : 0);
+  const horizontal = side === "front" || side === "back";
+  const run = (horizontal ? p.rows : p.cols) * gridPitch - 0.5;
+  const half = ((horizontal ? p.cols : p.rows) * gridPitch - 0.5) / 2;
+  const feature = p.walls?.[side];
+  const requested = feature?.kind === "open" ? feature.cornerRadius ?? 0 : 0;
+  const ends = neighbors[side].map(s => p.walls?.[s]?.kind !== "open");
+  // Leave the usual 5 mm margins and space for a 3 mm pane plus its guides,
+  // even when both ends of a short wall are rounded.
+  const maxRadius = ends.some(Boolean) ? Math.min(round(top - surfaceZ), (run - 10 - 6) / 2) : 0;
+  return { ends, half, top, surfaceZ, maxRadius, radius: Math.min(requested, maxRadius) };
+}
 
 // Inner face of a straight wall, in (inset from outside, height) coordinates.
 // The cavity loft and window cuts share these cross sections.
@@ -153,14 +181,15 @@ export function wallArea(p: Params, mode: "box" | "custom", side: Side) {
   const endWall = side === "front" || side === "back";
   const length = (endWall ? p.cols : p.rows) * 42 - 0.5;
   const outer = -((endWall ? p.rows : p.cols) * 42 - 0.5) / 2;
-  const scoop = mode === "box" && p.scoop ? scoopRadius(surfaceOffset) : 0;
-  let left = -length / 2 + 5, right = -left;
-  if (!endWall) {
-    const frontMargin = Math.max(0, scoop + wallThickness + 1 - 5);
-    const backMargin = p.label ? labelReach + wallThickness + 1 - 5 : 0;
-    left += side === "left" ? frontMargin : backMargin;
-    right -= side === "left" ? backMargin : frontMargin;
-  }
+  const { scoop, hasLabel } = wallAttachments(p, mode, surfaceOffset);
+  const margin = (neighbor: Side) => {
+    if (p.walls?.[neighbor]?.kind === "open") return 5 + openEndFit(p, mode, neighbor).radius;
+    if (neighbor === "front") return Math.max(5, scoop + wallThickness + 1);
+    if (neighbor === "back" && hasLabel) return labelReach + wallThickness + 1;
+    return 5;
+  };
+  const [start, end] = neighbors[side];
+  const left = -length / 2 + margin(start), right = length / 2 - margin(end);
   // Flush inserts expose their exterior down to the shoulder above the feet.
   const defaultBottom = surfaceOffset === 0 || top - surfaceZ <= guideSkin + guideOverlap ? shoulderZ : surfaceZ;
   const pane = side === "front" ? p.walls?.front : undefined;
@@ -175,7 +204,7 @@ export function wallArea(p: Params, mode: "box" | "custom", side: Side) {
   let patternBottom = surfaceZ + (side === "front" ? scoop : 0);
   const solidBacking = surfaceOffset === 0 || top - patternBottom < 2;
   if (solidBacking) patternBottom = shoulderZ;
-  const needsRelief = solidBacking || (side === "back" && p.label && patternBottom < nominal);
+  const needsRelief = solidBacking || (side === "back" && hasLabel && patternBottom < nominal);
   return { left, right, bottom, top, outer, nominal, stackable, patternBottom, needsRelief, wallThickness,
     aboveScoop, maxScoopGap, scoopTop, cutoutBottom: surfaceOffset ? surfaceZ : shoulderZ };
 }
@@ -390,6 +419,32 @@ export function applyWallFeature<S>(
   const orient = (shape: S) => rotation[side] ? k.rotateZ(shape, rotation[side]) : shape;
   const block = (width: number, lo: number, hi: number, from: number, to: number) =>
     orient(k.block([outer + from, center - width / 2, lo], [outer + to, center + width / 2, hi]));
+
+  if (feature.kind === "open") {
+    const { surfaceZ, ends, half, radius: r } = openEndFit(p, mode, side);
+    if (surfaceZ >= top) return body;
+    // Remove the curved returns as well as the straight wall and stacking lip.
+    // Use the entire footprint, independent of the margins for panes and patterns.
+    const edge = outer + openEndInset;
+    body = k.cut(body, orient(k.block([outer - 0.1, -half - 0.1, surfaceZ], [edge, half + 0.1, top + 0.1])));
+    if (!r) return body;
+
+    // A quarter circle in the side elevation, tangent to the new end and the rim.
+    // Restrict each cut to one side rail so dividers keep their square ends.
+    const depth = area.stackable ? seatInset : wallThickness;
+    const path: (Pt | SideArc)[] = [
+      [edge - 0.1, top - r], [edge, top - r],
+      { center: [edge + r, top - r], end: [edge + r, top],
+        mid: [edge + r - r / Math.SQRT2, top - r + r / Math.SQRT2] },
+      [edge + r, top + 0.1], [edge - 0.1, top + 0.1],
+    ];
+    for (const [i, present] of ends.entries()) {
+      if (!present) continue;
+      const cutter = k.sidePrism(path, i === 0 ? half - depth : -half - 0.1, depth + 0.1);
+      body = k.cut(body, side === "front" ? cutter : k.rotateZ(cutter, rotation[side] - 90));
+    }
+    return body;
+  }
 
   if (feature.kind === "cutout") {
     const depth = area.stackable ? seatInset : wallThickness;
