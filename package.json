@@ -1,5 +1,5 @@
 {
-  "name": "gridfinity-workshop",
+  "name": "gridfinity-gridform",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -20,7 +20,8 @@
     "react-dom": "^19.1.0",
     "replicad": "^0.20.0",
     "replicad-opencascadejs": "^0.20.0",
-    "three": "0.170.0"
+    "three": "0.170.0",
+    "zod": "4.6.5"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

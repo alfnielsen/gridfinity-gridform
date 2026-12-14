@@ -8,8 +8,11 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-700.css";
 import { App } from "./App";
 import "./style.css";
-import { loadProjectHistory } from "./projectStorage";
+import { loadWorkspace, type Model } from "./projectStorage";
+
 const root = createRoot(document.getElementById("root")!);
-loadProjectHistory().then((history) =>
-  root.render(<App initialHistory={history} />),
-);
+// A new key resets feature drafts, tool state, workers and the camera together.
+function open(model: Model) {
+  root.render(<App key={model.id} model={model} onOpen={open} />);
+}
+loadWorkspace().then(open);

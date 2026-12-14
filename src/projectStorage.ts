@@ -1,51 +1,88 @@
-import {
-  parseHistory,
-  serializeHistory,
-  startHistory,
-  type ChangeHistory,
-} from "./history";
-import { initialProject, titles, type Project } from "./model";
+import { parseHistory, serializeHistory, startHistory, type ChangeHistory } from "./history";
+import { initialProject, titles, uid, type Project } from "./model";
+import { modelFile } from "./modelFile";
 
-function isProject(value: Project | undefined): boolean {
-  return (
-    !!value &&
-    Object.hasOwn(titles, value.mode) &&
-    !!value.presets?.grid &&
-    !!value.presets.box &&
-    !!value.presets.custom &&
-    Array.isArray(value.steps)
-  );
-}
-
-const fallbackKey = "gridform.history.pending.v1";
-let pending: ChangeHistory<Project> | null = null;
-
-function isHistory(
-  saved: ChangeHistory<Project> | null | undefined,
-): saved is ChangeHistory<Project> {
-  return (
-    !!saved &&
-    Number.isInteger(saved.index) &&
-    !!saved.entries?.[saved.index] &&
-    saved.entries.every(
-      (e) => typeof e.label === "string" && isProject(e.value),
-    )
-  );
-}
-
-// A reload can interrupt an asynchronous IndexedDB write. Keep the latest
-// revision synchronously on page exit if its transaction is still pending.
-window.addEventListener("pagehide", () => {
-  if (pending) {
-    try {
-      localStorage.setItem(fallbackKey, serializeHistory(pending));
-    } catch {}
-  }
-});
-
-// IndexedDB's structured clone preserves the shared, immutable parts of revisions.
+type History = ChangeHistory<Project>;
+export type Model = { id: string; name: string; history: History; blank?: boolean };
+const prefix = "gridform.model.v1.";
+const activeKey = "gridform.active.v1";
+const legacyProject = "gridform.project.v1";
+const legacyId = "history";
+const backupKey = (id: string) =>
+  "gridform.history.pending.v1" + (id === legacyId ? "" : "." + id);
 let database: IDBDatabase | undefined;
-export async function loadProjectHistory(): Promise<ChangeHistory<Project>> {
+const pending = new Map<string, History>();
+
+function isProject(value: Project | undefined): value is Project {
+  return !!value && Object.hasOwn(titles, value.mode) && !!value.presets?.grid &&
+    !!value.presets.box && !!value.presets.custom && Array.isArray(value.steps);
+}
+
+function isHistory(saved: History | undefined): saved is History {
+  return !!saved && Number.isInteger(saved.index) && Array.isArray(saved.entries) &&
+    !!saved.entries[saved.index] && saved.entries.every(
+      (e) => typeof e.label === "string" && isProject(e.value),
+    );
+}
+
+export function savedModels() {
+  const models: { id: string; name: string }[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(prefix)) continue;
+    try {
+      const { name } = JSON.parse(localStorage.getItem(key)!);
+      if (typeof name === "string" && name.trim())
+        models.push({ id: key.slice(prefix.length), name });
+    } catch { /* An unreadable record should not hide the rest of the library. */ }
+  }
+  return models.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
+export function uniqueName(name: string, except?: string) {
+  const names = new Set(savedModels().filter(m => m.id !== except).map(m => m.name));
+  let candidate = name;
+  for (let i = 2; names.has(candidate); i++) candidate = name + " (" + i + ")";
+  return candidate;
+}
+
+export function newModel(name = "Untitled model", project?: Project): Model {
+  return {
+    id: uid(), name: uniqueName(name), blank: !project,
+    history: startHistory(project ? "Imported model" : "New model", project ?? initialProject()),
+  };
+}
+
+async function readHistory(id: string): Promise<History | undefined> {
+  if (pending.has(id)) return pending.get(id);
+  try {
+    const backup = parseHistory(localStorage.getItem(backupKey(id)) || "null");
+    if (isHistory(backup)) return backup;
+  } catch {}
+  if (!database) return;
+  try {
+    const saved = await new Promise<History>((resolve, reject) => {
+      const read = database!.transaction("project").objectStore("project").get(id);
+      read.onsuccess = () => resolve(read.result);
+      read.onerror = () => reject(read.error);
+    });
+    if (isHistory(saved)) return saved;
+  } catch {}
+}
+
+export async function openModel(id: string): Promise<Model> {
+  const record = JSON.parse(localStorage.getItem(prefix + id) || "null");
+  if (typeof record?.name !== "string") throw Error("Model unavailable.");
+  const { name, project } = record;
+  const history = await readHistory(id);
+  // A reload can interrupt the async history write after the snapshot was saved.
+  if (history && (!project || JSON.stringify(history.entries[history.index].value) === JSON.stringify(project)))
+    return { id, name, history };
+  if (!isProject(project)) throw Error("Model data unavailable.");
+  return { id, name, history: startHistory("Saved model", project) };
+}
+
+export async function loadWorkspace(): Promise<Model> {
   try {
     database = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = indexedDB.open("gridform", 1);
@@ -55,53 +92,68 @@ export async function loadProjectHistory(): Promise<ChangeHistory<Project>> {
     });
   } catch {}
   try {
-    const fallback = parseHistory(localStorage.getItem(fallbackKey) || "null");
-    if (isHistory(fallback)) return fallback;
+    const active = localStorage.getItem(activeKey);
+    const models = savedModels();
+    if (active && models.some(m => m.id === active)) return await openModel(active);
+    if (models.length) return await openModel(models[0].id);
+    // Reuse the old single-project history key, including any interrupted save.
+    const history = await readHistory(legacyId);
+    if (history) return { id: legacyId, name: "My model", history };
+    const saved = JSON.parse(localStorage.getItem(legacyProject) || "null");
+    if (isProject(saved))
+      return { id: legacyId, name: "My model", history: startHistory("Saved project", saved) };
   } catch {}
-  try {
-    const saved = await new Promise<ChangeHistory<Project> | undefined>(
-      (resolve, reject) => {
-        const read = database!
-          .transaction("project")
-          .objectStore("project")
-          .get("history");
-        read.onsuccess = () => resolve(read.result);
-        read.onerror = () => reject(read.error);
-      },
-    );
-    if (isHistory(saved)) return saved;
-  } catch {}
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem("gridform.project.v1") || "null",
-    );
-    if (isProject(saved)) return startHistory("Saved project", saved);
-  } catch {}
-  return startHistory("New project", initialProject());
+  return { id: uid(), name: "Untitled model", blank: true, history: startHistory("New model", initialProject()) };
 }
 
-export async function saveProjectHistory(
-  history: ChangeHistory<Project>,
-): Promise<void> {
-  pending = history;
+// Keep shared immutable image sources across revisions in IndexedDB. A
+// synchronous per-model backup covers interrupted or unavailable transactions.
+if (typeof window !== "undefined") window.addEventListener("pagehide", () => {
+  for (const [id, history] of pending) {
+    try { localStorage.setItem(backupKey(id), serializeHistory(history)); } catch {}
+  }
+});
+
+async function writeHistory(id: string, history?: History) {
+  if (history) pending.set(id, history);
+  else pending.delete(id);
   try {
     await new Promise<void>((resolve, reject) => {
-      if (!database) throw Error("History storage unavailable");
+      if (!database) return reject(Error("History storage unavailable"));
       const tx = database.transaction("project", "readwrite");
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
-      tx.objectStore("project").put(history, "history");
-      tx.commit();
+      const store = tx.objectStore("project");
+      if (history) store.put(history, id);
+      else store.delete(id);
     });
-    if (pending === history) {
-      pending = null;
-      try {
-        localStorage.removeItem(fallbackKey);
-      } catch {}
-    }
-  } catch (error) {
-    if (pending !== history) return;
-    localStorage.setItem(fallbackKey, serializeHistory(history));
-    pending = null;
+    if (pending.get(id) === history) localStorage.removeItem(backupKey(id));
+  } catch {
+    if (history && pending.get(id) === history)
+      localStorage.setItem(backupKey(id), serializeHistory(history));
+  } finally {
+    if (pending.get(id) === history) pending.delete(id);
   }
+}
+
+export async function saveModel({ id, name, history }: Model) {
+  const project = history.entries[history.index].value;
+  try {
+    localStorage.setItem(prefix + id, JSON.stringify(modelFile(name, project)));
+  } catch (error) {
+    // Large embedded photos may exceed localStorage. Keep a small library
+    // entry and use the full revision in IndexedDB for these models.
+    if (!database) throw error;
+    localStorage.setItem(prefix + id, JSON.stringify({ name }));
+  }
+  localStorage.setItem(activeKey, id);
+  await writeHistory(id, history);
+}
+
+export async function deleteModel(id: string) {
+  localStorage.removeItem(prefix + id);
+  localStorage.removeItem(backupKey(id));
+  if (id === legacyId) localStorage.removeItem(legacyProject);
+  if (localStorage.getItem(activeKey) === id) localStorage.removeItem(activeKey);
+  await writeHistory(id);
 }

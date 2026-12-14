@@ -2,12 +2,12 @@
 
 Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. Start with a preset, adjust the fit in 3D and export an STL or 3MF file for your slicer. No CAD experience is required.
 
-[![Try Gridform in your browser](docs/images/try-gridform.svg)](https://alfnielsen.github.io/gridfinity-module-maker/)
+[![Try Gridform in your browser](docs/images/try-gridform.svg)](https://alfnielsen.github.io/gridfinity-gridform/)
 
-[![License: MIT](public/license-mit.svg)](LICENSE) [![GitHub Repo stars](public/github-repo.svg)](https://github.com/alfnielsen/gridfinity-module-maker)
+[![License: MIT](public/license-mit.svg)](LICENSE) [![GitHub Repo stars](public/github-repo.svg)](https://github.com/alfnielsen/gridfinity-gridform)
 
 <!-- When the repository is public, replace public/github-repo.svg above with
-https://img.shields.io/github/stars/alfnielsen/gridfinity-module-maker?style=flat&logo=github&logoColor=white&label=Repo%20%E2%98%85&color=007ec6
+https://img.shields.io/github/stars/alfnielsen/gridfinity-gridform?style=flat&logo=github&logoColor=white&label=Repo%20%E2%98%85&color=007ec6
 -->
 
 [Base grids](#base-grids) · [Boxes](#boxes) · [Handles](#base-grid-handles) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
@@ -469,7 +469,7 @@ To publish the current version of `main`, open **Actions → Promote main to rel
 
 Direct pushes to `release` also publish the site. To redeploy the existing release, open **Actions → Deploy Gridform to GitHub Pages → Run workflow** and select `release`.
 
-The build uses relative URLs so it works under `/gridfinity-module-maker/` or at a domain root.
+The build uses relative URLs so it works under `/gridfinity-gridform/` or at a domain root.
 
 ### How Gridform works
 

@@ -346,13 +346,7 @@ export type Pattern = {
 };
 export type Step = Sketch | Operation | Finish | PushPull | Pattern;
 export type ModelVariable = SketchVariable & { target?: { id: string; label: string } };
-export type Project = {
-  mode: Mode;
-  presets: Record<Mode, Params>;
-  steps: Step[];
-  moduleSteps?: Partial<Record<Mode, Step[]>>;
-  parameters?: Partial<Record<Mode, ModelVariable[]>>;
-};
+export type Project = import("./gridform-model").GridformProject;
 // Legacy projects store only the Cut-out operations.
 export function stepsFor(doc: Project): Step[] {
   return doc.mode === "custom" ? doc.steps : doc.moduleSteps?.[doc.mode] ?? [];

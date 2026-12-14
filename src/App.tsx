@@ -29,7 +29,8 @@ import {
   historyShortcut,
   deleteShortcut,
 } from "./history";
-import { saveProjectHistory } from "./projectStorage";
+import type { Model } from "./projectStorage";
+import { ModelControls } from "./ModelControls";
 import { numberField } from "./numberField";
 import { WallEditor } from "./WallEditor";
 import { SideFields } from "./SideFields";
@@ -77,7 +78,7 @@ const SketchEditor = lazy(async () => ({
   default: (await import("./SketchEditor")).SketchEditor,
 }));
 
-const repository = "alfnielsen/gridfinity-module-maker";
+const repository = "alfnielsen/gridfinity-gridform";
 
 function RepoBadge() {
   const [stars, setStars] = useState<number | "private">();
@@ -320,11 +321,12 @@ const settingNames: Record<keyof Params, string> = {
   surfaceOffset: "Surface offset",
 };
 export function App({
-  initialHistory,
+  model, onOpen,
 }: {
-  initialHistory: ChangeHistory<Project>;
+  model: Model;
+  onOpen: (model: Model) => void;
 }) {
-  const [history, setHistory] = useState(initialHistory);
+  const [history, setHistory] = useState(model.history);
   const [through, setThrough] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
@@ -396,7 +398,8 @@ export function App({
     setFeatureHistory((h) => h && recordChanges(h, [{ label, value }]));
   }
   const [note, setNote] = useState(""),
-    [storageOk, setStorageOk] = useState(true);
+    [saveStatus, setSaveStatus] = useState("");
+  const [switching, setSwitching] = useState(false);
   const previewWorker = useRef<Worker | null>(null);
   const exportWorker = useRef<Worker | null>(null);
   const generation = useRef(0);
@@ -554,20 +557,6 @@ export function App({
     // On narrow screens the modeling controls sit below the drawing.
     if ((pick || sketch) && workbench.current) workbench.current.scrollTop = 0;
   }, [pick, sketch]);
-  useLayoutEffect(() => {
-    let current = true;
-    saveProjectHistory(history).then(
-      () => {
-        if (current) setStorageOk(true);
-      },
-      () => {
-        if (current) setStorageOk(false);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [history]);
   useEffect(() => () => {
     previewWorker.current?.terminate();
     previewWorker.current = null;
@@ -612,6 +601,7 @@ export function App({
   }, [displayed, exact]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (switching) return;
       if (direct) {
         if (e.key === "Escape") setDirect(null);
         return;
@@ -777,7 +767,7 @@ export function App({
   useLayoutEffect(() => {
     setCollapsed(false);
   }, [active, mode, pending, rolling, sketch]);
-  const modalOpen = !!help;
+  const modalOpen = !!help || switching;
   const bindings=doc.parameters?.[mode]?.filter(v=>v.target?.id===active);
   const dimensions = useMemo(() =>
     panel || sketch || pick || rolling || adding || modalOpen || (!ready && !direct && !error) ? [] :
@@ -940,7 +930,7 @@ export function App({
           <span>Gridform</span>
         </div>
         <div className="brand-divider" />
-        <span className="product">Gridfinity module maker</span>
+        <span className="product">Gridfinity Designer</span>
         <div className="module-list" role="group" aria-label="Module type">
           {(["grid", "box", "custom"] as const).map((m) => (
             <button
@@ -963,7 +953,7 @@ export function App({
           <button
             className="help"
             aria-label="Help"
-            title="Workshop help"
+            title="Gridform help"
             onClick={() => setHelp(true)}
           >
             <CircleHelp size={18} />
@@ -980,6 +970,15 @@ export function App({
       </header>
       <main ref={workbench} className="workbench" inert={modalOpen}>
         <aside inert={!!direct} className="inspector" ref={inspector} aria-label="Feature settings">
+          <ModelControls
+            model={model}
+            history={history}
+            onOpen={onOpen}
+            onStatus={setSaveStatus}
+            onSwitching={setSwitching}
+            hidden={!!panel || !!sketch}
+            disabled={pending || !!pick || !!exporting || rolling || !!direct}
+          />
           {panel && ActiveIcon ? (
             <>
               <div className="inspector-head">
@@ -1847,8 +1846,8 @@ export function App({
         </span>
         {!direct && !sketch && !pending && !rolling && (
           <span className="save-status">
-            <Check size={12} />
-            {storageOk ? "Saved locally" : "Session only"}
+            {saveStatus === "Saved locally" && <Check size={12} />}
+            {saveStatus}
           </span>
         )}
         <div className="model-stats push">
@@ -1877,7 +1876,7 @@ export function App({
         <div className="scrim">
           <section className="small-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
             <header>
-              <h2 id="help-title">Workshop help</h2>
+              <h2 id="help-title">Gridform help</h2>
               <button
                 autoFocus
                 className="icon-btn"
