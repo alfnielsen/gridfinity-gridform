@@ -12,6 +12,24 @@ https://img.shields.io/github/stars/alfnielsen/gridfinity-gridform?style=flat&lo
 
 [Base grids](#base-grids) · [Boxes](#boxes) · [Handles](#base-grid-handles) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Saved models](#saved-models) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
 
+## 3D editor
+
+![Gridform editor showing a divided box labeled M3 SCREWS, with the feature timeline on the left and editable dimensions on the 3D model](docs/images/gridform-editor.png)
+
+[Make this two-compartment screw organizer](#make-your-first-box)
+
+## Sketch editor
+
+![Gridform sketch editor with two blue outlines over a reference drawing of ring spanners, image opacity controls on the left and arc dimensions on the right](docs/images/sketch-reference-image.png)
+
+[Trace the spanners to make a tool insert](#from-a-reference-image-to-a-tool-insert)
+
+## Image calibration
+
+![The calibration line spans the two marks on the spanner drawing, with Known length set to 50 mm](docs/images/sketch-calibration.png)
+
+[Set the scale of a reference image](#edit-a-sketch)
+
 ## What you can make
 
 Gridfinity is a modular storage system. A base grid holds your boxes and inserts in place so you can rearrange a drawer without reprinting the whole organizer.
@@ -67,9 +85,7 @@ For clear panels, export **3MF** and assign transparent filament to the named wa
 
 Start with a photo or drawing of your tools. For these ring spanners, trace just the outside edges. That gives each tool a continuous recess, even under the holes in the heads.
 
-![Gridform sketch editor with two blue outlines over a reference drawing of ring spanners, image opacity controls on the left and arc dimensions on the right](docs/images/sketch-reference-image.png)
-
-Download the [ring spanner drawing](docs/examples/ring-spanners.svg) to try it yourself.
+Download the [ring spanner drawing](docs/examples/ring-spanners.svg) to recreate the [sketch shown above](#sketch-editor).
 
 1. Choose **Cut-out**, set **3 columns**, **2 rows** and **3 height units**, then choose **Add feature → New sketch** and click the top face.
 2. Choose **Add reference image** and open the drawing. In **Calibrate image**, drag a line between the two scale marks, enter **50 mm** and choose **Apply scale**.
@@ -93,9 +109,7 @@ Compare how **Pocket cut** and **Extrude** use the same sketch.
 
 ## Make your first box
 
-![Gridform editor showing a divided box labeled M3 SCREWS, with the feature timeline on the left and editable dimensions on the 3D model](docs/images/gridform-editor.png)
-
-To recreate the screw organizer in the editor screenshot, [run Gridform locally](#run-locally) and choose **New model → Box**.
+To recreate the [screw organizer in the 3D editor](#3d-editor), [run Gridform locally](#run-locally) and choose **New model → Box**.
 
 1. Set **Columns** to **3**, **Rows** to **2** and **Height units** to **4**. Check **Model envelope** for the outside dimensions, including the stacking rim.
 2. Choose **Add feature → Finger scoop** so small parts slide up the front wall. Then add a **Partition** and leave it at **50%** for two equal compartments.
@@ -329,7 +343,7 @@ For precise placement, scroll over a detail to zoom or use **+** and **−**. Ho
 
 Choose **Apply scale** to resize the image around its center and remember the line for the next calibration. The sketch keeps its original image opacity and vectors. Escape leaves the measurement in place. Choose **Cancel** to return without saving the measurement.
 
-![The calibration line spans the two marks on the spanner drawing, with Known length set to 50 mm](docs/images/sketch-calibration.png)
+See the [50 mm calibration example](#image-calibration).
 
 Each sketch can store one reference image locally. Choose **Sketch only** to save it before drawing. You can replace or remove the image without changing your vectors. Only sketch geometry contributes to the 3D model and SolidCraft, STEP, STL or 3MF exports. Editable Gridform JSON files include reference images.
 
