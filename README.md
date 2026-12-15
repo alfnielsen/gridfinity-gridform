@@ -1,16 +1,33 @@
 # Gridform
 
-Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. Choose a template or **New model** in the library, adjust the fit in 3D and export STL or 3MF for printing, STEP for CAD, or a SolidCraft design for further editing. No CAD experience is required.
+Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. No CAD experience is required.
 
-[![Try Gridform in your browser](docs/images/try-gridform.svg)](https://alfnielsen.github.io/gridfinity-gridform/)
+<p align="center">
+  <br>
+  <a href="https://alfnielsen.github.io/gridfinity-gridform/"><img src="docs/images/try-gridform.svg" alt="Try Gridform in your browser"></a>
+  <br><br>
+</p>
 
-[![License: MIT](public/license-mit.svg)](LICENSE) [![GitHub Repo stars](public/github-repo.svg)](https://github.com/alfnielsen/gridfinity-gridform)
+<p align="center">
+  <a href="LICENSE"><img src="public/license-mit.svg" alt="License: MIT"></a>
+  <a href="https://github.com/alfnielsen/gridfinity-gridform"><img src="public/github-repo.svg" alt="GitHub Repo stars"></a>
+</p>
 
 <!-- When the repository is public, replace public/github-repo.svg above with
 https://img.shields.io/github/stars/alfnielsen/gridfinity-gridform?style=flat&logo=github&logoColor=white&label=Repo%20%E2%98%85&color=007ec6
 -->
 
+**Library** — Browse [320 prebuilt models](#saved-models), from divided boxes and tool holders to kitchen organizers. Open a model and download it as is, or adjust the dimensions, pockets and labels in your own copy. Choose **New model** to start from scratch.
+
+**Export options** — For 3D printing, choose **STL** for a single mesh, **3MF** for multicolor prints or **STEP** if your slicer accepts CAD solids. To take the design further, export a **SolidCraft** (`.sc`) file and edit the sketches, parameters and feature history in SolidCraft.
+
 [Base grids](#base-grids) · [Boxes](#boxes) · [Handles](#base-grid-handles) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Saved models](#saved-models) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
+
+## Model library
+
+![Gridform Library showing 10 of 320 prebuilt models, including an AA battery holder, a divided bin, an adjustable wrench insert and a bench chisel rack](docs/images/gridform-library.png)
+
+[Find a template and customize your own copy](#saved-models)
 
 ## 3D editor
 
