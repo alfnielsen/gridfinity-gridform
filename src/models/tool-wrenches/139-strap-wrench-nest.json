@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Strap wrench nest",
+  "tags": ["tool-holder", "wrench-and-socket", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.061Z",
   "project": {
     "mode": "custom",

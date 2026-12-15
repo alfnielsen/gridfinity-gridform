@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Thread pitch gauge holder",
+  "tags": ["tool-holder", "measuring", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.093Z",
   "project": {
     "mode": "custom",

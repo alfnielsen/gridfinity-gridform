@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Label bridge organizer",
+  "tags": ["box", "label", "divider", "stackable"],
   "timestamp": "2026-12-15T08:53:00.072Z",
   "project": {
     "mode": "box",

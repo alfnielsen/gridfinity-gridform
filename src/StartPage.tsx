@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight, Box, Boxes, ChevronDown, Clock3, DraftingCompass, Download, Grid2X2,
-  FolderOpen, LayoutGrid, ListFilter, Plus, Search, Upload, X,
+  FolderOpen, LayoutGrid, ListFilter, Plus, Search, Tags, Upload, X,
 } from "lucide-react";
 import { MainNavigation, type StartView } from "./Brand";
 import { initialProject, type Mode, type Project } from "./model";
 import { ModuleButtons, typeNames } from "./ModuleButtons";
 import { validateModel } from "./importModel";
 import { isNewModel } from "./modelFile";
+import { matchesModel, normalizeTags } from "./modelTags";
 import { importModel, libraryModels, newModel, openModel, recentModels, type LibraryEntry, type Model } from "./projectStorage";
 import { collectionGroups, matchesCollection } from "./templateCollections";
 import "./startPage.css";
@@ -42,6 +43,7 @@ type Card = {
   id: string;
   section: string;
   name: string;
+  tags: string[];
   mode?: Mode;
   project?: Project;
   timestamp?: string;
@@ -56,14 +58,14 @@ const parts = import.meta.glob<string>("./models/*/*.zip", { eager: true, query:
 const previews = import.meta.glob<string>("./models/*/*.webp", { eager: true, import: "default" });
 const templates: Card[] = Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).flatMap(([path, json]) => {
   try {
-    const { name, project, timestamp } = validateModel(json);
+    const { name, project, timestamp, tags = [] } = validateModel(json);
     const collection = path.split("/")[2];
     return [{
       id: path, section: homeSections.some(({ id }) => id === collection) ? collection : "collections",
-      collection, name, project, mode: project.mode, timestamp,
+      collection, name, tags, project, mode: project.mode, timestamp,
       parts: parts[path.replace(/\.json$/, ".zip")],
       preview: previews[path.replace(/\.json$/, ".webp")],
-      load: () => newModel(name, structuredClone(project), timestamp),
+      load: () => newModel(name, structuredClone(project), timestamp, tags),
     }];
   } catch (error) {
     console.error("Could not load template", path, error);
@@ -116,23 +118,26 @@ export function StartPage({ initialView, onOpen }: {
   const [recent] = useState(recentCards);
   const [saved, setSaved] = useState<Card[]>([]);
   const [collection, setCollection] = useState("");
+  const [tag, setTag] = useState("");
   const [type, setType] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
-  const query = search.trim().toLowerCase();
-  const filtering = !!(query || type || collection);
+  const filtering = !!(search.trim() || type || collection || tag);
   const sections = inLibrary ? librarySections : filtering
     ? [...homeSections, { id: "collections", title: "Library templates", icon: LayoutGrid }]
     : homeSections;
   // Show recent additions until there is local history. Search each template once.
   const suggestions = !inLibrary && !recent.length && !filtering ? latestTemplates() : [];
   const cards = inLibrary ? [...saved, ...libraryTemplates] : [...recent, ...suggestions, ...templates];
+  const tags = inLibrary
+    ? normalizeTags(cards.flatMap(card => card.tags)).sort((a, b) => a.localeCompare(b))
+    : [];
   const matches = cards.filter(card =>
     matchesCollection(collection, card.collection) &&
-    (!type || card.mode === type) && card.name.toLowerCase().includes(query));
+    (!type || card.mode === type) && matchesModel(card, search, tag));
 
   useEffect(() => {
     if (!inLibrary) return;
@@ -149,6 +154,12 @@ export function StartPage({ initialView, onOpen }: {
     setSearch("");
     setType("");
     setCollection("");
+    setTag("");
+  }
+
+  function toggleTag(value: string) {
+    setTag(tag === value ? "" : value);
+    window.scrollTo(0, 0);
   }
 
   function navigate(next: StartView) {
@@ -193,9 +204,18 @@ export function StartPage({ initialView, onOpen }: {
           <div className="library-filters">
             <label>
               <Search size={17} />
-              <input type="search" aria-label="Search models" placeholder="Search models" value={search}
+              <input type="search" aria-label="Search models" placeholder="Search names or tags" value={search}
                 onChange={e => setSearch(e.target.value)} />
             </label>
+            {inLibrary && (
+              <label className="tag-filter">
+                <Tags size={17} />
+                <select aria-label="Filter by tag" value={tag} onChange={e => setTag(e.target.value)}>
+                  <option value="">All tags</option>
+                  {tags.map(value => <option key={value} value={value.toLowerCase()}>{value}</option>)}
+                </select>
+              </label>
+            )}
             {inLibrary && (
               <label className="collection-filter">
                 <select aria-label="Filter by collection" value={collection} onChange={e => setCollection(e.target.value)}>
@@ -269,15 +289,24 @@ export function StartPage({ initialView, onOpen }: {
                       </span>
                     </button>
                   );
-                  if (!inLibrary || !card.parts) return button;
+                  if (!inLibrary) return button;
                   return (
-                    <div className="multipart-card" key={card.id}>
+                    <div className="library-card" key={card.id}>
                       {button}
-                      <a href={card.parts} download={card.name + " parts.zip"}
+                      {card.tags.length > 0 && <div className="tag-list">
+                        {card.tags.map(value => {
+                          const key = value.toLowerCase();
+                          return <button key={key} title={value} aria-label={"Filter by tag " + value}
+                            aria-pressed={tag === key} onClick={() => toggleTag(key)}>
+                            <span>{value}</span>
+                          </button>;
+                        })}
+                      </div>}
+                      {card.parts && <a href={card.parts} download={card.name + " parts.zip"}
                         aria-label={"Download extra parts for " + card.name}
                         title="Extra STL parts for the original template dimensions">
                         <Download size={15} /> Extra parts
-                      </a>
+                      </a>}
                     </div>
                   );
                 })}

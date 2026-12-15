@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Yarn ball cradle",
+  "tags": ["crafts", "yarn", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.015Z",
   "project": {
     "mode": "custom",

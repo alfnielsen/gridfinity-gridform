@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Nested gasket box",
+  "tags": ["box", "seals", "stackable"],
   "timestamp": "2026-12-15T08:53:00.056Z",
   "project": {
     "mode": "box",

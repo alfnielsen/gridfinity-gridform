@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Checkerboard floor grid",
+  "tags": ["base-grid", "drawer", "floor"],
   "timestamp": "2026-12-15T08:53:00.043Z",
   "project": {
     "mode": "grid",

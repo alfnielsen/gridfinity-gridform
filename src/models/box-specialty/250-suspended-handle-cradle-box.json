@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Suspended handle cradle box",
+  "tags": ["box", "cradle"],
   "timestamp": "2026-12-15T08:53:00.050Z",
   "project": {
     "mode": "box",

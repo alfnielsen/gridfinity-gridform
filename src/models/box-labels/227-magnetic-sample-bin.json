@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Magnetic sample bin",
+  "tags": ["box", "label", "magnetic", "stackable"],
   "timestamp": "2026-12-15T08:53:00.073Z",
   "project": {
     "mode": "box",

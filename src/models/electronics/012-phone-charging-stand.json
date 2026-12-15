@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Phone charging stand",
+  "tags": ["electronics", "charging", "cut-out"],
   "timestamp": "2026-12-15T00:00:01.088Z",
   "project": {
     "mode": "custom",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Game controller stand",
+  "tags": ["games", "gaming", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.006Z",
   "project": {
     "mode": "custom",

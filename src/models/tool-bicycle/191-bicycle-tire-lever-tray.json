@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Bicycle tire lever tray",
+  "tags": ["tool-holder", "bicycle", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.159Z",
   "project": {
     "mode": "custom",

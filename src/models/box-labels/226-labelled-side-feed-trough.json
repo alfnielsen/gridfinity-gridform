@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Labelled side feed trough",
+  "tags": ["box", "label", "open-side"],
   "timestamp": "2026-12-15T08:53:00.074Z",
   "project": {
     "mode": "box",

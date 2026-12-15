@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "USB flash drive rack",
+  "tags": ["electronics", "usb", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.085Z",
   "project": {
     "mode": "custom",

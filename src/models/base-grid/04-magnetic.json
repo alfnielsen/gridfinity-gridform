@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Magnetic grid",
+  "tags": ["base-grid", "magnetic"],
   "timestamp": "2026-12-10T10:00:00.000Z",
   "project": {
     "mode": "grid",

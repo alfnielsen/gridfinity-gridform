@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Tablet and e-reader stand",
+  "tags": ["electronics", "tablet", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.080Z",
   "project": {
     "mode": "custom",

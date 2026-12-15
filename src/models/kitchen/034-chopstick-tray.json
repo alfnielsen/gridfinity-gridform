@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Chopstick tray",
+  "tags": ["kitchen", "cutlery", "box"],
   "timestamp": "2026-12-15T00:00:00.066Z",
   "project": {
     "mode": "box",

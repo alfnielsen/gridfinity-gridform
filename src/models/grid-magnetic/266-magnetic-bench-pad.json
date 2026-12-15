@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Magnetic bench pad",
+  "tags": ["base-grid", "magnetic", "feet"],
   "timestamp": "2026-12-15T08:53:00.034Z",
   "project": {
     "mode": "grid",

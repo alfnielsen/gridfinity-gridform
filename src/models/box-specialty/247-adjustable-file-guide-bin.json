@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Adjustable file guide bin",
+  "tags": ["box", "divider", "extra-parts"],
   "timestamp": "2026-12-15T08:53:00.053Z",
   "project": {
     "mode": "box",

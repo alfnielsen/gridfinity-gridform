@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Interchangeable blade driver kit",
+  "tags": ["tool-holder", "driver", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.071Z",
   "project": {
     "mode": "custom",

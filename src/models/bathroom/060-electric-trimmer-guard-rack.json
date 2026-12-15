@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Electric trimmer guard rack",
+  "tags": ["bathroom", "grooming", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.040Z",
   "project": {
     "mode": "custom",

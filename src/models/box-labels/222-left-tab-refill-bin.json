@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Left tab refill bin",
+  "tags": ["box", "label"],
   "timestamp": "2026-12-15T08:53:00.078Z",
   "project": {
     "mode": "box",

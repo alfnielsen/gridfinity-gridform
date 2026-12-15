@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Twin grip parts carrier",
+  "tags": ["base-grid", "carrier", "handle"],
   "timestamp": "2026-12-15T08:53:00.169Z",
   "project": {
     "mode": "grid",

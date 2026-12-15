@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "PCB vise and helping hands base",
+  "tags": ["tool-holder", "electrical", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.030Z",
   "project": {
     "mode": "custom",

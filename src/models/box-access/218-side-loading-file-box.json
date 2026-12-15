@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Side loading file box",
+  "tags": ["box", "easy-access", "divider"],
   "timestamp": "2026-12-15T08:53:00.082Z",
   "project": {
     "mode": "box",

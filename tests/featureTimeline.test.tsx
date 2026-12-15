@@ -93,6 +93,38 @@ test("Box starts with the base alone and keeps partitions available after adding
   expect(html.match(/class="node-icon"/g)).toHaveLength(items.length);
 });
 
+test("Cut-out offers magnet pockets and screw holes as independent foot features", () => {
+  const doc = initialProject();
+  doc.mode = "custom";
+  const p = doc.presets.custom;
+  const library = renderToStaticMarkup(
+    <BoxFeatureEditor
+      mode="custom"
+      active="add"
+      params={p}
+      manage={() => {}}
+      select={() => {}}
+      change={() => {}}
+    >
+      {null}
+    </BoxFeatureEditor>,
+  );
+  expect(library).toContain("Add magnet pockets");
+  expect(library).toContain("Add screw holes");
+  expect(library).not.toContain("Add finger scoop");
+  for (const kind of ["magnets", "screws"]) {
+    Object.assign(p, boxFeatureChange(p, "custom", kind, "add"));
+    expect(boxFeatureChange(p, "custom", kind, "add")).toEqual({});
+  }
+  expect(timelineItems(doc).map((i) => i.id)).toEqual(["base", "magnets", "screws"]);
+  expect(p).toMatchObject({ magnets: true, screws: true });
+  Object.assign(p, boxFeatureChange(p, "custom", "magnets", "toggle"));
+  expect(p).toMatchObject({ magnets: false, screws: true });
+  Object.assign(p, boxFeatureChange(p, "custom", "screws", "delete"));
+  Object.assign(p, boxFeatureChange(p, "custom", "magnets", "toggle"));
+  expect(p).toMatchObject({ magnets: true, screws: false });
+});
+
 test("Cut-out keeps preset settings separate from numbered operations and drafts", () => {
   const doc = initialProject();
   doc.mode = "custom";
@@ -180,11 +212,8 @@ test("older projects retain their configured customizations without unrelated en
     "screws",
   ]);
   doc.mode = "custom";
-  expect(
-    boxFeatureChange(doc.presets.custom, "custom", "screws", "add"),
-  ).toEqual({});
-  doc.presets.custom.label = true;
-  expect(timelineItems(doc).map((i) => i.id)).toEqual(["base", "label"]);
+  Object.assign(doc.presets.custom, { label: true, magnets: true, screws: true });
+  expect(timelineItems(doc).map((i) => i.id)).toEqual(["base", "label", "magnets", "screws"]);
 });
 
 test("sharing wall thickness leaves an unadded or suppressed editor out of the model", () => {

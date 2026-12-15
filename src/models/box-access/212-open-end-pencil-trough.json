@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Open end pencil trough",
+  "tags": ["box", "easy-access", "open-side"],
   "timestamp": "2026-12-15T08:53:00.088Z",
   "project": {
     "mode": "box",

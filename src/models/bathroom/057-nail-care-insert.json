@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Nail care insert",
+  "tags": ["bathroom", "manicure", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.043Z",
   "project": {
     "mode": "custom",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Pass through saddle bin",
+  "tags": ["box", "easy-access"],
   "timestamp": "2026-12-15T08:53:00.080Z",
   "project": {
     "mode": "box",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Stackable solid floor grid",
+  "tags": ["base-grid", "stackable"],
   "timestamp": "2026-12-15T08:53:00.002Z",
   "project": {
     "mode": "grid",

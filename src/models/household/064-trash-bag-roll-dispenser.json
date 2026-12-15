@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Trash bag roll dispenser",
+  "tags": ["household", "bags", "cut-out", "extra-parts"],
   "timestamp": "2026-12-15T00:00:00.036Z",
   "project": {
     "mode": "custom",

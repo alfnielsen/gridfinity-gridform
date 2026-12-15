@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Vacuum attachment rack",
+  "tags": ["household", "cleaning", "cut-out", "extra-parts"],
   "timestamp": "2026-12-15T00:00:00.033Z",
   "project": {
     "mode": "custom",

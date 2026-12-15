@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Caulk finishing tool tray",
+  "tags": ["tool-holder", "finishing", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.010Z",
   "project": {
     "mode": "custom",

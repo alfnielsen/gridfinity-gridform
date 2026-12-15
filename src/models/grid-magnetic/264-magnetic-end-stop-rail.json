@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Magnetic end stop rail",
+  "tags": ["base-grid", "magnetic"],
   "timestamp": "2026-12-15T08:53:00.036Z",
   "project": {
     "mode": "grid",

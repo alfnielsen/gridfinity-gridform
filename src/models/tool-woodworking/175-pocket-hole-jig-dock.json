@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Pocket hole jig dock",
+  "tags": ["tool-holder", "woodworking", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.025Z",
   "project": {
     "mode": "custom",

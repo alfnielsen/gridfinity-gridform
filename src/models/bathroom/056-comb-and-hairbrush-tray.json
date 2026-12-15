@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Comb and hairbrush tray",
+  "tags": ["bathroom", "hair-care", "box", "divider"],
   "timestamp": "2026-12-15T00:00:00.044Z",
   "project": {
     "mode": "box",

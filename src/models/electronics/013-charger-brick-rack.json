@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Charger brick rack",
+  "tags": ["electronics", "charging", "box", "divider"],
   "timestamp": "2026-12-15T00:00:00.087Z",
   "project": {
     "mode": "box",

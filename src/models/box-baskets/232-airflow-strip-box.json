@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Airflow strip box",
+  "tags": ["box", "vented"],
   "timestamp": "2026-12-15T08:53:00.068Z",
   "project": {
     "mode": "box",

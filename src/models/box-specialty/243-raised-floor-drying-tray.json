@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Raised floor drying tray",
+  "tags": ["box", "drying"],
   "timestamp": "2026-12-15T08:53:00.057Z",
   "project": {
     "mode": "box",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Putty knife and spatula rack",
+  "tags": ["tool-holder", "finishing", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.014Z",
   "project": {
     "mode": "custom",

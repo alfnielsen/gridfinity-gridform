@@ -481,6 +481,18 @@ describe("Gridfinity solids", () => {
       expect(size[2]).toBeCloseTo(7 * units + 3.8, 3);
     }
   }, 30000);
+  test("Cut-out keeps a sketched pocket when both mounting features share the foot", () => {
+    const doc = fixture("custom");
+    const sketch = sketchOnTop(doc, [circle(5)], 21);
+    doc.steps = [sketch, { kind: "cut", id: "pocket", depth: 8, sketch: sketch.id }];
+    const original = measureVolume(buildModel(doc));
+    Object.assign(doc.presets.custom, { magnets: true, screws: true });
+    const shape = buildModel(doc);
+    const removed = 4 * Math.PI * (3.25 ** 2 * 2.4 + 1.5 ** 2 * (6 - 2.4));
+    expect(original - measureVolume(shape)).toBeCloseTo(removed, 4);
+    expect(solidCount(shape)).toBe(1);
+    checkSTL(binarySTL(modelMesh(shape)));
+  }, 30000);
   test("the underside cut leaves a ledge under each transparent ceiling without enlarging the hole", () => {
     const doc = fixture("box"), p = doc.presets.box;
     Object.assign(p, { cols: 2, magnets: true, screws: true });

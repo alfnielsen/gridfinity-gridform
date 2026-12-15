@@ -2,11 +2,13 @@ import { parseHistory, serializeHistory, startHistory, type ChangeHistory } from
 import { initialProject, titles, uid, type Mode, type Project } from "./model";
 import { parseModel } from "./importModel";
 import { modelFile } from "./modelFile";
+import { normalizeTags } from "./modelTags";
 
 type History = ChangeHistory<Project>;
 export type Model = {
   id: string;
   name: string;
+  tags: string[];
   timestamp?: string;
   history: History;
   blank?: boolean;
@@ -33,11 +35,15 @@ function isHistory(saved: History | undefined): saved is History {
     );
 }
 
-export type LibraryEntry = Pick<Model, "id" | "name" | "timestamp"> & {
+export type LibraryEntry = Pick<Model, "id" | "name" | "timestamp" | "tags"> & {
   lastUsed: number;
   project?: Project;
   mode?: Mode;
 };
+
+function storedTags(tags: unknown) {
+  return Array.isArray(tags) ? normalizeTags(tags.filter(tag => typeof tag === "string")) : [];
+}
 
 function libraryEntries() {
   const models: LibraryEntry[] = [];
@@ -46,12 +52,12 @@ function libraryEntries() {
     const key = localStorage.key(i);
     if (!key?.startsWith(prefix)) continue;
     try {
-      const { name, timestamp, lastUsed, project, mode } = JSON.parse(localStorage.getItem(key)!);
+      const { name, tags, timestamp, lastUsed, project, mode } = JSON.parse(localStorage.getItem(key)!);
       const id = key.slice(prefix.length);
       if (typeof name !== "string" || !name.trim()) continue;
       const snapshot = isProject(project) ? project : undefined;
       models.push({
-        id, name, timestamp, project: snapshot,
+        id, name, tags: storedTags(tags), timestamp, project: snapshot,
         mode: snapshot?.mode ?? (Object.hasOwn(titles, mode) ? mode : undefined),
         lastUsed: lastUsed ?? (id === active ? 1 : 0),
       });
@@ -110,27 +116,27 @@ export function defaultModelName(mode: Mode, except?: string) {
   return nextName(mode, takenNames(except));
 }
 
-export function newModel(name?: string, project = initialProject(), timestamp = new Date().toISOString()): Model {
+export function newModel(name?: string, project = initialProject(), timestamp = new Date().toISOString(), tags?: string[]): Model {
   return {
     id: uid(), timestamp, name: name ? uniqueName(name) : defaultModelName(project.mode),
-    blank: !name, autoName: !name,
+    tags: normalizeTags(tags), blank: !name, autoName: !name,
     history: startHistory(name ? "Imported model" : "New model", project),
   };
 }
 
 export async function importModel(file: File) {
-  const { name, project, timestamp } = parseModel(await file.text());
-  return newModel(name, project, timestamp);
+  const { name, project, timestamp, tags } = parseModel(await file.text());
+  return newModel(name, project, timestamp, tags);
 }
 
-export function copyModel(name: string, history: History): Model {
+export function copyModel(name: string, history: History, tags?: string[]): Model {
   const project = history.entries[history.index].value;
   const trimmed = name.trim();
   if (!trimmed) throw Error("Enter a name for the copy.");
   const names = takenNames();
   if (names.has(trimmed)) throw Error("That name is already in use. Choose another name.");
   return {
-    id: uid(), name: trimmed, timestamp: new Date().toISOString(),
+    id: uid(), name: trimmed, tags: normalizeTags(tags), timestamp: new Date().toISOString(),
     autoName: trimmed === nextName(project.mode, names),
     history: startHistory("Saved copy", structuredClone(project)),
   };
@@ -157,13 +163,14 @@ export async function openModel(id: string): Promise<Model> {
   const record = JSON.parse(localStorage.getItem(prefix + id) || "null");
   if (typeof record?.name !== "string") throw Error("Model unavailable.");
   const { name, project, timestamp } = record;
+  const tags = storedTags(record.tags);
   const autoName = record.autoName === true;
   const history = await readHistory(id);
   // A reload can interrupt the async history write after the snapshot was saved.
   if (history && (!project || JSON.stringify(history.entries[history.index].value) === JSON.stringify(project)))
-    return { id, name, timestamp, history, autoName };
+    return { id, name, tags, timestamp, history, autoName };
   if (!isProject(project)) throw Error("Model data unavailable.");
-  return { id, name, timestamp, history: startHistory("Saved model", project), autoName };
+  return { id, name, tags, timestamp, history: startHistory("Saved model", project), autoName };
 }
 
 export async function initializeLibrary() {
@@ -179,10 +186,10 @@ export async function initializeLibrary() {
     if (localStorage.getItem(activeKey) !== null || savedModels().length) return;
     // Migrate the original single project before the library lists its models.
     const history = await readHistory(legacyId);
-    if (history) return await saveModel({ id: legacyId, name: "My model", history });
+    if (history) return await saveModel({ id: legacyId, name: "My model", tags: [], history });
     const saved = JSON.parse(localStorage.getItem(legacyProject) || "null");
     if (isProject(saved))
-      await saveModel({ id: legacyId, name: "My model", history: startHistory("Saved project", saved) });
+      await saveModel({ id: legacyId, name: "My model", tags: [], history: startHistory("Saved project", saved) });
   } catch { /* The templates are available even if local storage is disabled. */ }
 }
 
@@ -225,18 +232,18 @@ async function writeHistory(id: string, history?: History) {
   }
 }
 
-export async function saveModel({ id, name, history, autoName, timestamp }: Model) {
+export async function saveModel({ id, name, tags, history, autoName, timestamp }: Model) {
   const project = history.entries[history.index].value;
   // Opening a saved model also autosaves it. Track use separately from creation.
   const usage = { autoName, timestamp, lastUsed: performance.timeOrigin + performance.now() };
   try {
     // Keep an unknown creation date unknown on pre-timestamp local models.
-    localStorage.setItem(prefix + id, JSON.stringify({ ...modelFile(name, project), ...usage }));
+    localStorage.setItem(prefix + id, JSON.stringify({ ...modelFile(name, project, timestamp, tags), ...usage }));
   } catch (error) {
     // Large embedded photos may exceed localStorage. Keep a small library
     // entry and use the full revision in IndexedDB for these models.
     if (!database) throw error;
-    localStorage.setItem(prefix + id, JSON.stringify({ name, mode: project.mode, ...usage }));
+    localStorage.setItem(prefix + id, JSON.stringify({ name, tags, mode: project.mode, ...usage }));
   }
   localStorage.setItem(activeKey, id);
   await writeHistory(id, history);

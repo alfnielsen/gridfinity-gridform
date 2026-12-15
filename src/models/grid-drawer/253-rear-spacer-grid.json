@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Rear spacer grid",
+  "tags": ["base-grid", "drawer", "spacer"],
   "timestamp": "2026-12-15T08:53:00.047Z",
   "project": {
     "mode": "grid",

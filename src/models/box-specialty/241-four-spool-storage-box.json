@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Four spool storage box",
+  "tags": ["box", "spools", "stackable"],
   "timestamp": "2026-12-15T08:53:00.209Z",
   "project": {
     "mode": "box",

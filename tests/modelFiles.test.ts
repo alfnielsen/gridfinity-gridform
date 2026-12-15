@@ -4,6 +4,7 @@ import { initialProject, type Sketch } from "../src/model";
 import { newGridFeature, gridFeatureNames, type GridKind } from "../src/gridFeatures";
 import { boxFeatureChange, boxKinds } from "../src/boxFeatures";
 import { isNewModel, modelFile } from "../src/modelFile";
+import { matchesModel } from "../src/modelTags";
 import { parseModel } from "../src/importModel";
 import { recordChanges, restoreRevision } from "../src/history";
 import {
@@ -175,6 +176,49 @@ test("model files preserve creation time and accept older version 1 files", asyn
   expect(modelFile("New", initialProject()).timestamp).toBeDefined();
 });
 
+test("model tags accept free text, preserve spelling and validate imported arrays", () => {
+  const file = modelFile("Holder", initialProject());
+  const parse = (tags: unknown) => parseModel(JSON.stringify({ ...file, tags }));
+  expect(parse(undefined).tags).toBeUndefined();
+  expect(parse(["  Tool-holder ", "TOOL-HOLDER", "", "  ", "Ø 5, blå / #2"]).tags)
+    .toEqual(["Tool-holder", "Ø 5, blå / #2"]);
+  expect(() => parse("box")).toThrow("tags");
+  expect(() => parse(["box", 5])).toThrow("tags");
+});
+
+test("search matches partial names and tags, while the tag filter matches whole tags", () => {
+  const card = { name: "Carry caddy", tags: ["Handle", "Base-grid", "Drawer 1"] };
+  expect(matchesModel(card, "  CADDY", "handle")).toBe(true);
+  expect(matchesModel(card, "hanD", "BASE-GRID")).toBe(true);
+  expect(matchesModel(card, "DRAWER 1", "")).toBe(true);
+  expect(matchesModel(card, "caddy", "grid")).toBe(false);
+  expect(matchesModel(card, "bin", "Handle")).toBe(false);
+  expect(matchesModel({ name: "Handle", tags: [] }, "", "handle")).toBe(false);
+});
+
+test("tags survive JSON, local storage, recent models and independent copies", () =>
+  withStorage(async data => {
+    const tags = ["tool-holder", "Workshop, Ø 2"];
+    const file = modelFile("Rack", initialProject(), undefined, tags);
+    const source = await importModel(new File([JSON.stringify(file)], "rack.json"));
+    await saveModel(source);
+    expect((await libraryModels())[0].tags).toEqual(tags);
+    expect(recentModels()[0].tags).toEqual(tags);
+    const reopened = await openModel(source.id);
+    const copy = copyModel("Second rack", reopened.history, reopened.tags);
+    expect(copy.tags).toEqual(tags);
+    copy.tags.pop();
+    expect(reopened.tags).toEqual(tags);
+    await saveModel(copy);
+    expect((await openModel(copy.id)).tags).toEqual(["tool-holder"]);
+    // The small record used with large IndexedDB histories retains tags too.
+    data.set("gridform.model.v1." + source.id, JSON.stringify({ name: source.name, mode: "grid", tags }));
+    expect((await openModel(source.id)).tags).toEqual(tags);
+    reopened.tags = [];
+    await saveModel(reopened);
+    expect((await openModel(source.id)).tags).toEqual([]);
+  }));
+
 test("recent models follow last use, with ten distinct entries and stable creation times", () =>
   withStorage(async () => {
     const timestamp = "2020-03-20T08:00:00Z";
@@ -201,6 +245,7 @@ test("each bundled section has editable Gridform files", async () => {
     for (const path of paths) {
       const file = parseModel(await Bun.file(path).text());
       expect(file.project.presets[file.project.mode]).toBeDefined();
+      expect(file.tags?.length).toBeGreaterThan(0);
     }
   }
 });
@@ -246,7 +291,10 @@ test("numbered templates match their catalogs, filters and previews", async () =
   for (const path of new Bun.Glob("src/models/*/???-*.json").scanSync(".")) {
     const [, , section, filename] = path.split("/");
     const number = Number(filename.slice(0, 3));
-    const { name, project } = parseModel(await Bun.file(path).text());
+    const raw = await Bun.file(path).text();
+    const { name, project, tags } = parseModel(raw);
+    expect(tags?.length).toBeGreaterThan(0);
+    expect(tags).toEqual(JSON.parse(raw).tags);
     const { cols, rows } = project.presets[project.mode];
     const tool = matchesCollection("tool-holders", section);
     const box = matchesCollection("box-designs", section);
@@ -255,6 +303,9 @@ test("numbered templates match their catalogs, filters and previews", async () =
     expect(box).toBe(number > 200 && number <= 250);
     expect(grid).toBe(number > 250 && number <= 300);
     if (box || grid) expect(project.mode).toBe(box ? "box" : "grid");
+    if (box || grid || tool) expect(tags).toContain(tool ? "tool-holder" : box ? "box" : "base-grid");
+    if (project.presets[project.mode].gridFeatures?.some(f => f.kind === "handle" && !f.suppressed))
+      expect(tags).toContain("handle");
     const catalog = tool ? tools : box || grid ? storage : practical;
     expect(catalog).toContain(`| ${number} | ${name} | ${cols} × ${rows} |`);
     expect(catalog).toContain(`(../${path})`);

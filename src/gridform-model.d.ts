@@ -4,6 +4,8 @@ export interface GridformModelFile {
   version: 1;
   /** Non-empty display name, independent of the filename and local storage ID. */
   name: string;
+  /** Free-form, searchable labels. Older v1 files may omit them. */
+  tags?: string[];
   /** ISO 8601 creation time with time zone. Older v1 files may omit it. */
   timestamp?: string;
   /** The current committed revision. Local history, view state and meshes are excluded. */

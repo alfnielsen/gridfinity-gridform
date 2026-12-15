@@ -250,10 +250,33 @@
   white-space: normal;
   line-height: 1.15;
 }
-#templates .model-card { justify-content: flex-start; }
-#templates .card-details { flex: 1; align-content: space-between; }
-.multipart-card { position: relative; display: grid; min-width: 0; }
-.multipart-card a {
+.library-heading .tag-filter select { width: 130px; text-overflow: ellipsis; }
+.library-card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid #d8dcd2;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px #252a2508;
+}
+.library-card .model-card {
+  flex: 1;
+  justify-content: flex-start;
+  border: none;
+  box-shadow: none;
+}
+.library-card:has(.model-card:hover) {
+  border-color: #b7bcae;
+  box-shadow: 0 3px 10px #252a2512;
+}
+.library-card .model-card:hover { box-shadow: none; }
+.library-card .tag-list { padding: 0 13px 12px; }
+.library-card .tag-list button { padding: 3px 7px; font-size: 12px; }
+.library-card .tag-list span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.library-card .tag-list button[aria-pressed=true] { color: white; background: #2f6960; }
+.library-card a {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -269,14 +292,18 @@
   font-weight: 600;
   text-decoration: none;
 }
-.multipart-card a:hover { background: #e2efea; }
-@media (max-width: 810px) {
+.library-card a:hover { background: #e2efea; }
+@media (max-width: 1030px) {
   .library-heading:has(.collection-filter) { flex-direction: column; align-items: stretch; gap: 16px; }
   .library-filters:has(.collection-filter) { flex-wrap: wrap; }
   .library-filters:has(.collection-filter) label:first-child { flex: 1 1 100%; }
-  .library-heading .collection-filter { flex: 1; min-width: 0; }
+  .library-heading .collection-filter, .library-heading .tag-filter { flex: 1; min-width: 0; }
+  .library-heading .tag-filter select, .library-filters:has(.collection-filter) input { width: 100%; min-width: 0; }
   .library-heading .collection-filter select { width: 100%; min-width: 0; }
 }
 @media (max-width: 470px) {
-  .multipart-card a { font-size: 0; gap: 0; padding: 4px; }
+  .library-filters:has(.collection-filter) label:first-child { flex-basis: 100%; }
+  .library-heading .collection-filter { flex-basis: 100%; order: 1; }
+  .library-card .tag-list { padding: 0 9px 10px; }
+  .library-card a { font-size: 0; gap: 0; padding: 4px; }
 }

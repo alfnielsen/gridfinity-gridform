@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Nut driver tower",
+  "tags": ["tool-holder", "driver", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.075Z",
   "project": {
     "mode": "custom",

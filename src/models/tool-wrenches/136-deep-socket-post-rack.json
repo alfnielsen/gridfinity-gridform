@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Deep socket post rack",
+  "tags": ["tool-holder", "wrench-and-socket", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.064Z",
   "project": {
     "mode": "custom",

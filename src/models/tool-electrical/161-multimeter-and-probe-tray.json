@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Multimeter and probe tray",
+  "tags": ["tool-holder", "electrical", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.189Z",
   "project": {
     "mode": "custom",

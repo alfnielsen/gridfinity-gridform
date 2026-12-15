@@ -22,10 +22,11 @@ const shared = [
   "label",
   "partition",
   "recess",
+  "magnets",
+  "screws",
 ] as const;
-const boxOnly = ["magnets", "screws", "scoop"] as const;
 export function boxKinds(mode: BoxMode): readonly BoxKind[] {
-  return mode === "box" ? [...shared, ...boxOnly] : shared;
+  return mode === "box" ? [...shared, "scoop"] : shared;
 }
 
 function legacyList(p: Params, mode: BoxMode): BoxFeature[] {

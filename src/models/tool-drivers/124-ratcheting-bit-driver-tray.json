@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Ratcheting bit driver tray",
+  "tags": ["tool-holder", "driver", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.076Z",
   "project": {
     "mode": "custom",

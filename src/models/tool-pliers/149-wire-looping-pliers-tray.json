@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Wire looping pliers tray",
+  "tags": ["tool-holder", "pliers-and-cutters", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.051Z",
   "project": {
     "mode": "custom",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Ventilated label bin",
+  "tags": ["box", "label", "vented", "stackable"],
   "timestamp": "2026-12-15T08:53:00.064Z",
   "project": {
     "mode": "box",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Keys and wallet tray",
+  "tags": ["everyday", "pocket-dump", "cut-out"],
   "timestamp": "2026-12-15T00:00:01.099Z",
   "project": {
     "mode": "custom",

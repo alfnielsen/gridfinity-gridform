@@ -1,23 +1,26 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Box, Check, ChevronDown, Plus, Save, SaveAll, Trash2, Upload } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Box, Check, ChevronDown, Plus, Save, SaveAll, Tags, Trash2, Upload, X } from "lucide-react";
+import { normalizeTags } from "./modelTags";
 import { initialProject, type Mode } from "./model";
 import {
   copyModel, defaultModelName, deleteModel, importModel, newModel, openModel, savedModels, saveModel, uniqueName, type Model,
 } from "./projectStorage";
 
-export function useModelName(model: Model, mode: Mode) {
+export function useModelMetadata(model: Model, mode: Mode) {
   const { id } = model;
+  const [tags, setTags] = useState(model.tags);
   const [customName, setCustomName] = useState(model.autoName ? null : model.name);
   const name = useMemo(() => {
     if (customName !== null) return customName;
     const originalMode = model.history.entries[model.history.index].value.mode;
     return mode === originalMode ? model.name : defaultModelName(mode, id);
   }, [customName, mode, model, id]);
-  return { name, customName, setCustomName };
+  return { name, customName, setCustomName, tags, setTags };
 }
 
 type Props = {
-  modelName: ReturnType<typeof useModelName>;
+  metadata: ReturnType<typeof useModelMetadata>;
   model: Model;
   history: Model["history"];
   onOpen: (model: Model) => void;
@@ -28,11 +31,11 @@ type Props = {
 };
 
 export function ModelControls({
-  model, modelName, history, onOpen, onStatus, onSwitching, hidden, disabled,
+  model, metadata, history, onOpen, onStatus, onSwitching, hidden, disabled,
 }: Props) {
   const { id, timestamp } = model;
   const mode = history.entries[history.index].value.mode;
-  const { name, customName, setCustomName } = modelName;
+  const { name, customName, setCustomName, tags, setTags } = metadata;
   const dialog = useRef<HTMLDialogElement>(null);
   const copyName = useRef<HTMLInputElement>(null);
   const [copyError, setCopyError] = useState("");
@@ -44,7 +47,7 @@ export function ModelControls({
   const picker = useRef<HTMLDivElement>(null);
   const arrow = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
-  const blank = model.blank && customName === null && history === model.history && !saveCount;
+  const blank = model.blank && tags === model.tags && customName === null && history === model.history && !saveCount;
   const lastRequest = useRef(0);
 
   useLayoutEffect(() => {
@@ -56,7 +59,7 @@ export function ModelControls({
     let timer: number | undefined;
     setConfirmed(false);
     onStatus("Saving…");
-    saveModel({ id, name, timestamp, history, autoName: customName === null }).then(
+    saveModel({ id, name, tags, timestamp, history, autoName: customName === null }).then(
       () => {
         if (!current) return;
         onStatus("Saved locally");
@@ -77,7 +80,7 @@ export function ModelControls({
       current = false;
       clearTimeout(timer);
     };
-  }, [blank, id, timestamp, name, customName, history, saveCount, onStatus]);
+  }, [blank, id, timestamp, name, tags, customName, history, saveCount, onStatus]);
 
   useEffect(() => {
     if (!list) return;
@@ -115,7 +118,7 @@ export function ModelControls({
 
   function saveAs() {
     try {
-      const copy = copyModel(copyName.current!.value, history);
+      const copy = copyModel(copyName.current!.value, history, tags);
       dialog.current!.close();
       onOpen(copy);
     } catch (error) {
@@ -202,6 +205,7 @@ export function ModelControls({
         <button disabled={disabled} title="Save a copy under a new name" onClick={showSaveAs}>
           <SaveAll />Save As
         </button>
+        <TagEditor tags={tags} onSave={setTags} disabled={disabled} />
         <button disabled={disabled} aria-label="Import JSON" title="Import model from JSON"
           onClick={() => file.current?.click()}><Upload />Import</button>
         <input ref={file} type="file" hidden accept=".json,application/json" onChange={e => {
@@ -232,4 +236,62 @@ export function ModelControls({
     </dialog>
     </>
   );
+}
+
+function TagEditor({ tags, onSave, disabled }: {
+  tags: string[];
+  onSave: (tags: string[]) => void;
+  disabled: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<string[]>([]);
+  const [text, setText] = useState("");
+  const duplicate = draft.some(tag => tag.toLowerCase() === text.trim().toLowerCase());
+
+  function save() {
+    // Include a pending entry when the user goes straight to Save.
+    const next = normalizeTags([...draft, text]);
+    if (next.length !== tags.length || next.some((tag, i) => tag !== tags[i])) onSave(next);
+    dialog.current!.close();
+  }
+
+  return <>
+    <button disabled={disabled} aria-label="Edit tags" aria-haspopup="dialog"
+      title={tags.length ? tags.join(" · ") : "Add tags"}
+      onClick={() => {
+        setDraft(tags);
+        setText("");
+        dialog.current!.showModal();
+        input.current!.focus();
+      }}>
+      <Tags />Tags{tags.length ? " " + tags.length : ""}
+    </button>
+    {createPortal(<dialog ref={dialog} className="small-dialog save-as-dialog tag-editor" aria-labelledby="tags-title"
+      onKeyDown={event => event.stopPropagation()}>
+      <header><h2 id="tags-title">Model tags</h2></header>
+      <form onSubmit={event => {
+        event.preventDefault();
+        setDraft(normalizeTags([...draft, text]));
+        setText("");
+        input.current!.focus();
+      }}>
+        <input ref={input} aria-label="New tag" placeholder="Enter a tag" value={text}
+          onChange={event => setText(event.target.value)} />
+        <button className="secondary" disabled={!text.trim() || duplicate}><Plus size={15} />Add</button>
+      </form>
+      <p role="status">{duplicate ? "This tag is already on the model." : "Press Enter to add each tag. Spaces are allowed."}</p>
+      {draft.length > 0 && <div className="tag-list">
+        {draft.map(tag => (
+          <button key={tag} aria-label={"Remove tag " + tag} onClick={() => setDraft(draft.filter(t => t !== tag))}>
+            <span>{tag}</span><X size={14} />
+          </button>
+        ))}
+      </div>}
+      <div className="dialog-actions">
+        <button className="secondary" onClick={() => dialog.current!.close()}>Cancel</button>
+        <button className="action" onClick={save}>Save tags</button>
+      </div>
+    </dialog>, document.body)}
+  </>;
 }

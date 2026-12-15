@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "M3 workbench grid",
+  "tags": ["base-grid", "screw-mount"],
   "timestamp": "2026-12-15T08:53:00.179Z",
   "project": {
     "mode": "grid",

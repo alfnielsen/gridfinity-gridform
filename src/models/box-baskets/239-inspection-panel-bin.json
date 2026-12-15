@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Inspection panel bin",
+  "tags": ["box", "label", "window", "stackable", "extra-parts"],
   "timestamp": "2026-12-15T08:53:00.061Z",
   "project": {
     "mode": "box",

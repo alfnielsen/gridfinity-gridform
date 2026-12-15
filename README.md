@@ -109,7 +109,7 @@ For a single-color print, choose **Engraved** lettering and export **STL**. A fl
 
 Gridform opens on **Home**. Choose **Home** or **Library** directly from the editor’s top bar. The Gridform logo and title also take you home. Click any section heading to collapse or expand it. On Home or Library, choose **Base grid**, **Box** or **Cut-out** in the top bar to start a blank model of that type. In the editor, these buttons switch between the current model’s presets.
 
-Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Both groups are sorted by name. Use **Search models** and **Filter by type** together to narrow the results. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
+Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Both groups are sorted by name. Search matches any part of a name or tag, ignoring case. Pick a tag from **All tags** or click a tag on a card to match that whole tag. Click the selected tag again or choose **All tags** to clear it. Combine search with the tag, collection and type filters. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
 
 Choose **All box designs** or **All base grid designs** for [50 boxes and 50 base grids](docs/boxes-and-grids.md). Each group has five collections of ten designs. The catalog lists overall dimensions, including spacers and handles. The four window boxes and the adjustable file guide bin include separate insert files. Supply any magnets, screws and feet your grid uses.
 
@@ -121,13 +121,14 @@ On 28 cards, **Extra parts** downloads a ZIP with removable components and fitti
 
 **Recent** shows the last 10 distinct models opened or saved in this browser, most recent first. Until you have local models, it suggests the latest additions to the library. Reopening a saved model restores its undo history.
 
-**Custom**, **Base grids**, **Boxes** and **Complex models** contain templates. Choosing a template opens a separate editable copy. Use the search field to filter by name, **Import JSON** to open a file, or **New model** to start with the default base grid.
+**Custom**, **Base grids**, **Boxes** and **Complex models** contain templates. Choosing a template opens a separate editable copy. Use the search field to filter by name or tag, **Import JSON** to open a file, or **New model** to start with the default base grid.
 
 Click the name above **Feature timeline** to rename the current model. Press **Enter** or click away to save the name. Press **Escape** to cancel. Each model keeps its own Base grid, Box and Cut-out presets and undo history.
 
 - **New** starts a blank model with the selected base type. Gridform suggests the first available number for each type, starting with **Base Grid 1**, **Box 1** or **Cut-out 1**. The default name follows the selected type until you give the model a custom name.
 - **Save** keeps the model immediately. Naming it or making the first edit also saves it. Gridform automatically saves subsequent changes.
-- **Save As** suggests a new name. Accept it or enter another unused name, then choose **Save copy**. The copy opens with all three presets from the current revision and a fresh undo history. The original keeps its name, settings and history.
+- **Tags** opens the tag editor. Type a tag and press **Enter** or choose **Add**. Spaces and punctuation are part of the tag. Click a tag’s × to remove it. Choose **Save tags** to apply your changes to this model. Opening a template gives you a copy with its own tags.
+- **Save As** suggests a new name. Accept it or enter another unused name, then choose **Save copy**. The copy opens with its own copy of the tags, all three presets from the current revision and a fresh undo history. The original keeps its name, settings and history.
 - **Open saved models** (the arrow beside the name) lists the models saved in this browser. The check mark identifies the current model.
 - **Export → JSON** in the top toolbar downloads the current model as editable [JSON](#model-json-format). **Import** opens a JSON file as a separate model with fresh undo history. If a name is taken, Gridform adds a number such as `Drawer tray (2)`.
 - **Delete** (the trash icon) asks for confirmation before removing the current model and its history. Export a copy first if you might need it again.
@@ -150,8 +151,10 @@ A valid drag adds one undo step. An invalid build restores the previous value. C
 On Base grid, choose **Add feature → Outer offset** for drawer clearance. On Box and Cut-out, add **Top edge** to customize rim style, color and surface offset, or **Box walls** for the standard wall thickness. Add individual walls and partitions separately. Choose **Suppress** to keep an entry and temporarily disable it, **Enable** to restore its settings, or **Delete** to remove it from the timeline.
 
 - **Base grid** uses a 42 mm pitch and a 4.65 mm socket profile. Set each drawer offset independently or link all four. Edge-only offsets retain a perimeter with corner bridges so the plate stays connected.
-- **Box** has a 0.5 mm footprint clearance, one tapered foot per cell, and a 7 mm height increment. It starts with a stackable rim and a floor 6.8 mm above the print bed. Magnet pockets are 6.5 mm in diameter and 2.4 mm deep. Screw pilot holes are 3 mm in diameter and 6 mm deep. Each cell has four hole positions on a 26 mm square.
+- **Box** has a 0.5 mm footprint clearance, one tapered foot per cell, and a 7 mm height increment. It starts with a stackable rim and a floor 6.8 mm above the print bed.
 - **Cut-out** starts with a flat, solid insert on the same feet.
+
+On Box and Cut-out, choose **Add feature → Magnet pockets** (6.5 mm diameter, 2.4 mm deep), **Screw holes** (3 mm diameter, 6 mm deep), or both. They share four positions on a 26 mm square in each foot. Choose **Bottom** in the camera menu to see them.
 
 </details>
 
@@ -532,6 +535,7 @@ A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-mod
 | --- | --- |
 | `format`, `version` | Required string `"gridform-model"` and number `1`. The importer rejects unsupported versions. |
 | `name` | Non-empty display name, independent of the filename. |
+| `tags` | Optional array of strings, such as `["tool-holder", "handle", "Top drawer"]`. Gridform trims surrounding whitespace, ignores empty tags and keeps the first spelling of case-insensitive duplicates. |
 | `timestamp` | ISO 8601 creation time with a time zone. Older files may omit it. The library shows **New** for two calendar months from this time. Editing and reopening a model preserve its date. **Save As** gives the copy a new timestamp. |
 | `project.mode` | Selected preset, one of `"grid"`, `"box"` or `"custom"` (Cut-out). |
 | `project.presets` | All three [`Params`](src/gridform-model.d.ts) objects. Each includes cell counts, height units, offsets in millimeters, fill and feature settings. Optional `gridFeatures` and `boxFeatures` arrays preserve timeline order. |
@@ -548,6 +552,7 @@ Save this example as `Drawer tray.json` and choose **Import** to open a 4 × 2 b
   "format": "gridform-model",
   "version": 1,
   "name": "Drawer tray",
+  "tags": ["base-grid", "drawer"],
   "timestamp": "2026-12-14T10:00:00.000Z",
   "project": {
     "mode": "grid",

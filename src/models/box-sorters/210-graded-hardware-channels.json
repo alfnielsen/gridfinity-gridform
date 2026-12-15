@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Graded hardware channels",
+  "tags": ["box", "sorter", "scoop", "divider", "stackable"],
   "timestamp": "2026-12-15T08:53:00.090Z",
   "project": {
     "mode": "box",

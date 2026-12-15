@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Screw, nut and washer tray",
+  "tags": ["tools", "fasteners", "cut-out"],
   "timestamp": "2026-12-15T00:00:01.029Z",
   "project": {
     "mode": "custom",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Paint roller frame rest",
+  "tags": ["tool-holder", "finishing", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.015Z",
   "project": {
     "mode": "custom",

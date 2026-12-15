@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Reverse diagonal wall grid",
+  "tags": ["base-grid", "magnetic"],
   "timestamp": "2026-12-15T08:53:00.035Z",
   "project": {
     "mode": "grid",

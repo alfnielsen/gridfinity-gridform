@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Slim five lane box",
+  "tags": ["box", "sorter", "divider", "stackable"],
   "timestamp": "2026-12-15T08:53:00.095Z",
   "project": {
     "mode": "box",

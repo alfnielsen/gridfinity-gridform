@@ -1,8 +1,9 @@
 import type { GridformModelFile } from "./gridform-model";
 import type { Project } from "./model";
+import { normalizeTags } from "./modelTags";
 
-export function modelFile(name: string, project: Project, timestamp = new Date().toISOString()): GridformModelFile {
-  return { format: "gridform-model", version: 1, name, timestamp, project };
+export function modelFile(name: string, project: Project, timestamp = new Date().toISOString(), tags?: string[]): GridformModelFile {
+  return { format: "gridform-model", version: 1, name, tags: normalizeTags(tags), timestamp, project };
 }
 
 export function isNewModel(timestamp: string | undefined, now = new Date()) {
@@ -15,8 +16,8 @@ export function isNewModel(timestamp: string | undefined, now = new Date()) {
   return added >= cutoff.getTime() && added <= now.getTime();
 }
 
-export function downloadModel(name: string, project: Project, timestamp?: string) {
-  const json = JSON.stringify(modelFile(name, project, timestamp), null, 2);
+export function downloadModel(name: string, project: Project, timestamp?: string, tags?: string[]) {
+  const json = JSON.stringify(modelFile(name, project, timestamp, tags), null, 2);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
   a.download = name.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_") + ".json";

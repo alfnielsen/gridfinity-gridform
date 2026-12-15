@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Low front mail sorter",
+  "tags": ["box", "easy-access", "divider", "open-side"],
   "timestamp": "2026-12-15T08:53:00.081Z",
   "project": {
     "mode": "box",

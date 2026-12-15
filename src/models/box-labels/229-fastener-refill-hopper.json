@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Fastener refill hopper",
+  "tags": ["box", "label", "scoop", "stackable"],
   "timestamp": "2026-12-15T08:53:00.071Z",
   "project": {
     "mode": "box",

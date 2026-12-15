@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Locking pliers insert",
+  "tags": ["tool-holder", "pliers-and-cutters", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.056Z",
   "project": {
     "mode": "custom",

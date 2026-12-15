@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Pocket tissue dispenser",
+  "tags": ["everyday", "tissues", "cut-out", "extra-parts"],
   "timestamp": "2026-12-15T00:00:00.093Z",
   "project": {
     "mode": "custom",

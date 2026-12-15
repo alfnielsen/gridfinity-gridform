@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Display window box",
+  "tags": ["box", "window", "stackable", "extra-parts"],
   "timestamp": "2026-12-15T08:53:00.063Z",
   "project": {
     "mode": "box",

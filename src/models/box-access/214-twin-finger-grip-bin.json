@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Twin finger grip bin",
+  "tags": ["box", "easy-access", "stackable"],
   "timestamp": "2026-12-15T08:53:00.086Z",
   "project": {
     "mode": "box",

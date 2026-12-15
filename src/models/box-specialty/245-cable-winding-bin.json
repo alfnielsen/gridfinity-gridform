@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Cable winding bin",
+  "tags": ["box", "cable"],
   "timestamp": "2026-12-15T08:53:00.055Z",
   "project": {
     "mode": "box",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Front loading parts hopper",
+  "tags": ["box", "easy-access", "scoop", "stackable"],
   "timestamp": "2026-12-15T08:53:00.239Z",
   "project": {
     "mode": "box",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Cotton swab dispenser",
+  "tags": ["bathroom", "cotton", "box", "extra-parts"],
   "timestamp": "2026-12-15T00:00:00.047Z",
   "project": {
     "mode": "box",

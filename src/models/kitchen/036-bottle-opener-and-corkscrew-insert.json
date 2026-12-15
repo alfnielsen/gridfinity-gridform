@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Bottle opener and corkscrew insert",
+  "tags": ["kitchen", "utensils", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.064Z",
   "project": {
     "mode": "custom",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Fixed bench stock bin",
+  "tags": ["box", "label", "screw-mount", "divider", "stackable"],
   "timestamp": "2026-12-15T08:53:00.070Z",
   "project": {
     "mode": "box",

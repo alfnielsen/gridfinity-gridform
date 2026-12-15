@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Trivet and coaster rack",
+  "tags": ["kitchen", "coasters", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.060Z",
   "project": {
     "mode": "custom",

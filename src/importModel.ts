@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { GridformModelFile } from "./gridform-model";
 import { labelFonts, textAlignments } from "./model";
+import { normalizeTags } from "./modelTags";
 
 // Validate inactive presets too, before any
 // imported data reaches the editor, geometry workers or local storage.
@@ -164,6 +165,7 @@ const mode = z.enum(["grid", "box", "custom"]);
 const parameter = variable.extend({ target: z.object({ id, label: str }).optional() });
 const file = z.object({
   format: z.literal("gridform-model"), version: z.literal(1), name: str.trim().min(1),
+  tags: str.array().transform(normalizeTags).optional(),
   timestamp: z.iso.datetime({ offset: true }).optional(),
   project: z.object({
     mode, presets: z.record(mode, preset), steps,

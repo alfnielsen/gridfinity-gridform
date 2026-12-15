@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Label rail twin hopper",
+  "tags": ["box", "label", "scoop", "divider", "stackable"],
   "timestamp": "2026-12-15T08:53:00.229Z",
   "project": {
     "mode": "box",

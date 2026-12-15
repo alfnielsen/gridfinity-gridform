@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Nine pocket parts box",
+  "tags": ["box", "sorter", "divider", "stackable"],
   "timestamp": "2026-12-15T08:53:00.249Z",
   "project": {
     "mode": "box",

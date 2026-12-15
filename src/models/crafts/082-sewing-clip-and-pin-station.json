@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Sewing clip and pin station",
+  "tags": ["crafts", "sewing", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.018Z",
   "project": {
     "mode": "custom",

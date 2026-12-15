@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Open face drying bin",
+  "tags": ["box", "vented"],
   "timestamp": "2026-12-15T08:53:00.065Z",
   "project": {
     "mode": "box",

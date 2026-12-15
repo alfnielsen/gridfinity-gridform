@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Center channel grid",
+  "tags": ["base-grid", "drawer", "floor"],
   "timestamp": "2026-12-15T08:53:00.042Z",
   "project": {
     "mode": "grid",

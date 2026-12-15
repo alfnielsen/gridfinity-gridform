@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Hex key organizer",
+  "tags": ["tool-holder", "hex-key", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.026Z",
   "project": {
     "mode": "custom",

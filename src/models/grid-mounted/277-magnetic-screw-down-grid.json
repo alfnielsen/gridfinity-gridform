@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Magnetic screw down grid",
+  "tags": ["base-grid", "magnetic", "screw-mount"],
   "timestamp": "2026-12-15T08:53:00.023Z",
   "project": {
     "mode": "grid",

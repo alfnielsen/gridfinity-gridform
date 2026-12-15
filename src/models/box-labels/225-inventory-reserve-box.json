@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Inventory reserve box",
+  "tags": ["box", "label", "scoop", "divider", "stackable"],
   "timestamp": "2026-12-15T08:53:00.075Z",
   "project": {
     "mode": "box",

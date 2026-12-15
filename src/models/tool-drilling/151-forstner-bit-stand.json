@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Forstner bit stand",
+  "tags": ["tool-holder", "drilling", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.199Z",
   "project": {
     "mode": "custom",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Full rail stacking deck",
+  "tags": ["base-grid", "stackable"],
   "timestamp": "2026-12-15T08:53:00.159Z",
   "project": {
     "mode": "grid",

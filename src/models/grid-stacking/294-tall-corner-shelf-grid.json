@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Tall corner shelf grid",
+  "tags": ["base-grid", "stackable"],
   "timestamp": "2026-12-15T08:53:00.006Z",
   "project": {
     "mode": "grid",

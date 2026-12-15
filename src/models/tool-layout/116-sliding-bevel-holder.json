@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Sliding bevel holder",
+  "tags": ["tool-holder", "marking", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.084Z",
   "project": {
     "mode": "custom",

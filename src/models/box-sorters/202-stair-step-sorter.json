@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Stair step sorter",
+  "tags": ["box", "sorter", "divider"],
   "timestamp": "2026-12-15T08:53:00.098Z",
   "project": {
     "mode": "box",

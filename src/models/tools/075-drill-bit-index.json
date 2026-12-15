@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Drill bit index",
+  "tags": ["tool-holder", "drill-bit", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.025Z",
   "project": {
     "mode": "custom",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Index card file",
+  "tags": ["desk", "cards", "box", "extra-parts"],
   "timestamp": "2026-12-15T00:00:00.075Z",
   "project": {
     "mode": "box",

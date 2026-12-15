@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Twin window stock box",
+  "tags": ["box", "window", "extra-parts"],
   "timestamp": "2026-12-15T08:53:00.060Z",
   "project": {
     "mode": "box",

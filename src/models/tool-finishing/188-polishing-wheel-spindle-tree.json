@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Polishing wheel spindle tree",
+  "tags": ["tool-holder", "finishing", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.012Z",
   "project": {
     "mode": "custom",

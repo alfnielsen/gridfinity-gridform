@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Laser distance meter dock",
+  "tags": ["tool-holder", "measuring", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.095Z",
   "project": {
     "mode": "custom",

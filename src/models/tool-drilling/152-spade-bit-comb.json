@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Spade bit comb",
+  "tags": ["tool-holder", "drilling", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.048Z",
   "project": {
     "mode": "custom",

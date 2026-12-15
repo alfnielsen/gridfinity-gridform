@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Front V pull organizer",
+  "tags": ["base-grid", "carrier", "handle", "feet"],
   "timestamp": "2026-12-15T08:53:00.011Z",
   "project": {
     "mode": "grid",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Staggered cubby box",
+  "tags": ["box", "divider"],
   "timestamp": "2026-12-15T08:53:00.054Z",
   "project": {
     "mode": "box",

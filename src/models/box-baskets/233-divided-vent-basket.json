@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Divided vent basket",
+  "tags": ["box", "divider", "vented", "stackable"],
   "timestamp": "2026-12-15T08:53:00.067Z",
   "project": {
     "mode": "box",

@@ -36,7 +36,7 @@ import { MainNavigation, type StartView } from "./Brand";
 import { ModuleButtons } from "./ModuleButtons";
 import { ExportMenu, formatName } from "./ExportMenu";
 import { downloadModel } from "./modelFile";
-import { ModelControls, useModelName } from "./ModelControls";
+import { ModelControls, useModelMetadata } from "./ModelControls";
 import { numberField } from "./numberField";
 import { WallEditor } from "./WallEditor";
 import { SideFields } from "./SideFields";
@@ -227,7 +227,7 @@ export function App({
 }) {
   const [history, setHistory] = useState(model.history);
   const revision = history.entries[history.index].value;
-  const modelName = useModelName(model, revision.mode);
+  const metadata = useModelMetadata(model, revision.mode);
   const [through, setThrough] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
@@ -940,7 +940,7 @@ export function App({
             geometryDisabled={!ready || pickingFinish || !!exporting || pending || rolling || !!linked.error}
             jsonDisabled={modelDisabled}
             onExport={exportFile}
-            onExportJson={() => downloadModel(modelName.name, revision, model.timestamp)}
+            onExportJson={() => downloadModel(metadata.name, revision, model.timestamp, metadata.tags)}
           />
         </div>
       </header>
@@ -953,7 +953,7 @@ export function App({
       <main ref={workbench} className="workbench" inert={modalOpen}>
         <aside inert={!!direct} className="inspector" ref={inspector} aria-label="Feature settings">
           <ModelControls
-            modelName={modelName}
+            metadata={metadata}
             model={model}
             history={history}
             onOpen={onOpen}
@@ -1617,14 +1617,15 @@ export function App({
                         )}
                       </>
                     )}
-                    {mode === "box" && (panelKind === "magnets" || panelKind === "screws" || panelKind === "scoop") && (
-                      <>
-                        <p className="field-note">
-                          {panelKind === "magnets" ? "Adds four 6.5 mm diameter pockets, 2.4 mm deep, to each foot."
-                            : panelKind === "screws" ? "Adds four 3 mm screw holes to each foot. Choose Bottom in the camera menu to see them."
-                            : "Rounds the inside front of the box so small parts slide up the wall."}
-                        </p>
-                      </>
+                    {(panelKind === "magnets" || panelKind === "screws") && (
+                      <p className="field-note">
+                        {panelKind === "magnets" ? "Adds four 6.5 mm diameter pockets, 2.4 mm deep, to each foot."
+                          : "Adds four 3 mm diameter screw holes, 6 mm deep, to each foot."}
+                        {" "}Choose Bottom in the camera menu to see them.
+                      </p>
+                    )}
+                    {mode === "box" && panelKind === "scoop" && (
+                      <p className="field-note">Rounds the inside front of the box so small parts slide up the wall.</p>
                     )}
                   </BoxFeatureEditor>
                 )}

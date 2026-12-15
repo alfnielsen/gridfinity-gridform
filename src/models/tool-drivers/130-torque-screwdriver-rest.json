@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Torque screwdriver rest",
+  "tags": ["tool-holder", "driver", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.070Z",
   "project": {
     "mode": "custom",

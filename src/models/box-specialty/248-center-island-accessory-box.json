@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Center island accessory box",
+  "tags": ["box", "platform", "stackable"],
   "timestamp": "2026-12-15T08:53:00.052Z",
   "project": {
     "mode": "box",

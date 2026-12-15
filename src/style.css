@@ -1267,6 +1267,23 @@ h3 {
 .save-as-dialog p { margin-top: 10px; }
 .save-as-dialog [role=alert] { color: #993e1c; }
 .save-as-dialog .dialog-actions { justify-content: flex-end; }
+.tag-editor form { display: flex; gap: 8px; }
+.tag-editor input { flex: 1; }
+.tag-editor .tag-list { margin-top: 16px; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag-list button {
+  max-width: 100%;
+  border-radius: 6px;
+  background: #e8f1ec;
+  color: #295e55;
+  padding: 5px 8px;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 4px;
+}
+.tag-list button:hover { background: #d8e9df; }
+.tag-list span { overflow-wrap: anywhere; white-space: pre-wrap; }
+.tag-list svg { flex: none; }
 .icon-btn {
   width: 28px;
   height: 28px;

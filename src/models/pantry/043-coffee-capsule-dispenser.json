@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Coffee capsule dispenser",
+  "tags": ["pantry", "coffee", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.057Z",
   "project": {
     "mode": "custom",

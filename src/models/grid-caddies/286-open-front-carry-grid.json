@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Open front carry grid",
+  "tags": ["base-grid", "carrier", "handle"],
   "timestamp": "2026-12-15T08:53:00.014Z",
   "project": {
     "mode": "grid",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Paper clip and binder clip tray",
+  "tags": ["desk", "clips", "box", "scoop", "divider"],
   "timestamp": "2026-12-15T00:00:00.078Z",
   "project": {
     "mode": "box",

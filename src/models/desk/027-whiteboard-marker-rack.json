@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Whiteboard marker rack",
+  "tags": ["desk", "markers", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.073Z",
   "project": {
     "mode": "custom",

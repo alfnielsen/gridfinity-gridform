@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Dice rolling tray",
+  "tags": ["games", "dice", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.007Z",
   "project": {
     "mode": "custom",

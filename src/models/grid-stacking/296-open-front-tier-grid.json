@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Open front tier grid",
+  "tags": ["base-grid", "stackable"],
   "timestamp": "2026-12-15T08:53:00.004Z",
   "project": {
     "mode": "grid",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Coffee filter stand",
+  "tags": ["pantry", "coffee", "box"],
   "timestamp": "2026-12-15T00:00:00.056Z",
   "project": {
     "mode": "box",

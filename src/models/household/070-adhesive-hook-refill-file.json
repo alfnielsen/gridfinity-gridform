@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Adhesive hook refill file",
+  "tags": ["household", "hardware", "box", "divider"],
   "timestamp": "2026-12-15T00:00:00.030Z",
   "project": {
     "mode": "box",

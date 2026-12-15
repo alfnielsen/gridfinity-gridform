@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Precision screwdriver cassette",
+  "tags": ["tool-holder", "driver", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.229Z",
   "project": {
     "mode": "custom",

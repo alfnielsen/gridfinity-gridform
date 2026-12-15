@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Countersink bit tray",
+  "tags": ["tool-holder", "drilling", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.044Z",
   "project": {
     "mode": "custom",

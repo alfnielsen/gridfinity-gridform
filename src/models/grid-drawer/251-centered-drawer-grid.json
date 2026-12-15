@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Centered drawer grid",
+  "tags": ["base-grid", "drawer", "spacer"],
   "timestamp": "2026-12-15T08:53:00.199Z",
   "project": {
     "mode": "grid",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Corner entry tray",
+  "tags": ["box", "easy-access", "open-side"],
   "timestamp": "2026-12-15T08:53:00.085Z",
   "project": {
     "mode": "box",

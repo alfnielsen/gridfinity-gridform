@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Overhanging drawer bridge",
+  "tags": ["base-grid", "drawer", "spacer", "floor"],
   "timestamp": "2026-12-15T08:53:00.040Z",
   "project": {
     "mode": "grid",

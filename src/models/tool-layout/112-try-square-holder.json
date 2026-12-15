@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Try square holder",
+  "tags": ["tool-holder", "marking", "cut-out"],
   "timestamp": "2026-12-15T08:00:00.088Z",
   "project": {
     "mode": "custom",

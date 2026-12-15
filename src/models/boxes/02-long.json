@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Long bin",
+  "tags": ["box", "long", "stackable"],
   "timestamp": "2026-09-10T10:00:00.000Z",
   "project": {
     "mode": "box",

@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Tape measure dock",
+  "tags": ["tool-holder", "measuring", "cut-out"],
   "timestamp": "2026-12-15T00:00:00.024Z",
   "project": {
     "mode": "custom",

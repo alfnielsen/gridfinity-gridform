@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Hook handle service tray",
+  "tags": ["base-grid", "carrier", "handle"],
   "timestamp": "2026-12-15T08:53:00.010Z",
   "project": {
     "mode": "grid",

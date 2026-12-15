@@ -2,6 +2,7 @@
   "format": "gridform-model",
   "version": 1,
   "name": "Puzzle piece tray",
+  "tags": ["games", "puzzles", "box", "open-side"],
   "timestamp": "2026-12-15T00:00:00.003Z",
   "project": {
     "mode": "box",
