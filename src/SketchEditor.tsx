@@ -2736,16 +2736,16 @@ export function SketchEditor({
                     <option value="none">Sketch only</option>
                   </select>
                 </label>
-                {op !== "none" &&
-                  numberField(
+                {op !== "none" && <PocketFields operation={op} value={draft.pocket}
+                  onChange={(pocket, label) => change(label, { pocket })}>
+                  {numberField(
                     "Depth (mm)",
                     depth,
                     (n) => change("Depth · " + n + " mm", { depth: n }),
                     0.05,
                     500,
                   )}
-                {op === "cut" && <PocketFields value={draft.pocket}
-                  onChange={(pocket, label) => change(label, { pocket })} />}
+                </PocketFields>}
               </>
             )}
             <div className="sketch-actions">

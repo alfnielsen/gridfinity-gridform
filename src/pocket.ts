@@ -1,8 +1,51 @@
 import {
-  basicFaceExtrusion, drawRectangle, Plane, Vector,
-  type Drawing, type Shape3D,
+  basicFaceExtrusion, Blueprint, Blueprints, CompoundBlueprint, Drawing,
+  drawRectangle, Plane, Vector,
+  type Curve2D, type Shape3D,
 } from "replicad";
 import { pocketTravel, rad, type PocketSettings } from "./model";
+
+// A curved wall can face both up and down. Split where its sketch tangent
+// is parallel to the travel direction so each projected patch is single-valued.
+function splitSilhouette(profile: Drawing, direction: number): Drawing {
+  const x = Math.cos(rad(direction)), y = Math.sin(rad(direction));
+  function split(curve: Curve2D) {
+    if (curve.geomType === "LINE") return [curve];
+    const side = (t: number) => {
+      const [dx, dy] = curve.tangentAt(t);
+      return dy * x - dx * y;
+    };
+    // Bracket tangent reversals, then split the original analytic curve at
+    // the roots. tangentAt uses fractions but splitAt uses curve parameters.
+    const roots: number[] = [];
+    const intervals = 16;
+    let previous = side(0);
+    for (let i = 1; i <= intervals; i++) {
+      let lo = (i - 1) / intervals, hi = i / intervals;
+      const next = side(hi);
+      if ((previous < 0) !== (next < 0)) {
+        for (let j = 0; j < 40; j++) {
+          const mid = (lo + hi) / 2;
+          if ((side(mid) < 0) === (previous < 0)) lo = mid;
+          else hi = mid;
+        }
+        roots.push(curve.firstParameter + hi * (curve.lastParameter - curve.firstParameter));
+      }
+      previous = next;
+    }
+    return roots.length ? curve.splitAt(roots) : [curve];
+  }
+
+  // Drawing.blueprint only handles a single contour. Keep Replicad's grouping
+  // of disjoint profiles and interior wires when rebuilding the split curves.
+  const contour = (bp: Blueprint) => new Blueprint(bp.curves.flatMap(split));
+  const region = (bp: Blueprint | CompoundBlueprint) => bp instanceof Blueprint
+    ? contour(bp) : new CompoundBlueprint(bp.blueprints.map(contour));
+  const shape = profile["innerShape"];
+  if (!shape) throw Error("Choose a sketch with a closed profile.");
+  return new Drawing(shape instanceof Blueprints
+    ? new Blueprints(shape.blueprints.map(region)) : region(shape));
+}
 
 export function angledPocketTool(
   profile: Drawing,
@@ -34,26 +77,23 @@ export function angledPocketTool(
 
   // Start outside a curved support without shifting the opening at t = 0.
   const start = plane.translate(travel.multiply(-entry));
+  const clear = clearAbove && cutAngle !== 90;
+  if (clear) profile = splitSilhouette(profile, settings.cutDirection ?? 0);
   let tool = profile.sketchOnPlane(start).extrude(reach * travel.Length, {
     extrusionDirection: travel,
   }) as Shape3D;
   if (floorAngle)
     tool = tool.intersect(slab(new Plane(center, null, normal), span)) as Shape3D;
 
-  if (!clearAbove || cutAngle === 90) return tool;
+  if (!clear) return tool;
 
-  // Project the actual trimmed floor back to the entry plane. In particular,
-  // a sloping floor has a different footprint from a translated sketch.
-  const floors = tool.faces.filter(face =>
-    face.geomType === "PLANE" &&
-    Math.abs(face.center.sub(center).dot(normal)) < 1e-5 &&
-    face.normalAt().dot(normal.normalized()) < -0.999999,
-  );
-  if (!floors.length) throw Error("Could not locate the pocket floor for clearance.");
-  const cap = slab(plane.translateTo(plane.toWorldCoords(box.center).add(plane.zDir.multiply(entry))), -span);
-  for (const floor of floors) {
-    const clearance = basicFaceExtrusion(floor, plane.zDir.multiply(reach + 1));
-    tool = tool.fuse(clearance.intersect(cap) as Shape3D);
-  }
-  return tool.simplify();
+  // Sweep every downward-facing patch up to the entry plane. Including the
+  // trailing wall keeps the opening continuous even for a long, narrow cut.
+  const bottom = tool.faces.filter(face => face.normalAt().dot(plane.zDir) < -1e-7);
+  if (!bottom.length) throw Error("Could not locate the pocket floor for clearance.");
+  const top = plane.toWorldCoords(box.center).add(plane.zDir.multiply(entry));
+  const cap = slab(plane.translateTo(top), -span);
+  const up = plane.zDir.multiply(reach + 1);
+  const columns = bottom.map(face => basicFaceExtrusion(face, up).intersect(cap) as Shape3D);
+  return columns.reduce((a, b) => a.fuse(b)).simplify();
 }

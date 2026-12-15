@@ -1768,13 +1768,14 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                     )}
                     {(feature.kind === "push" || feature.kind === "pattern") &&
                       <SolidFields value={feature} items={items} edit={editFeature} locked={bindings?.map(v=>v.target!.label)??[]} />}
-                    {"depth" in feature && numberField(
-                      "Depth (mm)", feature.depth,
-                      depth => editFeature({ ...feature, depth }, "Depth · " + depth + " mm"),
-                      0.05, Number.MAX_SAFE_INTEGER, !!bindings?.some(v => v.target?.label === "Depth"),
-                    )}
-                    {feature.kind === "cut" && <PocketFields value={feature.pocket}
-                      onChange={(pocket, label) => editFeature({ ...feature, pocket }, label)} />}
+                    {"depth" in feature && <PocketFields operation={feature.kind} value={feature.pocket}
+                      onChange={(pocket, label) => editFeature({ ...feature, pocket }, label)}>
+                      {numberField(
+                        "Depth (mm)", feature.depth,
+                        depth => editFeature({ ...feature, depth }, "Depth · " + depth + " mm"),
+                        0.05, Number.MAX_SAFE_INTEGER, !!bindings?.some(v => v.target?.label === "Depth"),
+                      )}
+                    </PocketFields>}
                     <div className="feature-actions">
                       {pending&&<button className="secondary" onClick={() => setFeature(null)}>Cancel</button>}
                       {editing && !usesSketch(items,feature.id) && (

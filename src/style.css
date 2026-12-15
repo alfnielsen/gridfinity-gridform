@@ -1599,8 +1599,59 @@ h3 {
   display: grid;
   gap: 9px;
 }
-.panel-section .pocket-fields { margin-top: 9px; }
-.pocket-fields :is(.number-field, .toggle-row, .field-note) { margin: 0; }
+.panel-section:not(.sketch-options) .pocket-fields { margin-top: 9px; }
+.sketch-options:has(.pocket-fields) { gap: 9px; }
+.pocket-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.pocket-row > label:is(.number-field, .toggle-row) { display: contents; }
+.pocket-row :is(input[type="number"], .toggle-row i) {
+  order: 1;
+  margin-left: auto;
+}
+.pocket-hint { display: flex; }
+.pocket-hint button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  padding: 0;
+  color: #64736a;
+}
+.pocket-hint button:is(:hover, [aria-describedby]) {
+  background: #e4f2ee;
+  color: #006a67;
+}
+.pocket-help {
+  position: fixed;
+  z-index: 70;
+  width: min(342px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 5px 22px #202d2526;
+  padding: 14px;
+  font-size: 15px;
+}
+.pocket-help p { color: #48554e; font-size: 14px; line-height: 1.4; }
+.pocket-examples, .pocket-compass {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  margin: 12px 0 10px;
+}
+.pocket-examples > div {
+  flex: 1;
+  display: grid;
+  gap: 7px;
+  text-align: center;
+  font: 12px var(--mono);
+}
+.pocket-examples svg { width: 100%; }
 .sketch-actions {
   display: flex;
   gap: 8px;

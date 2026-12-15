@@ -297,6 +297,18 @@ Select a vector to edit its anchor and dimensions. Connected segments share endp
 
 Apply a cut or extrusion, or save the sketch for a later feature. Select a face created by an earlier operation to make a nested sketch. To finish edges, choose **Add feature**, select **Fillet** or **Chamfer**, and click one or more edges. The preview updates as you select edges and adjust the size. Click a timeline entry to edit it. For cuts, extrusions, fillets and chamfers, choose **Apply feature** to commit edits or **Cancel** to discard them. If a geometric operation fails, the viewport displays the error and geometry exports stay disabled until the design rebuilds.
 
+### Angle a pocket
+
+Set the angles when creating a **Pocket cut** or edit the cut in the timeline. Hover over the **?** beside a setting or focus it with Tab to see a diagram. Click or tap the **?** to keep it open. Press Escape or tap outside to close it.
+
+**Depth** measures perpendicular to the sketch plane at the center of the displaced profile. Multiple outlines share one floor plane, centered on their combined bounds.
+
+- **Floor angle** tilts the bottom independently of the walls. Use 0° for a flat bottom. Positive angles slope down along **Floor direction**, and negative angles slope up.
+- **Cut angle** is measured from the sketch plane. A 90° cut goes straight in. At 45°, a 10 mm depth shifts the floor center 10 mm along **Cut direction**. Both direction fields use the sketch axes, with 0° along +X and 90° along +Y.
+- **Clear above floor** appears for angled cuts. Enable it to open the entire cut straight back to the surface, including the space above the sloping wall. Leave it off to keep the overhang.
+
+Use **STEP**, **STL** or **3MF** for the finished geometry and **JSON** to keep the settings editable. Native **SolidCraft** export cannot represent angled pockets.
+
 ### Edit a sketch
 
 Open a sketch row to see its outline on the model. Choose **Edit sketch** to replace the 3D view with the sketch editor. The timeline stays visible with **Constraint icons**, **Auto constraints** and **Snap 1 mm** in the open sketch row. Finish or close the sketch to switch features. In the open sketch row, choose **Save sketch** or **Apply feature** to return to the 3D view with your changes. **Close sketch** discards the current edits.
