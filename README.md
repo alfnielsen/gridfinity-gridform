@@ -2,6 +2,8 @@
 
 Gridform is an open-source app for designing **Gridfinity base grids, boxes and custom inserts** in your browser. No CAD experience is required.
 
+![Gridform showing a divided box labeled M3 SCREWS, with the feature timeline on the left and editable dimensions on the 3D model](docs/images/gridform-editor.png)
+
 <p align="center">
   <br>
   <a href="https://alfnielsen.github.io/gridfinity-gridform/"><img src="docs/images/try-gridform.svg" alt="Try Gridform in your browser"></a>
@@ -17,23 +19,27 @@ Gridform is an open-source app for designing **Gridfinity base grids, boxes and 
 https://img.shields.io/github/stars/alfnielsen/gridfinity-gridform?style=flat&logo=github&logoColor=white&label=Repo%20%E2%98%85&color=007ec6
 -->
 
-**Library** — Browse [320 prebuilt models](#saved-models), from divided boxes and tool holders to kitchen organizers. Open a model and download it as is, or adjust the dimensions, pockets and labels in your own copy. Choose **New model** to start from scratch.
-
 **Export options** — For 3D printing, choose **STL** for a single mesh, **3MF** for multicolor prints or **STEP** if your slicer accepts CAD solids. To take the design further, export a **SolidCraft** (`.sc`) file and edit the sketches, parameters and feature history in SolidCraft.
 
-[Base grids](#base-grids) · [Boxes](#boxes) · [Handles](#base-grid-handles) · [Sketches](#from-a-reference-image-to-a-tool-insert) · [Make your first box](#make-your-first-box) · [Saved models](#saved-models) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
+[Base grids](#base-grid-editor) · [Boxes](#box-editor) · [Cut-outs](#cut-out-editor) · [Sketches](#sketch-editor) · [Image calibration](#image-calibration) · [Library](#library) · [Make your first box](#make-your-first-box) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
 
-## Model library
+## Base grid editor
 
-![Gridform Library showing 10 of 320 prebuilt models, including an AA battery holder, a divided bin, an adjustable wrench insert and a bench chisel rack](docs/images/gridform-library.png)
+![Base grid editor showing a simple 3 × 2 open grid](docs/images/base-grid-editor.png)
 
-[Find a template and customize your own copy](#saved-models)
+[Compare grid sizes](#base-grids)
 
-## 3D editor
+## Box editor
 
-![Gridform editor showing a divided box labeled M3 SCREWS, with the feature timeline on the left and editable dimensions on the 3D model](docs/images/gridform-editor.png)
+![Box editor showing a single-compartment 3 × 2 box with a teal stackable top edge and a full-width label tab](docs/images/box-editor.png)
 
-[Make this two-compartment screw organizer](#make-your-first-box)
+[Customize the label tab](#label-tabs-and-lettering) · [Make the two-compartment screw organizer](#make-your-first-box)
+
+## Cut-out editor
+
+![Cut-out editor showing a hex bit organizer with 21 hexagonal pockets cut 8 mm deep](docs/images/cut-out-editor.png)
+
+Open **Hex bit organizer** in the [Library](#library) to edit the sketch or change the pocket depth.
 
 ## Sketch editor
 
@@ -46,6 +52,14 @@ https://img.shields.io/github/stars/alfnielsen/gridfinity-gridform?style=flat&lo
 ![The calibration line spans the two marks on the spanner drawing, with Known length set to 50 mm](docs/images/sketch-calibration.png)
 
 [Set the scale of a reference image](#edit-a-sketch)
+
+## Library
+
+Browse **320 prebuilt models**, from divided boxes and tool holders to kitchen organizers. Download a model as is, or adjust the dimensions, pockets and labels in your own copy.
+
+![Gridform Library showing 10 prebuilt models, including an AA battery holder, a divided bin, an adjustable wrench insert and a bench chisel rack](docs/images/gridform-library.png)
+
+[Find a template and customize your own copy](#saved-models)
 
 ## What you can make
 
@@ -126,7 +140,7 @@ Compare how **Pocket cut** and **Extrude** use the same sketch.
 
 ## Make your first box
 
-To recreate the [screw organizer in the 3D editor](#3d-editor), [run Gridform locally](#run-locally) and choose **New model → Box**.
+To recreate the [screw organizer shown at the top](#gridform), [open Gridform](https://alfnielsen.github.io/gridfinity-gridform/) and choose **New model → Box**.
 
 1. Set **Columns** to **3**, **Rows** to **2** and **Height units** to **4**. Check **Model envelope** for the outside dimensions, including the stacking rim.
 2. Choose **Add feature → Finger scoop** so small parts slide up the front wall. Then add a **Partition** and leave it at **50%** for two equal compartments.

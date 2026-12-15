@@ -1,3 +1,4 @@
+import { Field, type Topic } from "./help/Field";
 import { type Entity, type SketchGenerator } from "./model";
 import { generatorNames } from "./sketchGenerators";
 
@@ -18,16 +19,15 @@ export function SketchGeneratorPanel({
   cancel,
   submit,
 }: Props) {
-  const input = (key: string, label: string, value: string) => (
-    <label className="number-field">
-      {label}
+  const input = (key: string, topic: Topic, label: string, value: string) => (
+    <Field topic={topic} label={label}>
       <input
         type="text"
         spellCheck={false}
         value={value}
         onChange={(ev) => update({ ...g, [key]: ev.target.value })}
       />
-    </label>
+    </Field>
   );
   const guidesOnly = sources.every(
     (e) => e.projection || (e.kind === "path" && e.segments.length === 1),
@@ -47,20 +47,19 @@ export function SketchGeneratorPanel({
       </p>
       {g.kind === "offset" ? (
         <>
-          {input("distance", "Distance (mm)", g.distance)}
+          {input("distance", "offset", "Distance (mm)", g.distance)}
           <p>
             Positive expands a closed shape or moves a line to its left.
             Negative reverses the direction.
           </p>
           {!guidesOnly && (
-            <label className="generator-check">
+            <Field topic="construction" label="Construction only" className="generator-check">
               <input
                 type="checkbox"
                 checked={g.guide}
                 onChange={(ev) => update({ ...g, guide: ev.target.checked })}
               />
-              Construction only
-            </label>
+            </Field>
           )}
           <p>
             {guidesOnly
@@ -72,13 +71,13 @@ export function SketchGeneratorPanel({
         </>
       ) : (
         <>
-          {input("count", "Count", g.count)}
+          {input("count", "count", "Count", g.count)}
           {g.kind === "linear" ? (
             <>
-              {input("spacing", "Spacing (mm)", g.spacing)}
-              {input("angle", "Direction (°)", g.angle)}
-              {input("rows", "Rows", g.rows)}
-              {input("rowSpacing", "Row pitch (mm)", g.rowSpacing)}
+              {input("spacing", "spacing", "Spacing (mm)", g.spacing)}
+              {input("angle", "patternDirection", "Direction (°)", g.angle)}
+              {input("rows", "patternRows", "Rows", g.rows)}
+              {input("rowSpacing", "rowPitch", "Row pitch (mm)", g.rowSpacing)}
               <p>
                 Count includes the original. Rows run perpendicular to the
                 direction.
@@ -86,17 +85,16 @@ export function SketchGeneratorPanel({
             </>
           ) : (
             <>
-              {input("sweep", "Sweep (°)", g.sweep)}
-              {input("centerX", "Center X (mm)", g.centerX)}
-              {input("centerY", "Center Y (mm)", g.centerY)}
-              <label className="generator-check">
+              {input("sweep", "sweep", "Sweep (°)", g.sweep)}
+              {input("centerX", "centerX", "Center X (mm)", g.centerX)}
+              {input("centerY", "centerY", "Center Y (mm)", g.centerY)}
+              <Field topic="rotateShapes" label="Rotate shapes" className="generator-check">
                 <input
                   type="checkbox"
                   checked={g.rotate}
                   onChange={(ev) => update({ ...g, rotate: ev.target.checked })}
                 />
-                Rotate shapes
-              </label>
+              </Field>
               <p>
                 Count includes the original. Measure offsets from the module center.
                 Use a negative sweep for clockwise rotation.

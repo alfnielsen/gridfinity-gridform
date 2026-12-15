@@ -1,3 +1,4 @@
+import { Field, type Topic } from "./help/Field";
 import { useRef, useState } from "react";
 import { Boxes, ChevronRight, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { initialProject, round, type ModelMesh, type ModelPart, type PartStock, type Project, type OpeningPattern } from "./model";
@@ -83,7 +84,7 @@ export function PartControls({ project, selected, select, disabled, change }: Pr
         else change(parts.map(p => p.id === selected ? { ...p, name: name.trim() } : p), "Rename part");
       }}>
         <header><h2 id="part-title">{adding ? "Add part" : current?.name}</h2></header>
-        {adding && <label>Starting shape
+        {adding && <Field label="Starting shape" topic="startingShape" className="part-shape">
           <select value={choice} onChange={e => {
             const next = Number(e.target.value);
             if (name === unique(choices[choice].name)) setName(unique(choices[next].name));
@@ -91,7 +92,7 @@ export function PartControls({ project, selected, select, disabled, change }: Pr
           }}>
             {choices.map(({ name }, i) => <option key={name} value={i}>{name}</option>)}
           </select>
-        </label>}
+        </Field>}
         {(adding || index > 0) && <label>Part name
           <input required value={name} onChange={e => setName(e.target.value)} />
         </label>}
@@ -144,16 +145,21 @@ export function StockFields({ stock, change }: { stock: PartStock; change: (next
     setError(message);
     if (!message) change(next, label);
   }
-  const labels: Record<string, string> = {
+  const labels = {
     width: "Width", depth: "Depth", height: "Height", radius: "Corner radius", length: "Length",
     diameter: "Diameter", wall: "Wall & floor", bore: "Bore diameter", flat: "Flat depth",
     hub: "Hub diameter", hubHeight: "Hub height", shelf: "Shelf height",
-  };
+  } satisfies Partial<Record<Topic, string>>;
   return <div className="panel-section stock-fields">
     <div className="section-title"><h3>Part dimensions</h3><span className="unit-chip">mm</span></div>
-    {Object.entries(stock).map(([key, value]) => typeof value === "number" &&
-      numberField(labels[key], value, n => apply({ ...stock, [key]: n }, labels[key] + " · " + n + " mm"),
-        key === "radius" || key === "flat" ? 0 : 0.05))}
+    {Object.entries(stock).map(([key, value]) => {
+      if (typeof value !== "number" || !(key in labels)) return null;
+      const dimension = key as keyof typeof labels;
+      const label = labels[dimension];
+      return numberField(dimension === "depth" ? "stockDepth" : dimension, label, value,
+        n => apply({ ...stock, [key]: n }, label + " · " + n + " mm"),
+        key === "radius" || key === "flat" ? 0 : 0.05);
+    })}
     {"openings" in stock && stock.openings.map((o, i) => {
       const circle = o.width === o.depth && o.radius === o.width / 2;
       function edit(delta: Partial<OpeningPattern>) {
@@ -162,16 +168,16 @@ export function StockFields({ stock, change }: { stock: PartStock; change: (next
       }
       return <fieldset key={i}>
         <legend>Openings {i + 1}</legend>
-        {circle ? numberField("Hole diameter", o.width, d => edit({ width: d, depth: d, radius: d / 2 }), .1) : <>
-          {numberField("Slot width", o.width, width => edit({ width }), .1)}
-          {numberField("Slot depth", o.depth, depth => edit({ depth }), .1)}
-          {numberField("Slot radius", o.radius, radius => edit({ radius }), 0)}
+        {circle ? numberField("openingDiameter", "Hole diameter", o.width, d => edit({ width: d, depth: d, radius: d / 2 }), .1) : <>
+          {numberField("slotWidth", "Slot width", o.width, width => edit({ width }), .1)}
+          {numberField("slotDepth", "Slot depth", o.depth, depth => edit({ depth }), .1)}
+          {numberField("slotRadius", "Slot radius", o.radius, radius => edit({ radius }), 0)}
         </>}
-        {numberField("Columns", o.columns, n => edit({ columns: Math.round(n) }), 1, 64)}
-        {numberField("Rows", o.rows, n => edit({ rows: Math.round(n) }), 1, 64)}
-        {numberField("Column pitch", o.pitch, pitch => edit({ pitch }), .1)}
-        {numberField("Row pitch", o.rowPitch, rowPitch => edit({ rowPitch }), .1)}
-        {numberField("Y offset", o.y, y => edit({ y }))}
+        {numberField("openingColumns", "Columns", o.columns, n => edit({ columns: Math.round(n) }), 1, 64)}
+        {numberField("openingRows", "Rows", o.rows, n => edit({ rows: Math.round(n) }), 1, 64)}
+        {numberField("columnPitch", "Column pitch", o.pitch, pitch => edit({ pitch }), .1)}
+        {numberField("rowPitch", "Row pitch", o.rowPitch, rowPitch => edit({ rowPitch }), .1)}
+        {numberField("openingY", "Y offset", o.y, y => edit({ y }))}
         <button className="secondary" onClick={() => apply({ ...stock,
           openings: stock.openings.filter((_, j) => i !== j) }, "Remove openings")}>Remove openings</button>
       </fieldset>;

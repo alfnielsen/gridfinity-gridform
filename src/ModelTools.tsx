@@ -1,3 +1,4 @@
+import { Field, Help } from "./help/Field";
 import type { Chain } from "./finishEdges";
 import { useEffect, useState } from "react";
 import {
@@ -61,14 +62,13 @@ type FinishSizeProps = {
 
 export function FinishSizeField({ label, input, setInput, locked, onBlur }: FinishSizeProps) {
   return (
-    <label className="number-field">
-      {label} (mm)
+    <Field topic={label === "Radius" ? "fillet" : "chamfer"} label={label + " (mm)"}>
       <input type="number" step="0.05" min="0.05" value={input} readOnly={locked}
         title={locked ? "Edit this value in Parameters" : undefined}
         onChange={e => setInput(e.currentTarget.value)}
         onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
         onBlur={onBlur} />
-    </label>
+    </Field>
   );
 }
 
@@ -92,6 +92,7 @@ export function EdgePanel({
           onChange={e => setInput(e.currentTarget.value)} />}
       {Number(input) < 0.05 && <p className="field-note grid-warning">Enter at least 0.05 mm.</p>}
       <h3>Chain</h3>
+      <h4>Chain <Help topic="chain" /></h4>
       <div className="segmented" role="group" aria-label="Chain">
         {(["off", "tangent", "loop"] as const).map(mode => (
           <button key={mode} aria-pressed={chain === mode}
@@ -217,6 +218,7 @@ export function SectionPanel({
         Move the cutting plane to inspect the interior. Exports keep the
         complete solid.
       </p>
+      <h4>Section axis <Help topic="sectionAxis" /></h4>
       <Axes
         axis={a}
         onChange={(axis) =>
@@ -224,6 +226,7 @@ export function SectionPanel({
         }
       />
       {numberField(
+        "section",
         axes[a] + " plane (mm)",
         value.position,
         (n) => change({ ...value, position: n }),
@@ -300,6 +303,7 @@ export function MeasurePanel({
         Pick two locations to compare them. Switch between faces and edges at
         any time. A third pick starts a new measurement.
       </p>
+      <h4>Measure <Help topic="probes" /></h4>
       <div className="segmented">
         {["Faces", "Edges"].map((label, i) => (
           <button
@@ -404,6 +408,7 @@ export function SolidFields({
           distance. Drag the arrow or enter an exact value.
         </p>
         {numberField(
+          "distance",
           "Signed distance (mm)",
           f.distance,
           (distance) =>
@@ -412,8 +417,7 @@ export function SolidFields({
           1000,
           locked.includes("Distance"),
         )}
-        <label className="number-field">
-          Drag increment
+        <Field topic="increment" label="Drag increment">
           <select
             aria-label="Drag increment"
             value={f.snap ?? 0}
@@ -427,8 +431,8 @@ export function SolidFields({
               </option>
             ))}
           </select>
-        </label>
-        <label className="grid-check">
+        </Field>
+        <Field topic="snapFaces" label="Snap to parallel faces" className="grid-check">
           <input
             type="checkbox"
             checked={f.snapFaces !== false}
@@ -436,8 +440,7 @@ export function SolidFields({
               edit({ ...f, snapFaces: e.target.checked }, "Face snapping")
             }
           />
-          Snap to parallel faces
-        </label>
+        </Field>
         <p className="field-note">Hold Shift to bypass snapping.</p>
       </>
     );
@@ -453,8 +456,7 @@ export function SolidFields({
     edit({ ...f, ...delta }, "Edit pattern");
   return (
     <>
-      <label className="number-field">
-        Source feature
+      <Field topic="sourceFeature" label="Source feature">
         <select
           aria-label="Source feature"
           value={f.source}
@@ -466,9 +468,8 @@ export function SolidFields({
             </option>
           ))}
         </select>
-      </label>
-      <label className="number-field">
-        Pattern type
+      </Field>
+      <Field topic="layout" label="Pattern type">
         <select
           aria-label="Pattern type"
           value={f.layout}
@@ -481,17 +482,19 @@ export function SolidFields({
           <option value="circular">Circular</option>
           <option value="mirror">Mirror</option>
         </select>
-      </label>
+      </Field>
       <h4>
         {f.layout === "mirror"
           ? "Plane normal"
           : f.layout === "linear"
             ? "Direction"
-            : "Rotation axis"}
+            : "Rotation axis"}{" "}
+        <Help topic={f.layout === "mirror" ? "normal" : f.layout === "linear" ? "axis" : "rotationAxis"} />
       </h4>
       <Axes axis={f.axis} onChange={(axis) => update({ axis })} />
       {f.layout !== "mirror" &&
         numberField(
+          "count",
           "Count incl. source",
           f.count,
           (n) => update({ count: Math.round(n) }),
@@ -501,6 +504,7 @@ export function SolidFields({
         )}
       {f.layout === "linear" &&
         numberField(
+          "spacing",
           "Spacing (mm)",
           f.spacing,
           (n) => update({ spacing: round(n) }),
@@ -510,6 +514,7 @@ export function SolidFields({
         )}
       {f.layout === "circular" &&
         numberField(
+          "sweep",
           "Sweep (°)",
           f.sweep,
           (n) => update({ sweep: round(n) }),
@@ -522,6 +527,7 @@ export function SolidFields({
           (axis, i) =>
             (f.layout === "mirror" ? i === f.axis : i !== f.axis) &&
             numberField(
+              f.layout === "mirror" ? "plane" : "center",
               (f.layout === "mirror" ? "Plane " : "Center ") + axis + " (mm)",
               f.center[i],
               (n) => {
@@ -581,7 +587,7 @@ export function ParameterPanel({
       </p>
       <p className="field-note">
         Available names include gridPitch, binWidth, binDepth and binHeight.
-        Linked dimensions follow their formulas.
+        Linked dimensions follow their formulas. <Help topic="parameters" />
       </p>
       {rows.map((row, i) => {
         const change = (delta: Partial<ModelVariable>) =>

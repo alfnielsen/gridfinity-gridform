@@ -1,3 +1,4 @@
+import { Field, Help } from "./help/Field";
 import {
   Magnet,
   CircleDot,
@@ -203,7 +204,7 @@ function Fields({
     return (
       <>
         <div className="section-title">
-          <h3>Side offsets</h3>
+          <h3>Side offsets <Help topic="offsets" /></h3>
           <button
             className={"link-btn " + (linked ? "on" : "")}
             aria-pressed={linked}
@@ -251,7 +252,7 @@ function Fields({
             );
           }}
         />
-        <h4>Offset fill</h4>
+        <h4>Offset fill <Help topic="fill" /></h4>
         <div className="segmented">
           {(["solid", "edge"] as const).map((f) => (
             <button
@@ -285,6 +286,7 @@ function Fields({
     return (
       <>
         {numberField(
+          "floorThickness",
           "Thickness (mm)",
           f.thickness,
           (n) =>
@@ -297,21 +299,21 @@ function Fields({
           20,
         )}
         {numberField(
+          "floorChamfer",
           "Chamfer (mm)",
           f.chamfer,
           (n) => edit({ ...f, chamfer: round(n) }),
           0,
           Math.min(f.thickness - 0.1, 2.4),
         )}
-        <label className="grid-check">
+        <Field topic="includeOffsets" label="Include outer offsets" className="grid-check">
           <input
             type="checkbox"
             checked={f.includeOffsets}
             onChange={(e) => edit({ ...f, includeOffsets: e.target.checked })}
           />
-          Include outer offsets
-        </label>
-        <label className="grid-check">
+        </Field>
+        <Field topic="floorColor" label="Separate floor color" className="grid-check">
           <input
             type="checkbox"
             checked={!!f.color}
@@ -319,20 +321,18 @@ function Fields({
               edit({ ...f, color: e.target.checked ? "#397a78" : undefined })
             }
           />
-          Separate floor color
-        </label>
+        </Field>
         {f.color && (
-          <label className="number-field">
-            Floor color
+          <Field topic="floorColor" label="Floor color">
             <input
               type="color"
               value={f.color}
               onChange={(e) => edit({ ...f, color: e.target.value })}
             />
-          </label>
+          </Field>
         )}
         <details className="floor-coverage">
-          <summary>Cell coverage</summary>
+          <summary>Cell coverage <Help topic="coverage" /></summary>
           <p>Filled cells have a floor. Click a cell to open its socket.</p>
           <CellPicker
             p={params}
@@ -357,7 +357,7 @@ function Fields({
   if (f.kind === "stackable-bottom")
     return (
       <>
-        <h4>Rail layout</h4>
+        <h4>Rail layout <Help topic="rails" /></h4>
         <div className="segmented rail-styles" role="group" aria-label="Rail layout">
           {(Object.keys(bottomStyles) as StackableBottom["style"][]).map((style) => (
             <button key={style} aria-pressed={f.style === style}
@@ -369,6 +369,7 @@ function Fields({
           ))}
         </div>
         {f.style === "box-fitting" && numberField(
+          "railLength",
           "Section length (mm)", sectionLength(f),
           (n) => edit({ ...f, sectionLength: round(n) }), ...sectionLengthRange,
         )}
@@ -391,6 +392,7 @@ function Fields({
     const holder = holderFit(width, depth, f);
     return (
       <>
+        <h4>Wall sides <Help topic="sides" /></h4>
         <div className="grid-sides" role="group" aria-label="Wall sides">
           {gridSides.map((side) => {
             const enabled = f.sides.includes(side);
@@ -414,6 +416,7 @@ function Fields({
           })}
         </div>
         {numberField(
+          "gridHeight",
           "Height (mm)",
           f.height,
           (n) => edit({ ...f, height: round(n) }),
@@ -421,6 +424,7 @@ function Fields({
           200,
         )}
         {numberField(
+          "gridThickness",
           "Thickness (mm)",
           f.thickness,
           (n) =>
@@ -433,6 +437,7 @@ function Fields({
           12,
         )}
         {numberField(
+          "outerRadius",
           "Outer radius (mm)",
           f.radius,
           (n) => edit({ ...f, radius: round(n) }),
@@ -443,17 +448,17 @@ function Fields({
           Height starts at the socket rim. Each selected side adds {f.thickness}{" "}
           mm to the outside.
         </p>
-        <label className="grid-check">
+        <Field topic="holder" label="Corner layer holder" className="grid-check">
           <input
             type="checkbox"
             checked={!!f.cornerLayerHolder}
             onChange={(e) => edit({ ...f, cornerLayerHolder: e.target.checked })}
           />
-          Corner layer holder
-        </label>
+        </Field>
         {f.cornerLayerHolder && (
           <>
             {numberField(
+              "holderHeight",
               "Holder height (mm)", holder.height,
               (n) => edit({ ...f, holderHeight: round(n) }), ...holderHeightRange,
             )}
@@ -463,7 +468,7 @@ function Fields({
               {holder.overhang && " Check supports under the ledge in your slicer."}
             </p>
             <div className="section-title">
-              <h4>Corner reach</h4>
+              <h4>Corner reach <Help topic="reach" /></h4>
               <button
                 className={"link-btn " + (holder.linked ? "on" : "")}
                 aria-pressed={holder.linked}
@@ -478,6 +483,7 @@ function Fields({
             </div>
             {(holder.linked ? ["front" as const] : gridSides.filter(s => f.sides.includes(s))).map(side =>
               numberField(
+                "reach",
                 holder.linked ? "Reach (mm)" : title(side) + " reach (mm)", holder.reach[side],
                 (n) => edit({ ...f, holderReach: holder.changeReach(side, round(n)) }),
                 minHolderReach, holder.linked ? holder.sharedMax : holder.max[side],
@@ -503,10 +509,15 @@ function Fields({
   }
   const fit = handleFit(params, f);
   const tee = f.style === "tee";
+  const widthTopic = f.style === "ring" || f.style === "disc" ? "handleDiameter"
+    : f.style === "vee" || f.style === "hooks" ? "vWidth"
+    : tee ? "barWidth" : fit.pull ? "handleWidth" : "openingWidth";
+  const thicknessTopic = f.style === "ring" ? "ringThickness" : f.style === "vee" ? "vThickness"
+    : f.style === "hooks" ? "armThickness" : tee ? "barThickness"
+    : fit.pull ? "pullThickness" : "gripThickness";
   return (
     <>
-      <label className="number-field">
-        Handle side
+      <Field topic="handleSide" label="Handle side">
         <select
           value={f.side}
           onChange={(e) => edit({ ...f, side: e.target.value as Side })}
@@ -530,7 +541,8 @@ function Fields({
             </option>
           ))}
         </select>
-      </label>
+      </Field>
+      <h4>Handle style <Help topic="handleStyle" /></h4>
       <div className="segmented handle-styles" role="group" aria-label="Handle style">
         {(Object.keys(handleStyles) as (keyof typeof handleStyles)[]).map((style) => (
           <button
@@ -555,20 +567,19 @@ function Fields({
       ) : (
         <>
           <div className="handle-options">
-            <label className="grid-check">
+            <Field topic="curve" label="Curve out" className="grid-check">
               <input type="checkbox" checked={fit.curveOut}
                 onChange={(e) => edit({ ...f, curveOut: e.target.checked })} />
-              Curve out
-            </label>
-            <label className="grid-check">
+            </Field>
+            <Field topic="topTab" label="Top tab" className="grid-check">
               <input type="checkbox" checked={!!f.topTab}
                 onChange={(e) => edit({ ...f, topTab: e.target.checked })} />
-              Top tab
-            </label>
+            </Field>
           </div>
           {fit.curveOut && (
             <>
               {numberField(
+                "bendAngle",
                 "Bend angle (°)",
                 fit.pull?.angle ?? fit.curveAngle,
                 (n) => edit({ ...f, [fit.pull ? "bendAngle" : "curveAngle"]: round(n) }),
@@ -576,6 +587,7 @@ function Fields({
                 fit.pull?.maxAngle ?? 90,
               )}
               {numberField(
+                "bendRadius",
                 "Bend radius (mm)",
                 fit.bendRadius,
                 (n) => edit({ ...f, bendRadius: round(n) }),
@@ -593,14 +605,13 @@ function Fields({
           )}
           {fit.tab && (
             <>
-              {numberField("Tab length (mm)", fit.tab.length,
+              {numberField("tabLength", "Tab length (mm)", fit.tab.length,
                 (n) => edit({ ...f, tabLength: round(n) }), 2, 80)}
-              <label className="grid-check">
+              <Field topic="tabThickness" label="Match handle thickness" className="grid-check">
                 <input type="checkbox" checked={fit.tab.matched}
                   onChange={(e) => edit({ ...f, matchHandleThickness: e.target.checked })} />
-                Match handle thickness
-              </label>
-              {numberField("Tab thickness (mm)", fit.tab.thickness,
+              </Field>
+              {numberField("tabThickness", "Tab thickness (mm)", fit.tab.thickness,
                 (n) => edit({ ...f, tabThickness: round(n) }), gripThicknessRange[0], fit.tab.maxThickness,
                 fit.tab.matched && "Turn off Match handle thickness to edit this value")}
               <p className="field-note">
@@ -610,6 +621,7 @@ function Fields({
             </>
           )}
           {numberField(
+            widthTopic,
             fit.widthLabel + " (mm)",
             fit.width,
             (n) => edit({ ...f, [fit.widthKey]: round(n) }),
@@ -617,6 +629,7 @@ function Fields({
             fit.maxWidth,
           )}
           {(f.style === "vee" || f.style === "hooks") && numberField(
+            "vHeight",
             "V height (mm)",
             fit.headHeight,
             (n) => edit({ ...f, [fit.heightKey]: round(n) }),
@@ -626,6 +639,7 @@ function Fields({
           {fit.hook && (
             <>
               {numberField(
+                "arcAngle",
                 "Arc angle (°)",
                 fit.hook.angle,
                 (n) => edit({ ...f, arcAngle: round(n) }),
@@ -633,6 +647,7 @@ function Fields({
                 fit.hook.maxAngle,
               )}
               {numberField(
+                "curlRadius",
                 "Curl radius (mm)",
                 fit.curlRadius,
                 (n) => edit({ ...f, curlRadius: round(n) }),
@@ -646,6 +661,7 @@ function Fields({
             </>
           )}
           {numberField(
+            fit.pull ? "straightHeight" : fit.hasStem ? "stemHeight" : "openingHeight",
             fit.pull ? "Straight height (mm)" : fit.hasStem ? "Stem height (mm)" : "Opening height (mm)",
             fit.height,
             (n) => edit({ ...f, height: round(n) }),
@@ -653,6 +669,7 @@ function Fields({
             fit.maxHeight,
           )}
           {fit.hasStem && numberField(
+            "stemWidth",
             "Stem width (mm)",
             fit.stemWidth,
             (n) => edit({ ...f, stemWidth: round(n) }),
@@ -661,12 +678,12 @@ function Fields({
           )}
           {f.style !== "cutout" && f.style !== "disc" && (
             <>
-              <label className="grid-check">
+              <Field topic="matchWall" label="Match wall thickness" className="grid-check">
                 <input type="checkbox" checked={!!f.matchWallThickness}
                   onChange={(e) => edit({ ...f, matchWallThickness: e.target.checked })} />
-                Match wall thickness
-              </label>
+              </Field>
               {numberField(
+                thicknessTopic,
                 fit.thicknessLabel + " (mm)",
                 fit.border,
                 (n) => edit({ ...f, thickness: round(n) }),
@@ -683,12 +700,14 @@ function Fields({
             </>
           )}
           {f.style === "grip" && numberField(
+            "baseThickness",
             "Base thickness (mm)",
             fit.baseThickness,
             (n) => edit({ ...f, baseThickness: round(n) }),
             ...gripBaseRange,
           )}
           {!fit.pull && (!fit.hasStem || tee) && numberField(
+            tee ? "barRadius" : "gripRadius",
             tee ? "Bar radius (mm)" : "Radius (mm)",
             fit.radius,
             (n) => edit({ ...f, [tee ? "barRadius" : "radius"]: round(n) }),
@@ -696,6 +715,7 @@ function Fields({
             fit.maxRadius,
           )}
           {fit.maxFillet > 0 && numberField(
+            "fillet",
             "Fillet (mm)",
             fit.fillet,
             (n) => edit({ ...f, fillet: round(n) }),
@@ -703,6 +723,7 @@ function Fields({
             fit.maxFillet,
           )}
           {numberField(
+            "centerOffset",
             "Center offset (mm)",
             fit.offset,
             (n) => edit({ ...f, offset: round(n) }),

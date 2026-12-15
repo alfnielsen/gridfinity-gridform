@@ -1,3 +1,4 @@
+import { Field } from "./help/Field";
 import { defaultFont, labelFonts, type LabelFont } from "./model";
 
 export function FontField({
@@ -10,8 +11,7 @@ export function FontField({
   onChange: (font: LabelFont) => void;
 }) {
   return (
-    <label className="number-field">
-      Font
+    <Field topic="font" label="Font">
       <select
         aria-label={label}
         value={value}
@@ -21,6 +21,6 @@ export function FontField({
           <option key={name}>{name}</option>
         ))}
       </select>
-    </label>
+    </Field>
   );
 }

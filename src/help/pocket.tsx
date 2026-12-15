@@ -1,6 +1,3 @@
-import { useLayoutEffect, useRef } from "react";
-import { createPortal } from "react-dom";
-
 export const pocketHelp = {
   depth: ["Depth", "The green arrow measures depth straight in from the sketch plane to the floor center. Both pockets are 8 mm deep."],
   floorAngle: ["Floor angle", "Tilt the floor without changing the wall angle. Positive angles slope down in the floor direction. Negative angles slope up."],
@@ -43,7 +40,7 @@ function Section({ sloped, tilted, clear, dimension, depth = 8 }: {
   );
 }
 
-function Examples({ topic, direction }: { topic: PocketTopic; direction: number }) {
+export function PocketExamples({ topic, direction }: { topic: PocketTopic; direction: number }) {
   if (topic === "cutDirection" || topic === "floorDirection")
     return (
       <svg className="pocket-compass" viewBox="0 0 300 126" aria-hidden="true">
@@ -64,7 +61,7 @@ function Examples({ topic, direction }: { topic: PocketTopic; direction: number 
   const labels = clearance ? ["Off", "On"] : floor ? ["0° floor", "30° floor"]
     : depth ? ["8 mm straight", "8 mm angled"] : ["90° cut", "55° cut"];
   return (
-    <div className="pocket-examples" aria-hidden="true">
+    <div className="help-pair" aria-hidden="true">
       {labels.map((label, i) => <div key={label}>
         <Section tilted={clearance || (!floor && i === 1)} sloped={floor && i === 1}
           clear={clearance && i === 1} depth={floor ? 11 : 8} dimension={depth} />
@@ -72,57 +69,5 @@ function Examples({ topic, direction }: { topic: PocketTopic; direction: number 
         <span>{label}</span>
       </div>)}
     </div>
-  );
-}
-
-export function PocketHelp({ id, anchor, topic, direction, dismiss }: {
-  id: string;
-  anchor: HTMLButtonElement;
-  topic: PocketTopic;
-  direction: number;
-  dismiss: () => void;
-}) {
-  const panel = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = panel.current!;
-    const position = () => {
-      const rect = anchor.getBoundingClientRect();
-      const track = anchor.closest(".timeline-track")?.getBoundingClientRect();
-      if (rect.bottom < Math.max(0, track?.top ?? 0) ||
-          rect.top > Math.min(innerHeight, track?.bottom ?? innerHeight)) return dismiss();
-      const right = anchor.closest(".pocket-row")!.getBoundingClientRect().right + 12;
-      const beside = right + el.offsetWidth < innerWidth - 8;
-      const above = rect.top - el.offsetHeight - 8;
-      const top = beside ? rect.top + (rect.height - el.offsetHeight) / 2
-        : above >= 8 ? above : rect.bottom + 8;
-      el.style.left = (beside ? right : (innerWidth - el.offsetWidth) / 2) + "px";
-      el.style.top = Math.max(8, Math.min(top, innerHeight - el.offsetHeight - 8)) + "px";
-    };
-    position();
-    const outside = (e: Event) => {
-      if (!el.contains(e.target as Node) && !anchor.contains(e.target as Node)) dismiss();
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      dismiss();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("scroll", position, true);
-    window.addEventListener("resize", position);
-    window.addEventListener("keydown", escape, true);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("scroll", position, true);
-      window.removeEventListener("resize", position);
-      window.removeEventListener("keydown", escape, true);
-    };
-  }, [anchor, dismiss]);
-  return createPortal(
-    <div className="pocket-help" ref={panel} role="tooltip" id={id}>
-      <strong>{pocketHelp[topic][0]}</strong>
-      <Examples topic={topic} direction={direction} />
-      <p>{pocketHelp[topic][1]}</p>
-    </div>, document.body,
   );
 }

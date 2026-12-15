@@ -1,3 +1,4 @@
+import { Help } from "./help/Field";
 import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import {
@@ -146,7 +147,7 @@ export function SketchParametersDialog({
         <div className="parameter-content">
           <p>
             Give a variable or dimension a name to use it in a formula, such as{" "}
-            <code>hole / 2 + 0.4</code>.
+            <code>hole / 2 + 0.4</code>. <Help topic="parameters" />
           </p>
           <div className="bin-values">
             {Object.entries(binParameters(params, mode)).map(([key, n]) => (

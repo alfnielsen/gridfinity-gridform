@@ -1,3 +1,4 @@
+import { Field, Help } from "./help/Field";
 import { Check, Plus } from "lucide-react";
 import { round, type Params, type Pt } from "./model";
 import { numberField } from "./numberField";
@@ -93,8 +94,7 @@ export function GridHardwareFields({
     <>
       {f.kind === "magnets" && (
         <>
-          <label className="number-field">
-            Pattern
+          <Field topic="magnetPattern" label="Pattern">
             <select
               value={f.pattern}
               onChange={(e) =>
@@ -105,8 +105,9 @@ export function GridHardwareFields({
               <option value="diagonal">Diagonal ↗</option>
               <option value="opposite">Diagonal ↘</option>
             </select>
-          </label>
+          </Field>
           {numberField(
+            "magnetDiameter",
             "Diameter (mm)",
             f.diameter,
             (n) => edit({ ...f, diameter: round(n) }),
@@ -114,6 +115,7 @@ export function GridHardwareFields({
             15,
           )}
           {numberField(
+            "magnetDepth",
             "Pocket depth (mm)",
             f.depth,
             (n) => edit({ ...f, depth: round(n) }),
@@ -121,6 +123,7 @@ export function GridHardwareFields({
             12,
           )}
           {numberField(
+            "pitch",
             "Center pitch (mm)",
             f.pitch,
             (n) => edit({ ...f, pitch: round(n) }),
@@ -134,6 +137,7 @@ export function GridHardwareFields({
       )}
       {f.kind === "mounts" && (
         <>
+          <h4>Hole layout <Help topic="holeLayout" /></h4>
           <div className="segmented" role="group" aria-label="Hole layout">
             <button
               aria-pressed={!tabs}
@@ -156,6 +160,7 @@ export function GridHardwareFields({
               {round(2 * cornerTabs(f).offset)} mm pitch.
             </p>
           )}
+          <h4>Screw presets <Help topic="presets" /></h4>
           <div className="segmented" role="group" aria-label="Screw presets">
             {Object.entries(screwSizes).map(([name, s]) => (
               <button
@@ -169,6 +174,7 @@ export function GridHardwareFields({
             ))}
           </div>
           {numberField(
+            "hole",
             "Hole diameter (mm)",
             f.diameter,
             (n) =>
@@ -180,8 +186,7 @@ export function GridHardwareFields({
             1,
             14,
           )}
-          <label className="number-field">
-            Head seat
+          <Field topic="seat" label="Head seat">
             <select
               value={f.seat}
               onChange={(e) =>
@@ -192,9 +197,10 @@ export function GridHardwareFields({
               <option value="countersink">Countersink</option>
               <option value="counterbore">Counterbore</option>
             </select>
-          </label>
+          </Field>
           {f.seat !== "plain" &&
             numberField(
+              "head",
               "Head diameter (mm)",
               f.head,
               (n) => edit({ ...f, head: round(n) }),
@@ -203,6 +209,7 @@ export function GridHardwareFields({
             )}
           {f.seat === "counterbore" &&
             numberField(
+              "seatDepth",
               "Seat depth (mm)",
               f.depth,
               (n) => edit({ ...f, depth: round(n) }),
@@ -218,6 +225,7 @@ export function GridHardwareFields({
       )}
       {f.kind === "feet" && (
         <>
+          <h4>Foot style <Help topic="footStyle" /></h4>
           <div className="segmented" role="group" aria-label="Foot style">
             {(["recess", "printed"] as const).map((style) => (
               <button
@@ -231,6 +239,7 @@ export function GridHardwareFields({
             ))}
           </div>
           {numberField(
+            "pad",
             "Pad diameter (mm)",
             f.diameter,
             (n) => edit({ ...f, diameter: round(n) }),
@@ -239,6 +248,7 @@ export function GridHardwareFields({
           )}
           {f.style === "printed"
             ? numberField(
+                "footHeight",
                 "Foot height (mm)",
                 f.height,
                 (n) => edit({ ...f, height: round(n) }),
@@ -246,6 +256,7 @@ export function GridHardwareFields({
                 15,
               )
             : numberField(
+                "padDepth",
                 "Recess depth (mm)",
                 f.depth,
                 (n) => edit({ ...f, depth: round(n) }),
@@ -254,6 +265,7 @@ export function GridHardwareFields({
               )}
           {f.placement === "corners" &&
             numberField(
+              "inset",
               "Edge inset (mm)",
               f.inset,
               (n) => edit({ ...f, inset: round(n) }),
@@ -272,6 +284,7 @@ export function GridHardwareFields({
         (f.kind === "feet" && f.placement !== "corners")) && (
         <>
           {numberField(
+            "offsetX",
             "X offset (mm)",
             f.x ?? 0,
             (n) => edit({ ...f, x: round(n) }),
@@ -279,6 +292,7 @@ export function GridHardwareFields({
             17,
           )}
           {numberField(
+            "offsetY",
             "Y offset (mm)",
             f.y ?? 0,
             (n) => edit({ ...f, y: round(n) }),
@@ -287,8 +301,7 @@ export function GridHardwareFields({
           )}
         </>
       )}
-      <label className="number-field">
-        Placement
+      <Field topic="placement" label="Placement">
         <select
           value={f.placement}
           onChange={(e) => {
@@ -309,7 +322,7 @@ export function GridHardwareFields({
           </option>
           <option value="custom">Pick cells</option>
         </select>
-      </label>
+      </Field>
       {f.placement === "custom" && (
         <div className="floor-coverage">
           <CellPicker

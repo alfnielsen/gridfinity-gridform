@@ -1,3 +1,4 @@
+import { Field, Help, HelpProvider } from "./help/Field";
 import { useFinishPreview } from "./useFinishPreview";
 import { findFinishEdge, finishEdges, toggleEdges, type Chain } from "./finishEdges";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -149,8 +150,8 @@ function Counter({
   const update = (v: number) =>
     onChange(Math.max(min, Math.min(max, Math.round(v))));
   return (
-    <label className="counter">
-      <span>{label}</span>
+    <div className="counter">
+      <span>{label} <Help topic={label === "Columns" ? "columns" : label === "Rows" ? "rows" : "units"} /></span>
       <div>
         <button
           aria-label={"Decrease " + label}
@@ -188,7 +189,7 @@ function Counter({
           <Plus size={13} />
         </button>
       </div>
-    </label>
+    </div>
   );
 }
 const settingNames: Record<keyof Params, string> = {
@@ -963,6 +964,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
   const toolProps:React.ComponentProps<typeof ModelTools>={choose:chooseTool,canPattern,disabled:!!direct || !!sketch || pending || rolling || busy,
     active:panel??(pick==="push"?"push":undefined)};
   return (
+    <HelpProvider>
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
       <header className="app-header" inert={modalOpen || !!direct}>
         <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} />
@@ -1173,6 +1175,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                   >
                     {panelKind === "edge" && boxTop && (
                       <>
+                        <h4>Top edge <Help topic="topEdge" /></h4>
                         <div className="segmented" role="group" aria-label="Top edge">
                           {(["flat", "stackable"] as const).map((edge) => (
                             <button
@@ -1190,21 +1193,17 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             </button>
                           ))}
                         </div>
-                        <label className="toggle-row">
-                          <span>Color top edge</span>
+                        <Field topic="rimColor" label="Color top edge" className="toggle-row">
                           <input type="checkbox" checked={!!p.colorTopEdge}
                             onChange={(e) => patch({ colorTopEdge: e.target.checked })} />
-                          <i />
-                        </label>
+                        </Field>
                         {p.colorTopEdge && (
-                          <label className="number-field">
-                            Top edge color
+                          <Field topic="rimColor" label="Top edge color">
                             <input type="color" value={p.topEdgeColor ?? defaultTopEdgeColor}
                               onChange={(e) => patch({ topEdgeColor: e.target.value }, "Change top edge color")} />
-                          </label>
+                          </Field>
                         )}
-                        <label className="number-field">
-                          Surface offset (mm)
+                        <Field topic="surface" label="Surface offset (mm)">
                           <input
                             aria-label="Surface offset (mm)"
                             type="number"
@@ -1230,7 +1229,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                                 e.currentTarget.value = String(boxTop.surfaceOffset);
                             }}
                           />
-                        </label>
+                        </Field>
                         <p className="field-note">
                           Depth below the {7 * p.units} mm nominal top. Surface at{" "}
                           {round(boxTop.surfaceZ)} mm above the bed.
@@ -1240,8 +1239,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                     {panelKind === "label" && boxTop && (
                       <>
                         <div className="label-lettering">
-                          <label className="number-field">
-                            Tab width
+                          <Field topic="tabWidth" label="Tab width">
                             <select value={p.tabWidth ?? "full"}
                               onChange={(e) => patch({ tabWidth: e.target.value as Params["tabWidth"] },
                                 "Tab width · " + e.target.selectedOptions[0].text)}>
@@ -1249,8 +1247,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               <option value="left">Left half</option>
                               <option value="right">Right half</option>
                             </select>
-                          </label>
-                          <h4>Tab support</h4>
+                          </Field>
+                          <h4>Tab support <Help topic="tabSupport" /></h4>
                           <div className="segmented" role="group" aria-label="Tab support">
                             <button
                               aria-pressed={!p.centerRib}
@@ -1269,28 +1267,25 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                           </div>
                           {p.centerRib && (
                             <>
-                              <label className="toggle-row">
-                                <span>Side wall ribs</span>
+                              <Field topic="sideRibs" label="Side wall ribs" className="toggle-row">
                                 <input
                                   type="checkbox"
                                   checked={!!p.sideRibs}
                                   onChange={(e) => patch({ sideRibs: e.target.checked })}
                                 />
-                                <i />
-                              </label>
+                              </Field>
                               <p className="field-note">
                                 Check that the first tab layer bridges across the center rib in your slicer.
                               </p>
                             </>
                           )}
-                          <label className="toggle-row">
-                            <span>Color tab top surface</span>
+                          <Field topic="tabColor" label="Color tab top surface" className="toggle-row">
                             <input type="checkbox" checked={!!p.colorTab}
                               onChange={(e) => patch({ colorTab: e.target.checked })} />
-                            <i />
-                          </label>
+                          </Field>
                           {p.colorTab && (
                             <>
+                              <h4>Tab material <Help topic="tabMaterial" /></h4>
                               <div className="segmented" role="group" aria-label="Tab material">
                                 <button
                                   aria-pressed={!p.transparentTab}
@@ -1308,16 +1303,14 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                                 </button>
                               </div>
                               {!p.transparentTab && (
-                                <label className="number-field">
-                                  Tab color
+                                <Field topic="tabColor" label="Tab color">
                                   <input type="color" value={p.tabColor ?? defaultTabColor}
                                     onChange={(e) => patch({ tabColor: e.target.value }, "Change tab color")} />
-                                </label>
+                                </Field>
                               )}
                             </>
                           )}
-                          <label className="number-field">
-                            Support color
+                          <Field topic="supportColor" label="Support color">
                             <select
                               value={p.supportColor ?? "box"}
                               onChange={(e) => patch(
@@ -1329,15 +1322,14 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               <option value="tab">Tab top</option>
                               <option value="edge">Top edge</option>
                             </select>
-                          </label>
+                          </Field>
                           {p.supportColor === "tab" && !p.colorTab && (
                             <p className="field-note">Enable Color tab top surface to choose a shared color.</p>
                           )}
                           {p.supportColor === "edge" && !p.colorTopEdge && (
                             <p className="field-note">Enable Color top edge to choose a shared color.</p>
                           )}
-                          <label className="number-field label-copy">
-                            Label text (optional)
+                          <Field topic="labelText" label="Label text (optional)" className="number-field label-copy">
                             <input
                               type="text"
                               key={mode + ":" + lettering.text}
@@ -1354,7 +1346,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                                   );
                               }}
                             />
-                          </label>
+                          </Field>
                           <FontField
                             label="Label font"
                             value={lettering.font}
@@ -1363,6 +1355,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             }
                           />
                           {numberField(
+                            "fontSize",
                             "Font size (mm)",
                             lettering.fontSize,
                             (n) =>
@@ -1373,6 +1366,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             0.1,
                           )}
                           {numberField(
+                            lettering.style === "colored" ? "inlay" : "textHeight",
                             lettering.style === "colored" ? "Inlay depth (mm)" : "Text height (Z, mm)",
                             lettering.height,
                             (n) =>
@@ -1382,8 +1376,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               ),
                             0.05,
                           )}
-                          <label className="number-field">
-                            Lettering
+                          <Field topic="lettering" label="Lettering">
                             <select
                               value={lettering.style}
                               onChange={(e) =>
@@ -1399,11 +1392,10 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               <option value="raised">Raised</option>
                               <option value="colored">Colored</option>
                             </select>
-                          </label>
+                          </Field>
                           {lettering.style !== "engraved" && (
                             <>
-                              <label className="number-field">
-                                Text color
+                              <Field topic="textColor" label="Text color">
                                 <select value={textMaterial(lettering)}
                                   onChange={(e) => editLettering({ material: e.target.value as LabelLettering["material"] },
                                     "Text color · " + e.target.selectedOptions[0].text)}>
@@ -1411,17 +1403,16 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                                   <option value="transparent">Transparent</option>
                                   <option value="color">Custom color</option>
                                 </select>
-                              </label>
+                              </Field>
                               {textMaterial(lettering) === "color" && (
-                                <label className="number-field">
-                                  {lettering.style === "colored" ? "Inlay color" : "Raised text color"}
+                                <Field topic="textColor" label={lettering.style === "colored" ? "Inlay color" : "Raised text color"}>
                                   <input type="color" value={lettering.color ?? defaultInlayColor}
                                     onChange={(e) => editLettering({ color: e.target.value }, "Change text color")} />
-                                </label>
+                                </Field>
                               )}
                             </>
                           )}
-                          <h4>Text alignment</h4>
+                          <h4>Text alignment <Help topic="align" /></h4>
                           <div
                             className="segmented"
                             role="group"
@@ -1442,7 +1433,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               </button>
                             ))}
                           </div>
-                          <h4>Text padding</h4>
+                          <h4>Text padding <Help topic="padding" /></h4>
                           <SideFields
                             label="padding"
                             values={lettering.padding}
@@ -1458,7 +1449,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                     )}
                     {panelKind === "walls" && boxTop && (
                       <>
-                        {numberField("Standard wall thickness (mm)", boxTop.wallThickness,
+                        {numberField("wallThickness", "Standard wall thickness (mm)", boxTop.wallThickness,
                           (n) => patch({ wallThickness: round(n) }, `Standard wall thickness · ${round(n)} mm`),
                           minWallThickness, seatInset)}
                         <p className="field-note">
@@ -1473,6 +1464,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                     )}
                     {panelKind === "partition" && boxTop && (
                       <>
+                        <h4>Partition direction <Help topic="partition" /></h4>
                         <div className="segmented" role="group" aria-label="Partition direction">
                           {(["front-back", "left-right"] as const).map((direction) => {
                             const name =
@@ -1492,6 +1484,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                           })}
                         </div>
                         {numberField(
+                          partition.direction === "front-back" ? "splitX" : "splitY",
                           partition.direction === "front-back"
                             ? "Position from left (%)"
                             : "Position from front (%)",
@@ -1511,8 +1504,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                           }>Move to {freePosition}%</button>}
                         </div>}
                         {!partition.enabled && <p className="field-note">Enable this partition to include it in the model.</p>}
-                        <label className="number-field">
-                          Wall height
+                        <Field topic="wallHeight" label="Wall height">
                           <select
                             value={partition.heightMode ?? "full"}
                             onChange={(e) => patch(
@@ -1524,8 +1516,9 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             <option value="custom">Custom</option>
                             <option value="tab" disabled={!boxTop.hasLabel}>Match tab underside</option>
                           </select>
-                        </label>
+                        </Field>
                         {partition.heightMode === "custom" && boxTop.surfaceOffset > 0 && numberField(
+                          "partitionHeight",
                           "Height from floor (mm)",
                           boxTop.partitionHeight,
                           (height) => patch(
@@ -1555,24 +1548,20 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                         <p className="field-note">
                           Cuts upward into each foot. Choose Bottom in the camera menu to see the opening.
                         </p>
-                        <label className="toggle-row">
-                          <span>Match side cuts</span>
+                        <Field topic="matchSides" label="Match side cuts" className="toggle-row">
                           <input type="checkbox" checked={!!recess.matchSides}
                             onChange={(e) => editRecess(
                               { matchSides: e.target.checked },
                               e.target.checked ? "Match side cuts" : "Stop matching side cuts",
                             )} />
-                          <i />
-                        </label>
-                        <label className="toggle-row">
-                          <span>Match Finger Scoop</span>
+                        </Field>
+                        <Field topic="matchScoop" label="Match Finger Scoop" className="toggle-row">
                           <input type="checkbox" checked={!!recess.matchScoop}
                             onChange={(e) => editRecess(
                               { matchScoop: e.target.checked },
                               e.target.checked ? "Match Finger Scoop" : "Stop matching finger scoop",
                             )} />
-                          <i />
-                        </label>
+                        </Field>
                         {recess.matchScoop && (
                           <p className="field-note">
                             {!p.scoop ? "Add or enable Finger scoop to trim the front row."
@@ -1592,8 +1581,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                           const key = dimension === "width" ? "widthFrom" : "lengthFrom";
                           return <div key={dimension}>
                             {axis.options.length > 0 && (
-                              <label className="number-field">
-                                {label} from
+                              <Field topic={dimension === "width" ? "recessWidth" : "recessLength"} label={label + " from"}>
                                 <select value={axis.side ?? "manual"}
                                   onChange={(e) => editRecess({ [key]: e.target.value }, `Recess ${dimension} · ${e.target.value}`)}>
                                   {axis.options.map(({ side, size }) => (
@@ -1601,11 +1589,11 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                                   ))}
                                   <option value="manual">Manual</option>
                                 </select>
-                              </label>
+                              </Field>
                             )}
                             {axis.side ? axis.limited && (
                               <p className="field-note">{label} {round(axis.size)} mm. Adjusted to stay inside the foot.</p>
-                            ) : numberField(`Recess ${dimension} (mm)`, recess[dimension],
+                            ) : numberField(dimension === "width" ? "recessWidth" : "recessLength", `Recess ${dimension} (mm)`, recess[dimension],
                               (n) => editRecess({ [dimension]: round(n) }, `Recess ${dimension} · ${round(n)} mm`),
                               dimension === "width" ? boxTop.minWidth : boxTop.minLength, boxTop.maxRecessSize)}
                           </div>;
@@ -1617,7 +1605,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                           </p>
                         ) : (
                           <>
-                            {numberField("Cut depth (mm)", boxTop.depth,
+                            {numberField("recessDepth", "Cut depth (mm)", boxTop.depth,
                               (depth) => editRecess(
                                 { depth: depth >= boxTop.maxDepth ? undefined : round(depth) },
                                 `Recess depth · ${round(depth)} mm`,
@@ -1628,8 +1616,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             </p>
                           </>
                         )}
-                        <label className="number-field">
-                          Bottom support
+                        <Field topic="bottomSupport" label="Bottom support">
                           <select value={boxTop.support}
                             onChange={(e) => editRecess(
                               { support: e.target.value as BottomRecess["support"] },
@@ -1640,7 +1627,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             <option value="vertical">Vertical</option>
                             <option value="horizontal">Horizontal</option>
                           </select>
-                        </label>
+                        </Field>
                         {boxTop.support !== "none" && (
                           <p className="field-note">
                             {boxTop.support === "cross"
@@ -1648,8 +1635,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               : `One ${boxTop.wallThickness} mm rib runs ${boxTop.vertical ? "front to back" : "left to right"}.`}
                           </p>
                         )}
-                        <label className="number-field">
-                          Ceiling material
+                        <Field topic="ceiling" label="Ceiling material">
                           <select
                             value={recess.material}
                             onChange={(e) => editRecess(
@@ -1661,13 +1647,12 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             <option value="transparent">Transparent</option>
                             <option value="color">Custom color</option>
                           </select>
-                        </label>
+                        </Field>
                         {recess.material === "color" && (
-                          <label className="number-field">
-                            Ceiling color
+                          <Field topic="ceiling" label="Ceiling color">
                             <input type="color" value={recess.color}
                               onChange={(e) => editRecess({ color: e.target.value }, "Change ceiling color")} />
-                          </label>
+                          </Field>
                         )}
                       </>
                     )}
@@ -1675,11 +1660,11 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                       <p className="field-note">
                         {panelKind === "magnets" ? "Adds four 6.5 mm diameter pockets, 2.4 mm deep, to each foot."
                           : "Adds four 3 mm diameter screw holes, 6 mm deep, to each foot."}
-                        {" "}Choose Bottom in the camera menu to see them.
+                        {" "}Choose Bottom in the camera menu to see them. <Help topic={panelKind} />
                       </p>
                     )}
                     {panelKind === "scoop" && (
-                      <p className="field-note">Rounds the inside front of the box so small parts slide up the wall.</p>
+                      <p className="field-note">Rounds the inside front of the box so small parts slide up the wall. <Help topic="scoop" /></p>
                     )}
                   </BoxFeatureEditor>
                 )}
@@ -1692,8 +1677,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                     )}
                     {"depth" in feature && (
                       <>
-                        <label className="number-field">
-                          Operation
+                        <Field topic="operation" label="Operation">
                           <select
                             value={feature.kind}
                             onChange={(e) =>
@@ -1709,9 +1693,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             <option value="cut">Pocket cut</option>
                             <option value="extrude">Extrude</option>
                           </select>
-                        </label>
-                        <label className="number-field">
-                          Source sketch
+                        </Field>
+                        <Field topic="sourceSketch" label="Source sketch">
                           <select
                             value={feature.sketch}
                             onChange={(e) =>
@@ -1737,11 +1720,12 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                                   ),
                               )}
                           </select>
-                        </label>
+                        </Field>
                       </>
                     )}
                     {finish && (
                       <>
+                        <h4>Edge finish <Help topic="finish" /></h4>
                         <div className="segmented">
                           {(["fillet", "chamfer"] as const).map(kind => (
                             <button key={kind} aria-pressed={kind === finish.kind}
@@ -1769,13 +1753,10 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                     {(feature.kind === "push" || feature.kind === "pattern") &&
                       <SolidFields value={feature} items={items} edit={editFeature} locked={bindings?.map(v=>v.target!.label)??[]} />}
                     {"depth" in feature && <PocketFields operation={feature.kind} value={feature.pocket}
-                      onChange={(pocket, label) => editFeature({ ...feature, pocket }, label)}>
-                      {numberField(
-                        "Depth (mm)", feature.depth,
-                        depth => editFeature({ ...feature, depth }, "Depth · " + depth + " mm"),
-                        0.05, Number.MAX_SAFE_INTEGER, !!bindings?.some(v => v.target?.label === "Depth"),
-                      )}
-                    </PocketFields>}
+                      onChange={(pocket, label) => editFeature({ ...feature, pocket }, label)}
+                      depth={feature.depth} maxDepth={Number.MAX_SAFE_INTEGER}
+                      locked={!!bindings?.some(v => v.target?.label === "Depth")}
+                      onDepth={depth => editFeature({ ...feature, depth }, "Depth · " + depth + " mm")} />}
                     <div className="feature-actions">
                       {pending&&<button className="secondary" onClick={() => setFeature(null)}>Cancel</button>}
                       {editing && !usesSketch(items,feature.id) && (
@@ -1973,7 +1954,9 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             <h3>Add features</h3>
             <p>
               Choose Add feature in the timeline and select a feature in the side panel.
-              Open a timeline entry to change its settings. Select it again to collapse it. Right-click or use its
+              Open a timeline entry to change its settings. Hover over a question mark or focus it
+              with Tab to see an illustrated example. Click or tap to keep it open. Press Escape
+              or click outside to close it. Select the entry again to collapse it. Right-click or use its
               three-dot menu to rename, duplicate, move, suppress or delete it.
               Drag a feature to reorder it. Add or duplicate a partition to create more compartments.
               Each side can have its own wall pattern or window.
@@ -2043,5 +2026,6 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
         </div>
       )}
     </div>
+    </HelpProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { Field, type Topic } from "./help/Field";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -1603,8 +1604,9 @@ export function SketchEditor({
         </button>
       );
     }
-    const value = (key: string, label: string, min?: number, max?: number) =>
+    const value = (key: string, topic: Topic, label: string, min?: number, max?: number) =>
       numberField(
+        topic,
         label,
         Number(e[key as keyof Entity]),
         (n) => edit(key, key === "sides" ? Math.round(n) : n),
@@ -1613,43 +1615,41 @@ export function SketchEditor({
       );
     return (
       <>
-        {numberField("Anchor X", e.x - boxCenter[0], (n) =>
+        {numberField("xPosition", "Anchor X", e.x - boxCenter[0], (n) =>
           edit("x", n + boxCenter[0]),
         )}
-        {numberField("Anchor Y", e.y - boxCenter[1], (n) =>
+        {numberField("yPosition", "Anchor Y", e.y - boxCenter[1], (n) =>
           edit("y", n + boxCenter[1]),
         )}
         {"width" in e && (
           <>
-            {value("width", "Width", 0.05)}
-            {value("height", "Height", 0.05)}
+            {value("width", "width", "Width", 0.05)}
+            {value("height", "shapeHeight", "Height", 0.05)}
           </>
         )}
-        {"radius" in e && (driver(0) ?? value("radius", "Radius", 0.05))}
+        {"radius" in e && (driver(0) ?? value("radius", "shapeRadius", "Radius", 0.05))}
         {e.kind === "polygon" && (
           <>
-            {value("sides", "Sides", 3, 64)}
-            {value("angle", "Rotation °")}
+            {value("sides", "polygon", "Sides", 3, 64)}
+            {value("angle", "rotation", "Rotation °")}
           </>
         )}
         {e.kind === "text" && (
           <>
-            <label className="number-field">
-              Text
+            <Field topic="text" label="Text">
               <input
                 value={e.text}
                 maxLength={60}
                 onChange={(ev) => edit("text", ev.target.value)}
               />
-            </label>
+            </Field>
             <FontField
               label="Text font"
               value={e.font}
               onChange={(font) => edit("font", font)}
             />
-            {value("size", "Font size", 0.5)}
-            <label className="number-field">
-              Alignment
+            {value("size", "fontSize", "Font size", 0.5)}
+            <Field topic="align" label="Alignment">
               <select
                 aria-label="Text alignment"
                 value={e.align ?? "left"}
@@ -1661,7 +1661,7 @@ export function SketchEditor({
                   </option>
                 ))}
               </select>
-            </label>
+            </Field>
           </>
         )}
         {e.kind === "path" &&
@@ -1684,13 +1684,13 @@ export function SketchEditor({
                 {seg.kind === "line" ? (
                   <>
                     {numberField(
+                      "lineLength",
                       "Length",
                       seg.length,
                       (n) => set("length", n),
                       0.01,
                     )}
-                    <label className="number-field">
-                      Direction
+                    <Field topic="direction" label="Direction">
                       <select
                         value={seg.constraint}
                         onChange={(ev) => set("constraint", ev.target.value)}
@@ -1699,18 +1699,20 @@ export function SketchEditor({
                         <option value="horizontal">Horizontal</option>
                         <option value="vertical">Vertical</option>
                       </select>
-                    </label>
+                    </Field>
                   </>
                 ) : (
                   <>
                     {driver(i) ??
                       numberField(
+                        "shapeRadius",
                         "Arc radius",
                         seg.radius,
                         (n) => set("radius", n),
                         0.01,
                       )}
                     {numberField(
+                      "arcSweep",
                       "Sweep °",
                       seg.sweep,
                       (n) => {
@@ -1724,6 +1726,7 @@ export function SketchEditor({
                 {(seg.kind === "arc" || seg.constraint === "angle") &&
                   ((seg.kind === "line" ? driver(i) : null) ??
                     numberField(
+                      seg.kind === "arc" ? "startAngle" : "lineAngle",
                       seg.kind === "arc" ? "Start angle °" : "Angle °",
                       seg.angle,
                       (n) => set("angle", n),
@@ -2322,8 +2325,7 @@ export function SketchEditor({
             />
           ) : (
             <>
-              <label className="number-field mirror-field">
-                Mirror sketch
+              <Field topic="mirror" label="Mirror sketch" className="number-field mirror-field">
                 <select
                   value={mirrorAxis ?? ""}
                   onChange={(ev) => {
@@ -2342,7 +2344,7 @@ export function SketchEditor({
                   <option value="vertical">Vertical centerline</option>
                   <option value="horizontal">Horizontal centerline</option>
                 </select>
-              </label>
+              </Field>
               {generators.length > 0 && (
                 <div className="generator-list">
                   <div className="eyebrow">LINKED GEOMETRY</div>
@@ -2541,8 +2543,7 @@ export function SketchEditor({
                         {activeId === r.id &&
                           r.kind === "distance" &&
                           "handle" in r.b && (
-                            <label className="number-field">
-                              <span>Measure</span>
+                            <Field topic="measure" label="Measure">
                               <select
                                 value={r.mode ?? "direct"}
                                 onChange={(ev) => {
@@ -2572,7 +2573,7 @@ export function SketchEditor({
                                   ),
                                 )}
                               </select>
-                            </label>
+                            </Field>
                           )}
                         {"value" in r && r.expression && (
                           <button
@@ -2595,6 +2596,7 @@ export function SketchEditor({
                         {"value" in r &&
                           !r.expression &&
                           numberField(
+                            r.kind === "distance" ? "measure" : r.kind === "radius" ? "shapeRadius" : r.kind,
                             relationNames[r.kind] +
                               " " +
                               (i + 1) +
@@ -2661,15 +2663,14 @@ export function SketchEditor({
       {optionsContainer &&
         createPortal(
           <fieldset disabled={calibrating}>
-            <label>
+            <Field topic="icons" label="Constraint icons" className="sketch-check">
               <input
                 type="checkbox"
                 checked={showIcons}
                 onChange={(ev) => setShowIcons(ev.target.checked)}
               />
-              Constraint icons
-            </label>
-            <label title="Infer constraints while drawing. Hold Alt to skip a pick.">
+            </Field>
+            <Field topic="auto" label="Auto constraints" className="sketch-check">
               <input
                 type="checkbox"
                 checked={automatic}
@@ -2678,9 +2679,8 @@ export function SketchEditor({
                   setHoverPick(null);
                 }}
               />
-              Auto constraints
-            </label>
-            <label>
+            </Field>
+            <Field topic="snap" label="Snap 1 mm" className="sketch-check">
               <input
                 type="checkbox"
                 checked={snap}
@@ -2690,9 +2690,8 @@ export function SketchEditor({
                     { snap: e.target.checked },
                   )
                 }
-              />{" "}
-              Snap 1 mm
-            </label>
+              />
+            </Field>
             <SketchImageControls
               image={displayedImage}
               face={
@@ -2720,8 +2719,7 @@ export function SketchEditor({
             />
             {!editing && (
               <>
-                <label className="number-field">
-                  Operation
+                <Field topic="operation" label="Operation">
                   <select
                     aria-label="Sketch feature"
                     value={op}
@@ -2735,17 +2733,11 @@ export function SketchEditor({
                     <option value="extrude">Extrude</option>
                     <option value="none">Sketch only</option>
                   </select>
-                </label>
+                </Field>
                 {op !== "none" && <PocketFields operation={op} value={draft.pocket}
-                  onChange={(pocket, label) => change(label, { pocket })}>
-                  {numberField(
-                    "Depth (mm)",
-                    depth,
-                    (n) => change("Depth · " + n + " mm", { depth: n }),
-                    0.05,
-                    500,
-                  )}
-                </PocketFields>}
+                  onChange={(pocket, label) => change(label, { pocket })}
+                  depth={depth} maxDepth={500}
+                  onDepth={n => change("Depth · " + n + " mm", { depth: n })} />}
               </>
             )}
             <div className="sketch-actions">

@@ -351,7 +351,7 @@ h3 {
   border-radius: 5px;
   height: 35px;
 }
-.counter button {
+.counter > div button {
   width: 32px;
   height: 100%;
   flex-shrink: 0;
@@ -1321,7 +1321,7 @@ h3 {
 .sketching .viewport { display: none; }
 .sketching .app-header :is(.header-actions, .module-list) { opacity: .6; }
 .sketch-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: 14px; }
-.sketch-options label:not(.number-field) { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.sketch-check, .image-opacity { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .sketch-options input { margin: 0; }
 .sketch-image {
   display: grid;
@@ -1431,7 +1431,7 @@ h3 {
 .image-calibration .view-tools button[aria-pressed="true"] { background: #f8e3d2; color: #994a27; }
 .image-calibration [role="alert"] { color: #ac3726; font-size: 13px; }
 .sketch-image input[type="range"] { flex: 1; min-width: 0; accent-color: #c56839; }
-.sketch-image label:not(.number-field) span { font: 12px var(--mono); min-width: 4ch; text-align: right; }
+.image-opacity > span:last-child { font: 12px var(--mono); min-width: 4ch; text-align: right; }
 .sketch-image summary { color: #555f51; cursor: pointer; font-size: 13px; }
 .sketch-image details > :is(.number-field, button) { margin-top: 8px; }
 .sketch-image [role="alert"] { color: #ac3726; font-size: 13px; }
@@ -1601,30 +1601,35 @@ h3 {
 }
 .panel-section:not(.sketch-options) .pocket-fields { margin-top: 9px; }
 .sketch-options:has(.pocket-fields) { gap: 9px; }
-.pocket-row {
-  position: relative;
-  display: flex;
+.pocket-fields > :is(.number-field, .toggle-row) { margin-top: 0; }
+.field-caption {
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
+  min-width: 0;
+  gap: 2px;
 }
-.pocket-row > label:is(.number-field, .toggle-row) { display: contents; }
-.pocket-row :is(input[type="number"], .toggle-row i) {
-  order: 1;
-  margin-left: auto;
+.field-caption label { overflow-wrap: anywhere; }
+.number-field > .field-caption { flex-shrink: 0; max-width: calc(100% - 95px); }
+.label-copy > .field-caption { max-width: 100%; }
+:is(.toggle-row, .grid-check, .sketch-check, .generator-check) label { cursor: pointer; }
+.number-field :is(input, select) { min-width: 0; }
+.field-hint {
+  display: inline-flex;
+  vertical-align: middle;
+  flex: none;
 }
-.pocket-hint { display: flex; }
-.pocket-hint button {
+.field-hint button {
   width: 24px;
   height: 24px;
   border-radius: 50%;
   padding: 0;
   color: #64736a;
 }
-.pocket-hint button:is(:hover, [aria-describedby]) {
+.field-hint button:is(:hover, [aria-describedby]) {
   background: #e4f2ee;
   color: #006a67;
 }
-.pocket-help {
+.field-help {
   position: fixed;
   z-index: 70;
   width: min(342px, calc(100vw - 16px));
@@ -1637,21 +1642,26 @@ h3 {
   padding: 14px;
   font-size: 15px;
 }
-.pocket-help p { color: #48554e; font-size: 14px; line-height: 1.4; }
-.pocket-examples, .pocket-compass {
+.field-help p { margin: 0; color: #48554e; font-size: 14px; line-height: 1.4; }
+.help-pair, .pocket-compass, .help-figure {
   display: flex;
   width: 100%;
   gap: 12px;
   margin: 12px 0 10px;
 }
-.pocket-examples > div {
+.help-pair > div {
   flex: 1;
+  min-width: 0;
   display: grid;
   gap: 7px;
   text-align: center;
   font: 12px var(--mono);
 }
-.pocket-examples svg { width: 100%; }
+.help-pair svg { width: 100%; margin: 0; }
+.field-help > .help-figure { max-height: 140px; }
+.field-help > strong { display: block; }
+.panel-section h4:has(.field-hint) { margin-bottom: 4px; }
+.panel-section h4:has(.field-hint) + :is(.segmented, .grid-sides) { margin-top: 0; }
 .sketch-actions {
   display: flex;
   gap: 8px;
@@ -1883,6 +1893,7 @@ h3 {
   .vectors {
     padding: 8px 5px;
   }
+  .vectors .number-field > .field-caption { max-width: 100%; }
   .vector-fields .number-field,
   .vectors .mirror-field {
     display: block;
@@ -2976,6 +2987,7 @@ h3 {
 .feature-actions .action {
   flex: 1 0 100%;
 }
+.grid-settings .number-field > .field-caption { max-width: calc(100% - 76px); }
 .grid-settings .number-field input {
   width: 68px;
 }

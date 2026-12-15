@@ -1,6 +1,8 @@
+import { Field, type Topic } from "./help/Field";
 import { round } from "./model";
 
 export function numberField(
+  topic: Topic,
   name: string,
   value: number,
   update: (n: number) => void,
@@ -9,8 +11,8 @@ export function numberField(
   linked: boolean | string = false,
 ) {
   return (
-    <label className="number-field" key={name}>
-      <span>{name}</span>
+    <Field topic={topic} label={name} key={name}
+      direction={topic === "cutDirection" || topic === "floorDirection" ? value : undefined}>
       <input
         aria-label={name}
         type="number"
@@ -29,6 +31,6 @@ export function numberField(
             update(Math.max(min ?? -10000, Math.min(max ?? 10000, n)));
         }}
       />
-    </label>
+    </Field>
   );
 }

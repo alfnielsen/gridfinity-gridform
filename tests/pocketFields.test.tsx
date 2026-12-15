@@ -1,14 +1,12 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PocketFields } from "../src/PocketFields";
-import { numberField } from "../src/numberField";
 import type { PocketSettings } from "../src/model";
 
 function fields(value: PocketSettings, operation: "cut" | "extrude" = "cut") {
   return renderToStaticMarkup(
-    <PocketFields operation={operation} value={value} onChange={() => {}}>
-      {numberField("Depth (mm)", 8, () => {})}
-    </PocketFields>,
+    <PocketFields operation={operation} value={value} onChange={() => {}}
+      depth={8} maxDepth={500} onDepth={() => {}} />,
   );
 }
 
@@ -21,9 +19,10 @@ test("Pocket help follows the visible settings", () => {
   ]);
 });
 
-test("Switching to Extrude keeps depth without pocket help", () => {
+test("Extrude shows only its outward depth guide", () => {
   const markup = fields({ floorAngle: 20, cutAngle: 60 }, "extrude");
   expect(markup).toContain("Depth (mm)");
-  expect(markup).not.toContain("<button");
+  expect(markup).toContain('aria-label="Depth help"');
+  expect(markup.match(/<button/g)).toHaveLength(1);
   expect(markup).not.toContain("Cut angle");
 });

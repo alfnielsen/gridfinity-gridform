@@ -1,3 +1,4 @@
+import { Field, Help } from "./help/Field";
 import {
   Expand,
   FlipHorizontal2,
@@ -110,7 +111,7 @@ function ImageOrientation({
       role="group"
       aria-label="Image orientation"
     >
-      {numberField("Image rotation (°)", rotation, rotate)}
+      {numberField("imageRotate", "Image rotation (°)", rotation, rotate)}
       <div className="orientation-buttons">
         <button
           type="button"
@@ -451,8 +452,7 @@ export function ImageCalibration({
             <MoveVertical />
           </button>
           <i />
-          <label className="number-field">
-            Angle (°)
+          <Field topic="lineAngle" label="Angle (°)">
             <input
               type="number"
               step="any"
@@ -474,7 +474,7 @@ export function ImageCalibration({
               }}
               onBlur={() => setAngleEdit(undefined)}
             />
-          </label>
+          </Field>
           <button
             type="button"
             title={
@@ -491,8 +491,7 @@ export function ImageCalibration({
             {lockedAngle === undefined ? <LockOpen /> : <Lock />}
           </button>
         </div>
-        <label className="number-field">
-          Known length (mm)
+        <Field topic="calibration" label="Known length (mm)">
           <input
             ref={input}
             required
@@ -506,7 +505,7 @@ export function ImageCalibration({
               if (!result) setValue(undefined);
             }}
           />
-        </label>
+        </Field>
         {!result && (
           <p role="alert">
             {Number(value) <= 0
@@ -749,8 +748,8 @@ export function SketchImageControls({
       )}
       {image && (
         <>
-          <label>
-            Opacity
+          <div className="image-opacity">
+            Opacity <Help topic="opacity" />
             <input
               type="range"
               aria-label="Image opacity"
@@ -778,7 +777,7 @@ export function SketchImageControls({
               }}
             />
             <span>{opacity}%</span>
-          </label>
+          </div>
           <div className="image-tools">
             <button
               className="secondary"
@@ -814,15 +813,16 @@ export function SketchImageControls({
           <details ref={details}>
             <summary>Size &amp; position</summary>
             {numberField(
+              "imageWidth",
               "Width (mm)",
               image.width,
               (width) => adjust("Resize image", { width }),
               0.01,
             )}
-            {numberField("Center X (mm)", image.x, (x) =>
+            {numberField("imageX", "Center X (mm)", image.x, (x) =>
               adjust("Move image", { x }),
             )}
-            {numberField("Center Y (mm)", image.y, (y) =>
+            {numberField("imageY", "Center Y (mm)", image.y, (y) =>
               adjust("Move image", { y }),
             )}
             <button
