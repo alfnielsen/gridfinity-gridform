@@ -3146,3 +3146,13 @@ h3 {
   .direct-handle {font-size:12px;gap:3px;padding:4px 6px}
 }
 .number-field input[readonly] {background:#e4f2ee;color:#006a67;cursor:default}
+.edge-count {margin:16px 0 8px;font-size:14px}
+.model-panel .finish-range {margin:10px 0 16px}
+.edge-list {max-height:min(150px,17vh);overflow:auto;border:1px solid var(--line);border-radius:6px;background:white}
+.edge-list > div {display:flex;align-items:center;padding:3px 4px 3px 10px;font-size:13px}
+.edge-list > div + div {border-top:1px solid var(--line)}
+.edge-list span + span {margin-left:auto;font:11px var(--mono);color:#516057}
+.edge-list button {padding:7px;margin-left:6px;border-radius:4px}
+.edge-list button:hover {background:#f7e8d9;color:#7a482c}
+.edge-actions {display:flex;gap:8px;margin-top:16px}
+.edge-actions .action {flex:1}

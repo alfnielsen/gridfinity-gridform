@@ -1,3 +1,5 @@
+import { useFinishPreview } from "./useFinishPreview";
+import { findFinishEdge, finishEdges, toggleEdges, type Chain } from "./finishEdges";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
@@ -15,7 +17,7 @@ import {
 import { Viewport, type Pick, type Selection } from "./Viewport";
 import type { ExportFormat } from "./export";
 import { directDimensions, type DirectDimension, type EditableStep } from "./directDimensions";
-import { ModelTools, tools, patternSources, newPattern, SolidFields, SectionPanel, MeasurePanel, ParameterPanel, type Panel, type Tool } from "./ModelTools";
+import { EdgePanel, FinishSizeField, ModelTools, tools, patternSources, newPattern, SolidFields, SectionPanel, MeasurePanel, ParameterPanel, type Panel, type Tool } from "./ModelTools";
 import { evaluateTable } from "./modelParameters";
 import type { Probe, Section } from "./modelInspection";
 import { usesSketch } from "./featureActions";
@@ -68,6 +70,9 @@ import {
   stepsFor, withSteps, dot, stepName,
   titles,
   uid,
+  type DisplayMesh,
+  type EdgeRef,
+  type Finish,
   type BottomRecess,
   type LabelLettering,
   type Mode,
@@ -261,21 +266,47 @@ export function App({
     [error, setError] = useState(""),
     [help, setHelp] = useState(false);
   const [pick, setPick] = useState<Pick>(null),
-    [finishKind, setFinishKind] = useState<"fillet" | "chamfer">("fillet"),
+    [chain, setChain] = useState<Chain>("off"),
+    [appliedPreview, setAppliedPreview] = useState<DisplayMesh>(),
+    [finishWorker, setFinishWorker] = useState<Worker | null>(null),
+    [finishInput, setFinishInput] = useState<string | null>(null),
+    [dragSize, setDragSize] = useState<number | null>(null),
+    [edgeDraft, setEdgeDraft] = useState<EdgeRef[] | null>(null),
     [sketch, setSketch] = useState<Sketch | null>(null),
     [featureHistory, setFeatureHistory] = useState<ChangeHistory<
       EditableStep
     > | null>(null);
   const feature = direct?.step ?? featureHistory?.entries[featureHistory.index].value;
-  const draft = feature && !rolling && (direct?.step || featureHistory?.index ||
-    !operations.some(s => s.id === feature.id)) ? feature : undefined;
+  const pickingFinish = panel === "fillet" || panel === "chamfer";
+  const finish = feature && "edge" in feature ? feature : undefined;
+  const finishLabel = (pickingFinish ? panel : finish?.kind) === "fillet" ? "Radius" : "Distance";
+  const sizeLocked = !!finish && !!doc.parameters?.[mode]?.some(
+    row => row.target?.id === finish.id && row.target.label === finishLabel,
+  );
+  const input = finishInput ?? String(finish?.size ?? 0.25);
+  const finishSize = dragSize ?? Number(input);
+  const validSize = Number.isFinite(finishSize) && finishSize >= 0.05;
+  // A typed timeline edit previews on input but enters history once on blur.
+  const typedFinish = useMemo(() =>
+    !pickingFinish && finish && validSize && finishSize !== finish.size && !sizeLocked
+      ? { ...finish, size: finishSize } : undefined,
+    [pickingFinish, finish, validSize, finishSize, sizeLocked]);
+  const draft = typedFinish ?? (feature && !rolling && (direct?.step || featureHistory?.index ||
+    !operations.some(s => s.id === feature.id)) ? feature : undefined);
   const displayed = useMemo(() => {
+    if (pickingFinish) {
+      // Keep picked topology stable, including while editing an earlier step.
+      const current = stepsFor(rolled);
+      const index = current.findIndex(s => s.id === finish?.id);
+      return index < 0 ? rolled : withSteps(rolled, current.slice(0, index));
+    }
     if (!draft) return rolled;
     const current=stepsFor(rolled);
     const steps=current.some(s=>s.id===draft.id)?current.map(s=>s.id===draft.id?draft:s):[...current,draft];
     return withSteps(rolled,steps);
-  }, [rolled, draft]);
+  }, [rolled, draft, pickingFinish, finish?.id]);
   function setFeature(value: EditableStep | null) {
+    setFinishInput(null);
     setFeatureHistory(value ? startHistory(stepName(value.kind), value) : null);
   }
   function editFeature(value: EditableStep, label: string) {
@@ -306,6 +337,24 @@ export function App({
   const exact = stepsFor(displayed).length > 0 || inspectDoc === displayed || !!pick;
   const busy = built !== displayed || builtExact !== exact,
     ready = !busy && !error && !!mesh;
+  const originalEdges = useMemo(() => {
+    if (!pickingFinish || !ready || !mesh || !finish) return [];
+    const edges = Object.values(mesh.edges).sort((a, b) => a.index - b.index);
+    const surfaceZ = edges[0]?.surfaceZ ?? 0;
+    const matches = finishEdges(finish).map(ref => findFinishEdge(ref, surfaceZ, edges, e => e));
+    return [...new Set(matches.filter(e => e !== undefined))];
+  }, [pickingFinish, ready, mesh, finish]);
+  const selectedEdges = edgeDraft ?? originalEdges;
+  const missingEdges = pickingFinish && ready && finish && originalEdges.length < finishEdges(finish).length;
+  const liveEdges = useMemo(() => {
+    const [edge, ...rest] = selectedEdges;
+    return edge && { edge, additionalEdges: rest.length ? rest : undefined };
+  }, [selectedEdges]);
+  const liveFinish = useMemo<Finish | null>(() => {
+    if (!pickingFinish || !liveEdges || !validSize) return null;
+    return { id: "draft", ...finish, kind: panel, ...liveEdges, size: finishSize };
+  }, [pickingFinish, panel, finish, liveEdges, finishSize, validSize]);
+  const live = useFinishPreview(pickingFinish ? finishWorker : null, liveFinish);
   const workbench = useRef<HTMLElement>(null);
   const inspector = useRef<HTMLElement>(null);
   const update = (value: Project, label: string) => {
@@ -375,8 +424,10 @@ export function App({
                 },
               };
             }
-            if ("edge" in s && s.edge.surfaceZ === undefined)
-              return { ...s, edge: { ...s.edge, surfaceZ: originalZ } };
+            if ("edge" in s && finishEdges(s).some(e => e.surfaceZ === undefined)) {
+              const capture = (e: EdgeRef) => e.surfaceZ === undefined ? { ...e, surfaceZ: originalZ } : e;
+              return { ...s, edge: capture(s.edge), additionalEdges: s.additionalEdges?.map(capture) };
+            }
             return s;
           })
         : doc.steps;
@@ -425,6 +476,10 @@ export function App({
     setDirect(null);
   }, [direct, busy, error, linked.error]);
   function closePanel(){
+    setEdgeDraft(null);
+    setFinishInput(null);
+    setDragSize(null);
+    setFinishWorker(null);
     setTableError("");
     setPanel(null);
     setProbes([]);
@@ -469,6 +524,7 @@ export function App({
         ? new Worker(new URL("./kernel.worker.ts", import.meta.url), { type: "module" })
         : (previewWorker.current ??= new Worker(new URL("./preview.worker.ts", import.meta.url), { type: "module" }));
       function finish(message: string) {
+        setAppliedPreview(undefined);
         setError(message);
         setBuilt(displayed);
         setBuiltExact(exact);
@@ -477,25 +533,27 @@ export function App({
         if (!exact && data.id !== id) return;
         if (data.mesh) setMesh(data.mesh);
         finish(data.error || "");
-        if (exact) worker.terminate();
+        if (pickingFinish && data.mesh) setFinishWorker(worker);
+        else if (exact) worker.terminate();
       };
       worker.onerror = e => {
         finish(e.message || "Unable to load the modeling engine.");
         worker.terminate();
         if (previewWorker.current === worker) previewWorker.current = null;
       };
-      worker.postMessage(exact ? { project: displayed, action: "inspect" } : { project: displayed, id });
+      const afterFinish = pickingFinish ? operations.slice(stepsFor(displayed).length + 1) : undefined;
+      worker.postMessage(exact ? { project: displayed, action: "inspect", afterFinish } : { project: displayed, id });
       return () => {
         worker.onmessage = worker.onerror = null;
         if (exact) worker.terminate();
       };
     }
     // Releasing at the last preview value reuses its pending or completed build.
-    if (!exact || !direct || direct.commit) return build();
+    if (!exact || (!typedFinish && (!direct || direct.commit))) return build();
     let dispose: (() => void) | undefined;
     const timer = window.setTimeout(() => { dispose = build(); }, 180);
     return () => { clearTimeout(timer); dispose?.(); };
-  }, [displayed, exact]);
+  }, [displayed, exact, pickingFinish]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (switching) return;
@@ -577,6 +635,16 @@ export function App({
     };
     worker.postMessage({ project: doc, action: format });
   }
+  function applyFinish() {
+    if (!liveFinish || live.busy || live.error || !ready) return;
+    const value = finish ? liveFinish : { ...liveFinish, id: uid() };
+    const steps = editing ? operations.map(s => s.id === value.id ? value : s) : [...operations, value];
+    update(withSteps(doc, steps), (editing ? "Edit " : "Add ") + value.kind);
+    // Keep the accepted geometry visible until the full model is indexed.
+    if (!value.suppressed) setAppliedPreview(live.mesh);
+    setFeature(value);
+    closePanel();
+  }
   function selected(s: Selection) {
     if(panel==="measure"){
       const probe:Probe="face" in s
@@ -585,8 +653,12 @@ export function App({
       setProbes(old=>old.length>=2?[probe]:[...old,probe]);
       return;
     }
+    if ("edge" in s) {
+      if (pickingFinish) setEdgeDraft(toggleEdges(selectedEdges, s.group));
+      return;
+    }
     setPick(null);
-    if(pick==="push" && "face" in s){
+    if(pick==="push"){
       const owner=items.find(i=>i.id===s.owner);
       const step=owner?.step;
       // Reuse a driving dimension only for its end face, never a side wall.
@@ -605,16 +677,14 @@ export function App({
       setFeature({kind:"push",id:uid(),face:s.face,distance:1,snapFaces:true});
       return;
     }
-    if ("face" in s)
-      setSketch({
-        kind: "sketch",
-        id: uid(),
-        face: s.face,
-        outline: s.outline,
-        boundary: s.boundary,
-        entities: [],
-      });
-    else setFeature({ id: uid(), kind: finishKind, edge: s.edge, size: 0.25 });
+    setSketch({
+      kind: "sketch",
+      id: uid(),
+      face: s.face,
+      outline: s.outline,
+      boundary: s.boundary,
+      entities: [],
+    });
   }
   function saveSketch(
     s: Sketch,
@@ -660,7 +730,7 @@ export function App({
     .filter((s) => s.kind === "sketch")
     .filter((s) => !s.suppressed && usableProfile(s))
     .at(-1);
-  const items = useMemo(() => timelineItems(doc, sketch ?? feature), [doc, sketch, feature]);
+  const items = useMemo(() => timelineItems(doc, sketch ?? typedFinish ?? feature), [doc, sketch, typedFinish, feature]);
   const cursor = rolling ? items.findIndex(item => item.id === through) : items.length-1;
   const inspection = useMemo(() => inspectFeatures(displayed,items.slice(0,cursor+1),busy ? "" : error,ready ? mesh?.features?.supports : undefined),
     [displayed,items,cursor,busy,error,ready,mesh]);
@@ -671,16 +741,18 @@ export function App({
   const panelKind = active === selection && boxFeature ? boxFeature.kind : active;
   const ActiveIcon = panel ? tools[panel][1] : null;
   const panelTitle = panel ? tools[panel][0] : adding ? "Add feature" : (selectedItem ?? items[0]).title;
-  const pending = !!feature && (!editing || !!featureHistory?.index);
+  const pending = !!typedFinish || (!!feature && (!editing || !!featureHistory?.index)) ||
+    (pickingFinish && (edgeDraft !== null || finishInput !== null || (!!finish && panel !== finish.kind)));
   useLayoutEffect(() => {
     setCollapsed(false);
   }, [active, mode, pending, rolling, sketch]);
   const modalOpen = !!help || switching;
   const bindings=doc.parameters?.[mode]?.filter(v=>v.target?.id===active);
   const dimensions = useMemo(() =>
+    liveFinish && !sizeLocked && !modalOpen ? directDimensions(doc, liveFinish.id, mesh, liveFinish) :
     panel || sketch || pick || rolling || adding || modalOpen || (!ready && !direct && !error) ? [] :
-      directDimensions(doc, active, mesh, feature).filter(d=>!bindings?.some(v=>v.target?.label===d.label)),
-    [doc, active, mesh, feature, sketch, pick, rolling, adding, modalOpen, ready, direct, error,panel]);
+      directDimensions(doc, active, mesh, typedFinish ?? feature).filter(d=>!bindings?.some(v=>v.target?.label===d.label)),
+    [doc, active, mesh, feature, sketch, pick, rolling, adding, modalOpen, ready, direct, error,panel,liveFinish,sizeLocked,typedFinish]);
   const canInspect = ready && !panel && !direct && !pick && !sketch && !pending && !rolling && !modalOpen;
   // Camera changes and isolation are local view state, outside project history.
   const viewId = view?.id === active && !sketch && !pick && !rolling ? view.id : undefined;
@@ -811,9 +883,15 @@ export function App({
   }
   const canPattern=patternSources(doc).length>0;
   function chooseTool(tool:Tool){
+    if (pickingFinish && (tool === "fillet" || tool === "chamfer") && tool !== panel) {
+      setPanel(tool);
+      if (finish && doc.parameters?.[mode]?.some(row => row.target?.id === finish.id))
+        setFinishInput(null);
+      return;
+    }
     closePanel();
     setView(null); setMenu(null); setNote(""); setFeature(null);
-    if(panel===tool || (tool==="push"&&pick==="push") || (pick==="edge"&&finishKind===tool))return;
+    if(panel===tool || (tool==="push"&&pick==="push"))return;
     if(tool==="variables" || tool==="section" || tool==="measure"){
       setPanel(tool);
       if(tool==="section" && mesh)setSection({axis:2,position:round((mesh.bounds[0][2]+mesh.bounds[1][2])/2),reverse:false});
@@ -824,7 +902,7 @@ export function App({
     }else{
       setInspectDoc(doc);
       if(tool==="push")setPick("push");
-      else{setPick("edge");setFinishKind(tool)}
+      else { setPick("edge"); setPanel(tool); setChain("off"); }
     }
     if(workbench.current)workbench.current.scrollTop=0;
   }
@@ -837,7 +915,7 @@ export function App({
   }
   const modelDisabled = pending || !!pick || !!exporting || rolling || !!direct;
   const toolProps:React.ComponentProps<typeof ModelTools>={choose:chooseTool,canPattern,disabled:!!direct || !!sketch || pending || rolling || busy,
-    active:panel??(pick==="edge"?finishKind:pick==="push"?"push":undefined)};
+    active:panel??(pick==="push"?"push":undefined)};
   return (
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
       <header className="app-header" inert={modalOpen || !!direct}>
@@ -845,10 +923,10 @@ export function App({
         <ModuleButtons mode={mode} onSelect={switchMode} disabled={pending} inert={!!sketch} />
         <div className="header-actions" inert={!!sketch}>
           {featureHistory && (!editing || featureHistory.entries.length > 1) ? (
-            <HistoryControls history={featureHistory} onRestore={(i) =>
+            <HistoryControls history={featureHistory} disabled={pickingFinish} onRestore={(i) =>
               setFeatureHistory((h) => h && restoreRevision(h, i))
             } />
-          ) : <HistoryControls history={history} onRestore={restore} disabled={rolling} />}
+          ) : <HistoryControls history={history} onRestore={restore} disabled={rolling || pickingFinish} />}
           <button
             className="help"
             aria-label="Help"
@@ -859,7 +937,7 @@ export function App({
           </button>
           <ExportMenu
             exporting={exporting}
-            geometryDisabled={!ready || !!exporting || pending || rolling || !!linked.error}
+            geometryDisabled={!ready || pickingFinish || !!exporting || pending || rolling || !!linked.error}
             jsonDisabled={modelDisabled}
             onExport={exportFile}
             onExportJson={() => downloadModel(modelName.name, revision, model.timestamp)}
@@ -893,6 +971,17 @@ export function App({
               </div>
               <div className="inspector-scroll" key={panel}>
                 <div className="panel-section model-panel">
+                  {missingEdges && <p className="field-note grid-warning" role="alert">
+                    Some saved edges are no longer available. Review the selection before previewing.
+                  </p>}
+                  {pickingFinish && finish?.suppressed && <p className="field-note">
+                    Previewing a suppressed finish. It will stay suppressed after applying.
+                  </p>}
+                  {pickingFinish && <EdgePanel chain={chain} setChain={setChain} selected={selectedEdges}
+                    label={finishLabel} input={dragSize === null ? input : String(dragSize)}
+                    setInput={setFinishInput} locked={sizeLocked}
+                    disabled={!ready || !liveFinish || live.busy || !!live.error || dragSize !== null}
+                    change={setEdgeDraft} apply={applyFinish} cancel={closePanel} />}
                   {panel==="variables"&&tableError&&<p className="field-note grid-warning" role="alert">{tableError}</p>}
                   {panel==="variables"&&<ParameterPanel doc={doc} items={items} apply={value=>setDirect({value,label:"Edit model parameters",n:0,commit:true})}/>}
                   {panel==="section"&&section&&mesh&&<SectionPanel mesh={mesh} value={section} change={setSection}/>}
@@ -1596,24 +1685,38 @@ export function App({
                         </label>
                       </>
                     )}
-                    {"edge" in feature&&<div className="segmented">{(["fillet","chamfer"] as const).map(kind=><button key={kind} aria-pressed={kind===feature.kind} className={kind===feature.kind?"selected":""} onClick={()=>editFeature({...feature,kind},"Change finish")}>{stepName(kind)}</button>)}</div>}
-                    {feature.kind==="push"||feature.kind==="pattern" ? <SolidFields value={feature} items={items} edit={editFeature} locked={bindings?.map(v=>v.target!.label)??[]}/> : numberField(
-                      "depth" in feature
-                        ? "Depth (mm)"
-                        : feature.kind === "fillet"
-                          ? "Radius (mm)"
-                          : "Distance (mm)",
-                      "depth" in feature ? feature.depth : feature.size,
-                      (n) =>
-                        editFeature(
-                          "depth" in feature
-                            ? { ...feature, depth: n }
-                            : { ...feature, size: n },
-                          ("depth" in feature ? "Depth" : "Size") + " · " + n + " mm",
-                        ),
-                      0.05,
-                      Number.MAX_SAFE_INTEGER,
-                      !!bindings?.some(v=>v.target?.label===("depth" in feature?"Depth":feature.kind==="fillet"?"Radius":"Distance")),
+                    {finish && (
+                      <>
+                        <div className="segmented">
+                          {(["fillet", "chamfer"] as const).map(kind => (
+                            <button key={kind} aria-pressed={kind === finish.kind}
+                              className={kind === finish.kind ? "selected" : ""}
+                              onClick={() => editFeature({ ...finish, kind }, "Change finish")}>
+                              {stepName(kind)}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="section-title edge-count">
+                          <span>{finishEdges(finish).length} {finish.additionalEdges?.length ? "edges" : "edge"} selected</span>
+                          <button className="secondary" onClick={() => {
+                            setPanel(finish.kind);
+                            setPick("edge");
+                          }}>Edit edges</button>
+                        </div>
+                        <FinishSizeField label={finishLabel} input={input} locked={sizeLocked}
+                          setInput={setFinishInput}
+                          onBlur={() => {
+                            if (typedFinish) editFeature(typedFinish, finishLabel + " · " + typedFinish.size + " mm");
+                            setFinishInput(null);
+                          }} />
+                      </>
+                    )}
+                    {(feature.kind === "push" || feature.kind === "pattern") &&
+                      <SolidFields value={feature} items={items} edit={editFeature} locked={bindings?.map(v=>v.target!.label)??[]} />}
+                    {"depth" in feature && numberField(
+                      "Depth (mm)", feature.depth,
+                      depth => editFeature({ ...feature, depth }, "Depth · " + depth + " mm"),
+                      0.05, Number.MAX_SAFE_INTEGER, !!bindings?.some(v => v.target?.label === "Depth"),
                     )}
                     <div className="feature-actions">
                       {pending&&<button className="secondary" onClick={() => setFeature(null)}>Cancel</button>}
@@ -1634,7 +1737,7 @@ export function App({
                       {pending&&<button
                         className="action push"
                         disabled={
-                          busy || !!error || (feature.kind==="push"?feature.distance===0:feature.kind==="pattern"?false:("depth" in feature ? feature.depth : feature.size) <= 0)
+                          busy || !!error || (!!finish && !validSize) || (feature.kind==="push"?feature.distance===0:feature.kind==="pattern"?false:("depth" in feature ? feature.depth : feature.size) <= 0)
                         }
                         onClick={() => {
                           if (editing) {
@@ -1686,11 +1789,15 @@ export function App({
             tools={!sketch&&<ModelTools {...toolProps}/>}
             probes={probes} section={section} measuring={panel==="measure"}
             dimensions={dimensions}
-            onDimension={editDimension}
-            cancelDimension={() => setDirect(null)}
+            onDimension={pickingFinish ? (_, n, commit) => {
+              setDragSize(commit ? null : n);
+              if (commit) setFinishInput(String(n));
+            } : editDimension}
+            cancelDimension={() => pickingFinish ? setDragSize(null) : setDirect(null)}
             adjusting={!!direct}
             validating={!!direct?.commit}
             mesh={mesh}
+            finishPreview={live.mesh ?? (busy ? appliedPreview : undefined)}
             project={displayed}
             inspect={canInspect}
             detail={detail}
@@ -1703,10 +1810,12 @@ export function App({
             sketchPreview={sketchPreview}
             featureId={ready && !pick && !sketch && !pending ? highlightId : null}
             pick={ready && exact ? pick : null}
+            chain={pickingFinish ? chain : "off"}
+            selectedEdges={selectedEdges}
             cancel={closePanel}
             onPick={selected}
-            busy={busy}
-            error={error}
+            busy={busy || live.busy}
+            error={error || live.error || ""}
             title={p.baseName || titles[mode]}
             subtitle={`${p.cols} × ${p.rows} cells${mode === "grid" ? "" : "  /  " + p.units + " height units"}`}
           />
@@ -1744,8 +1853,8 @@ export function App({
       )}
       <footer className="status-bar" inert={modalOpen}>
         <span>
-          <i className={"light " + (busy || error ? "pending" : "")} />
-          {direct ? (direct.commit ? "Checking " : "Adjusting ") + direct.label : sketch ? "Editing sketch" : pending ? "Editing feature" : busy
+          <i className={"light " + (busy || error || live.busy || live.error ? "pending" : "")} />
+          {live.error ? "Build needs attention" : live.busy ? "Updating preview" : direct ? (direct.commit ? "Checking " : "Adjusting ") + direct.label : sketch ? "Editing sketch" : pending ? "Editing feature" : busy
             ? (exact ? "Building editable faces" : "Updating preview")
             : error
               ? "Build needs attention"
@@ -1762,7 +1871,7 @@ export function App({
           <span>
             <Box size={12} />
             {ready && mesh
-              ? (mesh.triangles.length / 3).toLocaleString() + " triangles"
+              ? ((live.mesh ?? mesh).triangles.length / 3).toLocaleString() + " triangles"
               : "— triangles"}
           </span>
           <i className="status-divider" />
@@ -1820,8 +1929,9 @@ export function App({
             <h3>Solid operations</h3>
             <p>
               Choose Push/Pull and pick a flat face. Positive distances add material and negative
-              distances remove it. Hold Shift to bypass snapping. For Fillet or Chamfer, pick an edge
-              and adjust its radius or distance. Feature pattern repeats a cut, extrusion, face edit
+              distances remove it. Hold Shift to bypass snapping. For Fillet or Chamfer, click edges to toggle them.
+              Chain follows tangent edges or a face loop. Adjust the radius or distance
+              in the live preview, then choose Apply feature. Feature pattern repeats a cut, extrusion, face edit
               or edge finish in a line, around an axis or across a mirror plane.
             </p>
             <h3>Measure and section</h3>
@@ -1859,8 +1969,8 @@ export function App({
             <h3>Export for CAD</h3>
             <p>
               Choose Export → SolidCraft for an editable .sc design. Change dimensions in
-              Parameters or open a sketch in the SolidCraft timeline. Complex presets
-              use a fixed base. Check the export notice for details.
+              Parameters or open a sketch in the SolidCraft timeline. Edit label text
+              through Lettering. Check its fit because SolidCraft uses its own font.
               Choose Export → STEP for the finished solid.
               Choose Export → JSON to keep editable Gridform sketches and parameters.
             </p>

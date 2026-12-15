@@ -1,17 +1,28 @@
 import { beforeAll, expect, test } from "bun:test";
 import { strFromU8, unzipSync } from "fflate";
 import init from "replicad-opencascadejs/src/replicad_with_exceptions.js";
-import { setOC, measureVolume } from "replicad";
+import { setOC, measureVolume, loadFont } from "replicad";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildModel } from "../src/geometry";
-import { initialProject, type Project, type Sketch } from "../src/model";
+import { newGridFeature } from "../src/gridFeatures";
+import { buildModel, modelMesh } from "../src/geometry";
+import { parseModel } from "../src/importModel";
+import {
+  withSteps,
+  defaultLettering,
+  defaultBottomRecess,
+  initialProject,
+  type Project,
+  type Sketch,
+} from "../src/model";
 import { exportSolidCraft } from "../src/solidcraft";
 
 beforeAll(async () => {
   const wasm = import.meta.resolve("replicad-opencascadejs/src/replicad_with_exceptions.wasm");
   setOC(await init({ wasmBinary: await Bun.file(new URL(wasm)).arrayBuffer() }));
+  const font = import.meta.resolve("@fontsource/barlow/files/barlow-latin-400-normal.woff");
+  await loadFont(await Bun.file(new URL(font)).arrayBuffer(), "Barlow");
 });
 
 function fixture() {
@@ -66,6 +77,33 @@ async function unpack(project: Project) {
   return { doc: JSON.parse(source), warnings, files, file };
 }
 
+async function carryCaddy(): Promise<Project> {
+  const sample = await Bun.file(new URL("../src/models/complex/03-caddy.json", import.meta.url)).json();
+  return sample.project;
+}
+
+test("the 5×4 caddy exports a wall and two grips as editable profiles without STEP", async () => {
+  const project = await carryCaddy();
+  const [wall] = project.presets.grid.gridFeatures!;
+  project.parameters = {
+    grid: [{ name: "Rim", expression: "6", target: { id: wall.id, label: "Height" } }],
+  };
+  const { doc, warnings, files } = await unpack(project);
+  expect(warnings).toEqual([]);
+  expect(Object.keys(files).some((key) => key.endsWith(".step"))).toBe(false);
+  expect(doc.features.some((f) => f.type === "import")).toBe(false);
+  const sketches = doc.features.filter((f) => f.type === "sketch");
+  expect(sketches).toHaveLength(7);
+  for (const sketch of sketches.slice(-3)) {
+    const extrusion = doc.features.find((f) => f.sketch === sketch.id);
+    expect(extrusion.profiles.type).toBe("curves");
+    expect(sketch.sketch.curves).toHaveLength(16);
+  }
+  const params = Object.fromEntries(doc.params.map((p) => [p.name, p.expr]));
+  expect(params).toMatchObject({ WallHeight: "Rim", RightWidth: "30", LeftWidth: "30" });
+  expect(params.BackWidth).toBeUndefined();
+});
+
 test("native features reference their own sketch and keep model and sketch formulas", async () => {
   const { doc, warnings } = await unpack(fixture());
   expect(warnings).toEqual([]);
@@ -80,17 +118,17 @@ test("native features reference their own sketch and keep model and sketch formu
   expect(params.bore).toBe("gridPitch / 7");
 }, 30000);
 
-test("specialized base imports contain only the preset, with an editable cut above it", async () => {
+test("a flush insert keeps both wall cut-outs and subsequent user sketches native", async () => {
   const project = fixture();
   project.presets.custom.walls = {
     front: { kind: "cutout", width: 16, depth: 5, topRadius: 1, bottomRadius: 2 },
   };
   const { doc, warnings, files } = await unpack(project);
-  expect(warnings.join(" ")).toContain("fixed base");
-  expect(doc.features.map((f) => f.type)).toEqual(["import", "sketch", "extrude"]);
-  const blob = doc.features[0].step_blob;
-  expect(blob).toMatch(/^blobs\/[a-f0-9]{64}\.step$/);
-  expect(strFromU8(files[blob])).toStartWith("ISO-10303-21;");
+  expect(warnings).toEqual([]);
+  expect(Object.keys(files)).toHaveLength(2);
+  expect(doc.features.some((f) => f.type === "import")).toBe(false);
+  expect(doc.features.some((f) => f.name === "Front cut-out")).toBe(true);
+  expect(doc.features.at(-2).name).toBe("Pilot");
 }, 30000);
 
 test("SolidCraft export skips suppressed sketches and dependent cuts", async () => {
@@ -115,13 +153,86 @@ function evaluate(file: ArrayBufferLike, ...overrides: string[]) {
     const report = JSON.parse(result.stdout.toString());
     expect(report.bodies).toHaveLength(1);
     expect(report.bodies[0].closed).toBe(true);
-    expect(report.params.every((p) => !p.error)).toBe(true);
-    expect(report.timeline.every((f) => !f.error && !f.warning)).toBe(true);
+    expect(report.params.filter((p) => p.error || p.warning)).toEqual([]);
+    expect(report.timeline.filter((f) => f.error || f.warning)).toEqual([]);
     return report.bodies[0];
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+// Discover the same templates as the model library. A new template must
+// retain its editable base as well as rebuild in the native reader.
+const edits: Record<string, string> = {
+  magnetic: "MagnetDiameter=6",
+  scoop: "ScoopRadius=11",
+  access: "FrontAngle=8",
+  vented: "FrontCellRadius=4",
+  stack: "SectionLength=12",
+  bits: "PolygonRadius=3.5",
+  split: "PartitionHeight=12",
+};
+const templates = [...new Bun.Glob("src/models/*/*.json").scanSync(".")];
+for (const path of templates.sort()) {
+  test(`native SolidCraft export of ${path}`, async () => {
+    const { project } = parseModel(await Bun.file(path).text());
+    const { file, files, doc, warnings } = await unpack(project);
+    expect(warnings).toEqual([]);
+    expect(doc.features.some((f) => f.type === "import")).toBe(false);
+    expect(Object.keys(files).some((key) => key.endsWith(".step"))).toBe(false);
+    expect(doc.features.some((f) => f.type === "sketch")).toBe(true);
+    if (!cli) return;
+    const original = evaluate(file).volume_mm3;
+    const reference = measureVolume(buildModel(project));
+    // Independent kernels integrate lofts and curved intersections slightly differently.
+    expect(Math.abs(original - reference) / reference).toBeLessThan(0.000005);
+    const edit = edits[path.split("-").pop()!.replace(".json", "")];
+    if (edit) expect(evaluate(file, edit).volume_mm3).not.toBeCloseTo(original, 3);
+  }, 180000);
+}
+
+test.skipIf(!cli)(
+  "SolidCraft follows Carry caddy wall, socket array and grip edits",
+  async () => {
+    const project = await carryCaddy();
+    const { file } = await exportSolidCraft(project);
+    const grid = project.presets.grid;
+    const [wall, right] = grid.gridFeatures!;
+    Object.assign(grid, { cols: 4, rows: 3 });
+    Object.assign(wall, { height: 12, thickness: 3 });
+    Object.assign(right, { width: 40, height: 14, offset: 4 });
+    const edited = evaluate(
+      file,
+      "Columns=4",
+      "Rows=3",
+      "WallHeight=12",
+      "WallThickness=3",
+      "RightWidth=40",
+      "RightHeight=14",
+      "RightOffset=4",
+    );
+    expect(edited.volume_mm3).toBeCloseTo(measureVolume(buildModel(project)), 3);
+  },
+  180000,
+);
+
+test.skipIf(!cli)(
+  "a partial rim supports a grip linked to wall thickness and a finger opening",
+  async () => {
+    const project = await carryCaddy();
+    const grid = project.presets.grid;
+    const [wall, right, , left] = grid.gridFeatures!;
+    Object.assign(grid, { cols: 2, rows: 2 });
+    Object.assign(wall, { height: 24, sides: ["left", "front", "right"] });
+    Object.assign(right, { matchWallThickness: true, baseThickness: 4 });
+    Object.assign(left, { style: "cutout" });
+    const { file, warnings } = await exportSolidCraft(project);
+    expect(warnings).toEqual([]);
+    Object.assign(wall, { thickness: 3 });
+    expect(evaluate(file, "WallThickness=3").volume_mm3).toBeCloseTo(measureVolume(buildModel(project)), 3);
+  },
+  60000,
+);
 
 for (const mode of ["box", "grid", "custom"] as const) {
   test.skipIf(!cli)(
@@ -197,3 +308,181 @@ test.skipIf(!cli)(
   },
   30000,
 );
+
+async function verifyCustom(project: Project, edit?: string, compare = true) {
+  const { doc, files, file } = await unpack(project);
+  expect(Object.keys(files).sort()).toEqual(["container.json", "document.json"]);
+  expect(doc.features.some((f) => f.type === "import")).toBe(false);
+  if (cli) {
+    const original = evaluate(file).volume_mm3;
+    if (compare) {
+      const reference = measureVolume(buildModel(project));
+      expect(Math.abs(original - reference) / reference).toBeLessThan(0.00001);
+    }
+    if (edit) expect(evaluate(file, edit).volume_mm3).not.toBeCloseTo(original, 3);
+  }
+  return doc;
+}
+
+for (const style of ["grip", "cutout", "ring", "disc", "hooks", "pull", "tee", "vee"] as const) {
+  test(
+    "native grid handle with " + style + " profile",
+    async () => {
+      const p = initialProject();
+      p.mode = "grid";
+      const g = p.presets.grid;
+      Object.assign(g, { cols: 2, rows: 1 });
+      g.gridFeatures = [
+        { ...newGridFeature("wall"), height: 22 },
+        {
+          ...newGridFeature("handle"),
+          style,
+          width: 32,
+          height: 12,
+          diameter: 24,
+          stemWidth: 7,
+          thickness: 4,
+          matchWallThickness: false,
+          radius: 4,
+          curveOut: ["grip", "ring", "pull", "cutout"].includes(style),
+          topTab: style === "grip",
+        },
+      ];
+      const edit = {
+        grip: "FrontBendAngle=65",
+        cutout: "FrontWidth=31",
+        ring: "FrontDiameter=28",
+        disc: "FrontDiameter=26",
+        tee: "FrontStemHeight=18",
+        vee: "FrontStemHeight=18",
+        hooks: "FrontArcAngle=155",
+        pull: "FrontBendAngle=65",
+      }[style];
+      const doc = await verifyCustom(p, edit);
+      if (style === "grip") expect(doc.features.some((f) => f.type === "revolve")).toBe(true);
+    },
+    90000,
+  );
+}
+for (const style of ["raised", "engraved", "colored"] as const) {
+  test(
+    "editable " + style + " lettering on the label shelf",
+    async () => {
+      const p = initialProject();
+      p.mode = "box";
+      Object.assign(p.presets.box, {
+        cols: 2,
+        rows: 1,
+        units: 4,
+        label: true,
+        centerRib: style === "raised",
+        sideRibs: style === "raised",
+        lettering: { ...defaultLettering, text: "Bolts 42", style },
+      });
+      const doc = await verifyCustom(
+        p,
+        style === "colored" ? undefined : style === "engraved" ? "Lettering=TOOLS" : "TextHeight=0.4",
+        style === "colored",
+      );
+      expect(doc.text_params).toContainEqual({ name: "Lettering", text: "Bolts 42" });
+      expect(doc.features.find((f) => f.name === "Label lettering").sketch.links[0].source.exprs.text).toBe(
+        "Lettering",
+      );
+    },
+    90000,
+  );
+}
+test("native text inside a pocket sketch regenerates with font size", async () => {
+  const p = fixture();
+  p.parameters = {};
+  (p.steps[0] as Sketch).relations = [];
+  (p.steps[0] as Sketch).entities = [
+    { id: "tx", kind: "text", text: "Box", x: 0, y: -1, align: "center", size: 5 },
+  ];
+  const doc = await verifyCustom(p, "FontSize=4", false);
+  expect(doc.text_params[0].text).toBe("Box");
+}, 60000);
+for (const mode of ["custom", "box", "grid"] as const) {
+  test(
+    "signed Push/Pull projects the selected " + mode + " face",
+    async () => {
+      const p = initialProject();
+      p.mode = mode;
+      Object.assign(p.presets[mode], { cols: 1, rows: 1 });
+      const face = Object.values(modelMesh(buildModel(p)).faces)
+        .filter((f) => f.surface === "PLANE" && f.normal[2] > 0.999)
+        .sort((a, b) => b.origin[2] - a.origin[2])[0];
+      const cut = mode !== "box";
+      const doc = await verifyCustom(
+        withSteps(p, [{ kind: "push", id: "move", distance: cut ? -0.25 : 0.5, face }]),
+        cut ? "PushPullDistance=-0.4" : "PushPullDistance=0.8",
+      );
+      expect(doc.features.at(-1).profiles.type).toBe("linked_faces");
+    },
+    60000,
+  );
+}
+test("a tangent cut enters the wall of a circular pocket", async () => {
+  const p = fixture();
+  p.parameters = {};
+  const first = p.steps[0] as Sketch;
+  first.relations = [];
+  first.entities = [{ kind: "circle", id: "bore", x: 0, y: 0, radius: 9 }];
+  p.steps = [first, { id: "pocket", kind: "cut", sketch: first.id, depth: 8 }];
+  const wall = Object.values(modelMesh(buildModel(p)).faces).find(
+    (f) => f.surface === "CYLINDRE" && Math.abs(f.origin[2] - 17) < 0.01,
+  )!;
+  p.steps.push(
+    {
+      kind: "sketch",
+      id: "side",
+      outline: [],
+      face: { ...wall, center: wall.origin, origin: [0, 9, 17], normal: [0, -1, 0] },
+      entities: [{ kind: "circle", id: "hole", x: 0, y: 0, radius: 1.5 }],
+    },
+    { kind: "cut", id: "sideCut", depth: 2, sketch: "side" },
+  );
+  const doc = await verifyCustom(p);
+  expect(Number(doc.features.at(-1).extent.distance2)).toBeGreaterThan(0);
+}, 60000);
+
+for (const kind of ["open", "window", "transparent", "recess"] as const) {
+  test(
+    "native box with " + kind,
+    async () => {
+      const p = initialProject();
+      p.mode = "box";
+      const box = p.presets.box;
+      Object.assign(box, { cols: 2, rows: 1, units: 4 });
+      if (kind === "recess") box.bottomRecess = { ...defaultBottomRecess, enabled: true, support: "cross" };
+      else
+        box.walls = {
+          front: kind === "open" ? { kind, cornerRadius: 4 } : { kind, width: 35, thickness: 1 },
+        };
+      await verifyCustom(p);
+    },
+    60000,
+  );
+}
+for (const kind of ["edge", "open cells", "mount tabs"]) {
+  test(
+    "native grid with " + kind,
+    async () => {
+      const p = initialProject();
+      p.mode = "grid";
+      const g = p.presets.grid;
+      Object.assign(g, { cols: 2, rows: 1 });
+      if (kind === "edge")
+        Object.assign(g, { fill: "edge", offsets: { left: 8, right: 10, front: 9, back: 7 } });
+      else {
+        g.gridFeatures = [
+          { ...newGridFeature("floor"), thickness: 4, openCells: kind === "open cells" ? [[0, 0]] : [] },
+        ];
+        if (kind === "mount tabs")
+          g.gridFeatures.push({ ...newGridFeature("mounts"), layout: "tabs", seat: "counterbore" });
+      }
+      await verifyCustom(p);
+    },
+    60000,
+  );
+}

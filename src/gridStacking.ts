@@ -30,9 +30,9 @@ export function socketProfile(w: number, d: number, top: number, floor: number, 
 }
 
 type Region = [Vec, Vec];
-const cornerLength = 12;
-const railDepth = 5.6;
-const bevelHeight = 6;
+export const cornerLength = 12;
+export const railDepth = 5.6;
+export const bevelHeight = 6;
 export const holderHeightRange = [stackingLipHeight + 1, 200] as const;
 export const minHolderReach = 8;
 export const joinedSectionLength = gridPitch - 2 * cornerLength;

@@ -155,7 +155,7 @@ const steps = z.discriminatedUnion("kind", [
     mirrorAxis: axis.optional(), relations: relation.array().optional(), variables: variable.array().optional(),
     generators: generator.array().optional() }),
   z.object({ ...feature, kind: z.enum(["cut", "extrude"]), sketch: id, depth: num }),
-  z.object({ ...feature, kind: z.enum(["fillet", "chamfer"]), edge, size: num }),
+  z.object({ ...feature, kind: z.enum(["fillet", "chamfer"]), edge, additionalEdges: edge.array().optional(), size: num }),
   z.object({ ...feature, kind: z.literal("push"), face, distance: num, snap: num.optional(), snapFaces: bool.optional() }),
   z.object({ ...feature, kind: z.literal("pattern"), source: id, layout: z.enum(["linear", "circular", "mirror"]),
     axis: z.literal([0, 1, 2]), count: z.int().min(2).max(64), spacing: num, sweep: num, center: vec }),

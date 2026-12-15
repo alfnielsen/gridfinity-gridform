@@ -72,7 +72,7 @@ export function inspectFeatures(
   doc: Project,
   items: TimelineItem[],
   error = "",
-  supports?: Record<string, string>,
+  supports?: Record<string, string | string[]>,
 ) {
   const result = new Map<string, Inspection>();
   for (const item of items)
@@ -254,7 +254,9 @@ export function inspectFeatures(
     failed = steps[Number(stepNumber[1]) - 1]?.id ?? failed;
   for (const { id, step } of items) {
     if (!step) continue;
-    link(id, supports?.[id]);
+    const support = supports?.[id];
+    if (Array.isArray(support)) support.forEach(parent => link(id, parent));
+    else link(id, support);
     if (step.kind === "pattern") link(id, step.source);
     if ("sketch" in step) {
       link(id, step.sketch);

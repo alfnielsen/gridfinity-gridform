@@ -1,3 +1,4 @@
+import { findFinishEdge, finishEdges } from "./finishEdges";
 import { expandSketch, projectEdge } from "./sketchGenerators";
 import { hookArcs } from "./handleHook";
 import { moduleCenterInSketch, resolveParameters } from "./sketchParameters";
@@ -39,6 +40,7 @@ import {
   stepName,
   type Entity,
   type EdgeRef,
+  type Finish,
   type FaceRef,
   type FeatureGeometry,
   type LabelLettering,
@@ -522,12 +524,50 @@ function trackFaces(features: FeatureGeometry) {
   };
 }
 
+// A live edit can reuse the same input solid for every size and selection.
+export function finishShape(
+  shape: Shape3D, s: Finish, surfaceZ: number, features?: FeatureGeometry,
+  capture?: (id: string, points: Vec[]) => void,
+) {
+  const edges = shape.edges;
+  // Resolve the entire selection before modifying the topology, so
+  // adjacent edges share one corner treatment in OpenCascade.
+  const resolvedEdges = finishEdges(s).map(ref => {
+    const edge = findFinishEdge(ref, surfaceZ, edges, e => ({
+      type: e.geomType, midpoint: e.pointAt(0.5).toTuple(),
+    }));
+    if (!edge) throw Error("The selected edge changed. Select it again.");
+    return edge;
+  });
+  capture?.(s.id, resolvedEdges.map(e => e.pointAt(0.5).toTuple()));
+  const selected = new Set(resolvedEdges.map(e => e.hashCode));
+  if (features) {
+    const parents = new Set<string>();
+    for (const face of shape.faces) {
+      const owner = features.owners[face.hashCode];
+      if (owner && owner !== "base" && face.edges.some(e => selected.has(e.hashCode)))
+        parents.add(owner);
+    }
+    if (parents.size) features.supports[s.id] = [...parents];
+  }
+  const radius = (e: typeof edges[number]) => selected.has(e.hashCode) ? s.size : null;
+  return (
+    s.kind === "fillet" ? shape.fillet(radius) : shape.chamfer(radius)
+  ).simplify();
+}
+
 export function buildModel(
   doc: Project,
   resolved?: Record<string, Sketch>,
   operations?: BodyOperation[],
   includeUncoloredRegions = true,
   features?: FeatureGeometry,
+  // Capture evaluated references before the next Boolean changes the face.
+  references?: {
+    finish?(id: string, points: Vec[]): void;
+    push(id: string, face: Face, ref: FaceRef): void;
+    range(id: string, range: [number, number]): void;
+  },
 ) {
   const p = doc.presets[doc.mode];
   const regions: Extract<BodyOperation, { kind: "region" }>[] = [];
@@ -654,11 +694,9 @@ export function buildModel(
             }
           } catch { /* No displayable outline. */ }
         }
-        sketches.set(s.id, {
-          plane,
-          profile,
-          range: surfaceRange(shape.faces[face.index], plane, profile),
-        });
+        const range = surfaceRange(shape.faces[face.index], plane, profile);
+        references?.range(s.id, range);
+        sketches.set(s.id, { plane, profile, range });
       } else if (s.kind === "cut" || s.kind === "extrude") {
         const source = sketches.get(s.sketch);
         if (!source)
@@ -683,6 +721,7 @@ export function buildModel(
         if(face.geomType!=="PLANE") throw Error("Choose a planar face.");
         const owner=features?.owners[face.hashCode];
         if(features && owner && owner!=="base") features.supports[s.id]=owner;
+        references?.push(s.id, face, ref);
         const tool=basicFaceExtrusion(face, new Vector(ref.normal).multiply(s.distance));
         const add=s.distance>0;
         tools.set(s.id,{solid:tool,add});
@@ -705,31 +744,8 @@ export function buildModel(
         }
         track?.(shape,s.id);
       } else if ("edge" in s) {
-        const edges = shape.edges;
-        const target = movedPoint(s.edge.midpoint, s.edge.surfaceZ, surfaceZ);
-        const matches = (e: (typeof edges)[number], point: Vec) =>
-          e.geomType === s.edge.type &&
-          distance(e.pointAt(0.5).toTuple(), point) < 0.001;
-        let edge = edges[s.edge.index];
-        if (!edge || !matches(edge, target)) {
-          const found =
-            edges.find((e) => matches(e, target)) ??
-            edges.find((e) => matches(e, s.edge.midpoint));
-          if (!found)
-            throw Error("The selected edge changed. Select it again.");
-          edge = found;
-        }
-        if (features) {
-          const support = shape.faces.find(
-            f => features.owners[f.hashCode] !== "base" && f.edges.some(e => e.isSame(edge)),
-          );
-          if (support) features.supports[s.id] = features.owners[support.hashCode];
-        }
-        const before=shape;
-        const radius = (e: typeof edge) => (e.isSame(edge) ? s.size : null);
-        shape = (
-          s.kind === "fillet" ? shape.fillet(radius) : shape.chamfer(radius)
-        ).simplify();
+        const before = shape;
+        shape = finishShape(shape, s, surfaceZ, features, references?.finish);
         if(patterned.has(s.id)){
           const add=measureVolume(shape)>measureVolume(before);
           tools.set(s.id,{solid:add?shape.cut(before):before.cut(shape),add});
@@ -790,11 +806,28 @@ export function modelMesh(shape: Shape3D, surfaceZ?: number) {
   const faces: Record<number, FaceRef> = {},
     refs: Record<number, EdgeRef> = {};
   const faceEdges: Record<number, number[]> = {};
+  const faceLoops: Record<number, number[][]> = {};
+  const tangentEdges: Record<number, number[]> = {};
+  const ends = new Map<string, { id: number; direction: Vec }[]>();
+  // Compare exact outward tangents, independent of the mesh tessellation.
+  function addEnd(id: number, point: Vec, direction: Vec) {
+    const key = point.map(n => Math.round(n * 1e5)).join(",");
+    const atVertex = ends.get(key) ?? [];
+    for (const other of atVertex) {
+      if (other.id === id || dot(direction, other.direction) > -0.99999) continue;
+      (tangentEdges[id] ??= []).push(other.id);
+      (tangentEdges[other.id] ??= []).push(id);
+    }
+    atVertex.push({ id, direction });
+    ends.set(key, atVertex);
+  }
   const shapeFaces = shape.faces,
     deck =
       surfaceZ === undefined ? undefined : mainSurface(shapeFaces, surfaceZ);
   shapeFaces.forEach((f, i) => {
-    faceEdges[f.hashCode] = f.edges.map((e) => e.hashCode);
+    const loops = f.wires.map(wire => wire.edges.map(e => e.hashCode));
+    faceLoops[f.hashCode] = loops;
+    faceEdges[f.hashCode] = loops.flat();
     faces[f.hashCode] = {
       ...faceInfo(f, i),
       surfaceZ,
@@ -802,20 +835,24 @@ export function modelMesh(shape: Shape3D, surfaceZ?: number) {
     };
   });
   shape.edges.forEach((e, i) => {
+    const curve = e.curve, type = curve.curveType;
+    const midpoint = curve.pointAt(0.5).toTuple();
     let radius:number|undefined;
-    if(e.geomType==="CIRCLE"){
-      const a=e.pointAt(0).toTuple(),b=e.pointAt(.25).toTuple(),c=e.pointAt(.5).toTuple();
+    if(type==="CIRCLE"){
+      const a=curve.pointAt(0).toTuple(),b=curve.pointAt(.25).toTuple(),c=midpoint;
       const ab=b.map((v,i)=>v-a[i]) as Vec,ac=c.map((v,i)=>v-a[i]) as Vec;
       const twiceArea=Math.hypot(...cross(ab,ac));
       if(twiceArea>1e-12)radius=distance(a,b)*distance(b,c)*distance(c,a)/(2*twiceArea);
     }
-    refs[e.hashCode] = {
-      radius,length:e.length,direction:e.geomType==="LINE"?e.tangentAt(.5).normalized().toTuple():undefined,
-      index: i,
-      midpoint: e.pointAt(0.5).toTuple(),
-      surfaceZ,
-      type: e.geomType,
-    };
+    const length = e.length;
+    const direction = type === "LINE" ? curve.tangentAt(.5).normalized().toTuple() : undefined;
+    if (length > 1e-6 && !curve.isClosed) {
+      const start = direction ?? curve.tangentAt(0).normalized().toTuple();
+      const end = direction ?? curve.tangentAt(1).normalized().toTuple();
+      addEnd(e.hashCode, curve.startPoint.toTuple(), start);
+      addEnd(e.hashCode, curve.endPoint.toTuple(), [-end[0], -end[1], -end[2]]);
+    }
+    refs[e.hashCode] = { radius, length, direction, index: i, midpoint, surfaceZ, type };
   });
   const bounds: [Vec, Vec] = [
     [Infinity, Infinity, Infinity],
@@ -831,6 +868,8 @@ export function modelMesh(shape: Shape3D, surfaceZ?: number) {
     ...edges,
     faces,
     faceEdges,
+    faceLoops,
+    tangentEdges,
     edges: refs,
     bounds,
     volume: measureVolume(shape),

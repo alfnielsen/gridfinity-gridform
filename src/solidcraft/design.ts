@@ -11,6 +11,7 @@ export class Profile {
   points: Point[] = [{ id: "origin", pos: [0, 0], fixed: true }];
   curves: Fields[] = [];
   constraints: Fields[] = [];
+  links: Fields[] = [];
   counters: Record<string, number> = {};
 
   next(prefix: string) {
@@ -43,6 +44,7 @@ export function horizontal(z: string) {
 export class Design {
   features: Fields[] = [];
   params: Parameter[] = [];
+  textParams: { name: string; text: string }[] = [];
   warnings = new Set<string>();
   private names = new Set<string>();
   private dimension = 0;
@@ -59,11 +61,22 @@ export class Design {
 
   // Gridform expressions use numbers in millimeters, degrees and cell counts.
   // Keep the arithmetic unitless until a SolidCraft dimension consumes it.
-  parameter(label: string, expr: string | number) {
+  private uniqueParameter(label: string) {
     let name = label;
     if (/^d\d+$/i.test(name)) name = "gf_" + label;
     for (let i = 2; this.parameterNames.has(name.toLowerCase()); i++) name = label + "_" + i;
     this.parameterNames.add(name.toLowerCase());
+    return name;
+  }
+
+  textParameter(label: string, text: string) {
+    const name = this.uniqueParameter(label);
+    this.textParams.push({ name, text });
+    return name;
+  }
+
+  parameter(label: string, expr: string | number) {
+    const name = this.uniqueParameter(label);
     this.params.push({ name, expr: String(expr), unit: "unitless", model: false });
     return name;
   }
@@ -81,13 +94,22 @@ export class Design {
     distance: string,
     negative = false,
     taper = 0,
+    options: { body?: string; outline?: string[]; link?: string; reverseDistance?: number } = {},
   ) {
+    const bodyNames = options.body ? [options.body] : undefined;
     return this.feature("extrude", name, {
       sketch,
       operation,
-      profiles: { type: "all" },
+      body_names: bodyNames,
+      requested_body_names: bodyNames,
+      profiles: options.link
+        ? { type: "linked_faces", links: [options.link] }
+        : options.outline
+          ? { type: "curves", loops: [options.outline] }
+          : { type: "all" },
       extent: {
         distance,
+        distance2: options.reverseDistance ? String(options.reverseDistance) : undefined,
         convention: "total_distance",
         direction: negative ? "negative" : "positive",
         taper: taper ? String(taper) : undefined,
@@ -95,30 +117,19 @@ export class Design {
     });
   }
 
-  async save(name: string, base?: Uint8Array) {
+  save(name: string) {
     const document = {
       format: "solidcraft/79",
       name,
       units: "mm",
       params: this.params,
+      text_params: this.textParams,
       features: this.features,
       next_id: this.features.length + 1,
     };
     const files: Record<string, Uint8Array> = {
       "container.json": strToU8(JSON.stringify({ format: "solidcraft-container/1" })),
     };
-    if (base) {
-      // The container requires content-addressed STEP blobs. On non-secure
-      // HTTP origins SolidCraft also accepts a self-contained JSON .sc.
-      if (!globalThis.crypto?.subtle) {
-        this.features[0].step = new TextDecoder().decode(base);
-        return strToU8(JSON.stringify(document)).buffer;
-      }
-      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", base.slice()));
-      const key = "blobs/" + Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("") + ".step";
-      this.features[0].step_blob = key;
-      files[key] = base;
-    }
     files["document.json"] = strToU8(JSON.stringify(document));
     return zipSync(files).buffer;
   }

@@ -26,6 +26,7 @@ export type DimensionProps = {
   onDimension: (d: DirectDimension, value: number, commit: boolean) => void;
   cancelDimension: () => void;
   validating: boolean;
+  liveInput?: boolean;
 };
 
 function layout(
@@ -131,6 +132,7 @@ export function DimensionHandles({
   onDimension,
   cancelDimension,
   validating,
+  liveInput,
 }: DimensionProps & {
   ref: Ref<DimensionLayer>;
   projection: () => Projection | undefined;
@@ -253,6 +255,10 @@ export function DimensionHandles({
                     : "any"
                 }
                 onFocus={(e) => e.currentTarget.select()}
+                onChange={liveInput ? e => {
+                  const n = e.currentTarget.valueAsNumber;
+                  if (Number.isFinite(n)) onDimension(d, dimensionValue(d, n, true), false);
+                } : undefined}
                 onKeyDown={(e) => {
                   e.stopPropagation();
                   if (e.key === "Escape") {
@@ -266,6 +272,7 @@ export function DimensionHandles({
                   const n = e.currentTarget.valueAsNumber;
                   if (Number.isFinite(n))
                     onDimension(d, dimensionValue(d, n, true), true);
+                  else if (liveInput) cancelDimension();
                 }}
               />
               {d.unit}

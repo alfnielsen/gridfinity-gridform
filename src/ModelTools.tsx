@@ -1,3 +1,4 @@
+import type { Chain } from "./finishEdges";
 import { useEffect, useState } from "react";
 import {
   Move3D,
@@ -14,6 +15,7 @@ import {
   round,
   stepsFor,
   uid,
+  type EdgeRef,
   type ModelMesh,
   type Project,
   type Pattern,
@@ -41,7 +43,90 @@ export const tools = {
   variables: ["Parameters", Variable],
 } as const;
 export type Tool = keyof typeof tools;
-export type Panel = "measure" | "section" | "variables";
+export type Panel = "measure" | "section" | "variables" | "fillet" | "chamfer";
+
+const chainHints = {
+  off: "Pick individual edges.",
+  tangent: "Follow smooth joins until a sharp corner.",
+  loop: "Follow one boundary of the face under the pointer.",
+};
+
+type FinishSizeProps = {
+  label: string;
+  input: string;
+  setInput: (value: string) => void;
+  locked: boolean;
+  onBlur?: () => void;
+};
+
+export function FinishSizeField({ label, input, setInput, locked, onBlur }: FinishSizeProps) {
+  return (
+    <label className="number-field">
+      {label} (mm)
+      <input type="number" step="0.05" min="0.05" value={input} readOnly={locked}
+        title={locked ? "Edit this value in Parameters" : undefined}
+        onChange={e => setInput(e.currentTarget.value)}
+        onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+        onBlur={onBlur} />
+    </label>
+  );
+}
+
+export function EdgePanel({
+  chain, setChain, selected, change, label, input, setInput, locked, disabled, apply, cancel,
+}: FinishSizeProps & {
+  chain: Chain;
+  setChain: (mode: Chain) => void;
+  selected: EdgeRef[];
+  change: (edges: EdgeRef[]) => void;
+  disabled: boolean;
+  apply: () => void;
+  cancel: () => void;
+}) {
+  return (
+    <>
+      <FinishSizeField label={label} input={input} setInput={setInput} locked={locked} />
+      {locked ? <p className="field-note">Edit this value in Parameters.</p> :
+        <input className="slice-range finish-range" type="range" min="0.05" max="5" step="0.05"
+          aria-label={"Adjust " + label.toLowerCase()} value={Number(input)}
+          onChange={e => setInput(e.currentTarget.value)} />}
+      {Number(input) < 0.05 && <p className="field-note grid-warning">Enter at least 0.05 mm.</p>}
+      <h3>Chain</h3>
+      <div className="segmented" role="group" aria-label="Chain">
+        {(["off", "tangent", "loop"] as const).map(mode => (
+          <button key={mode} aria-pressed={chain === mode}
+            className={chain === mode ? "selected" : ""}
+            onClick={() => setChain(mode)}>
+            {mode[0].toUpperCase() + mode.slice(1)}
+          </button>
+        ))}
+      </div>
+      <p className="field-note">{chainHints[chain]} Click again to deselect.</p>
+      <div className="section-title edge-count">
+        <strong aria-live="polite">{selected.length} {selected.length === 1 ? "edge" : "edges"} selected</strong>
+        <button className="secondary" disabled={!selected.length} onClick={() => change([])}>Clear</button>
+      </div>
+      {!!selected.length && (
+        <div className="edge-list">
+          {selected.map(edge => (
+            <div key={edge.index}>
+              <span>Edge {edge.index + 1}</span>
+              <span>{edge.length != null && round(edge.length) + " mm"}</span>
+              <button aria-label={"Deselect edge " + (edge.index + 1)}
+                onClick={() => change(selected.filter(e => e.index !== edge.index))}>
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="edge-actions">
+        <button className="secondary" onClick={cancel}>Cancel</button>
+        <button className="action" disabled={disabled} onClick={apply}>Apply feature</button>
+      </div>
+    </>
+  );
+}
 
 export function ModelTools({
   active,
@@ -69,12 +154,14 @@ export function ModelTools({
         )
           return null;
         const [name, Icon] = tools[t];
+        const switchFinish = (active === "fillet" || active === "chamfer") &&
+          (t === "fillet" || t === "chamfer") && active !== t;
         return (
           <button
             key={t}
             aria-label={library ? "Add " + name.toLowerCase() : name}
             aria-pressed={active === t}
-            disabled={disabled || (t === "pattern" && !canPattern)}
+            disabled={(disabled && !switchFinish) || (t === "pattern" && !canPattern)}
             title={
               t === "pattern" && !canPattern
                 ? "Add a cut, extrusion, face edit or edge finish first"

@@ -428,6 +428,7 @@ export type Finish = {
   id: string;
   kind: "fillet" | "chamfer";
   edge: EdgeRef;
+  additionalEdges?: EdgeRef[];
   size: number;
 };
 export type PushPull = {

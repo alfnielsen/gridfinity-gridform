@@ -81,18 +81,22 @@ export type FeatureGeometry = {
   owners: Record<number,string>;
   profiles: Record<string,number[]>;
   profileEdges?: Record<string, string[]>;
-  supports: Record<string,string>;
+  supports: Record<string,string | string[]>;
 };
-export type ModelMesh = ShapeMesh & {
-  features?: FeatureGeometry;
+export type DisplayMesh = SurfaceMesh & {
+  lines: number[];
   panes?: SurfaceMesh[];
   // Exact face picking uses the assembled solid even when the frame is rendered separately.
   frame?: SurfaceMesh;
   coloredParts?: (SurfaceMesh & { name: string; color: string })[];
-  lines: number[];
+};
+export type ModelMesh = ShapeMesh & DisplayMesh & {
+  features?: FeatureGeometry;
   edgeGroups: { start: number; count: number; edgeId: number }[];
   faces: Record<number, FaceRef>;
   faceEdges?: Record<number, number[]>;
+  faceLoops?: Record<number, number[][]>;
+  tangentEdges?: Record<number, number[]>;
   resolvedSketches?: Record<string, Sketch>;
   edges: Record<number, EdgeRef>;
   bounds: [Vec, Vec];

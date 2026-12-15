@@ -1,18 +1,18 @@
 import { buildModel } from "../geometry";
-import { exportModel } from "../export";
 import {
   boxSettings,
   dot,
   stepsFor,
   stepName,
   titles,
-  withSteps,
   type FeatureGeometry,
+  type FaceRef,
+  cross,
   type Project,
   type Sketch,
   type Vec,
 } from "../model";
-import { Design, plane } from "./design";
+import { Design, plane, Profile } from "./design";
 import { Parameters } from "./parameters";
 import { nativePreset } from "./preset";
 import { sketchProfile } from "./sketch";
@@ -21,27 +21,36 @@ export async function exportSolidCraft(project: Project) {
   const { mode, presets } = project;
   const design = new Design();
   const params = new Parameters(design, project);
-  const native = nativePreset(params);
+  const stock = nativePreset(params);
   const title = titles[mode];
-  let base: Uint8Array | undefined;
-  if (!native) {
-    // Only the preset is frozen. Importing the complete part here would
-    // permanently bake every pocket into the base before its sketch runs.
-    base = new Uint8Array(exportModel(withSteps(project, []), "step"));
-    design.feature("import", title + " (fixed base)", {
-      file: "Gridform.step",
-      step: "",
-      body_names: [title],
-    });
-    design.warnings.add(
-      "This preset uses a fixed base embedded as STEP. Check SolidCraft for import or repair warnings before editing it.",
-    );
-  }
-
   const steps = stepsFor(project);
   const solved: Record<string, Sketch> = Object.create(null);
   const refs: FeatureGeometry = { owners: {}, profiles: {}, supports: {} };
-  if (steps.length) buildModel(project, solved, undefined, false, refs);
+  const finishes = new Map<string, Vec[]>();
+  const pushes = new Map<string, { ref: FaceRef; at: Vec }>();
+  const ranges = new Map<string, [number, number]>();
+  if (steps.length)
+    buildModel(project, solved, undefined, false, refs, {
+      finish: (id, points) => finishes.set(id, points),
+      range: (id, value) => ranges.set(id, value),
+      push(id, face, ref) {
+        // A face's center can lie inside a hole. Pick a point strictly inside
+        // its largest mesh triangle for the native face projection.
+        const { vertices, triangles } = face.mesh({ tolerance: 0.02, angularTolerance: 0.1 });
+        let area = 0,
+          at = ref.origin;
+        for (let i = 0; i < triangles.length; i += 3) {
+          const [a, b, c] = triangles.slice(i, i + 3).map((n) => vertices.slice(n * 3, n * 3 + 3) as Vec);
+          const delta = (v: Vec) => v.map((q, j) => q - a[j]) as Vec;
+          const size = Math.hypot(...cross(delta(b), delta(c)));
+          if (size > area) {
+            area = size;
+            at = a.map((v, j) => (v + b[j] + c[j]) / 3) as Vec;
+          }
+        }
+        pushes.set(id, { ref, at });
+      },
+    });
   const ids = new Map<string, number>();
   const shifts = new Map<string, string>();
   const caps = new Map<string, { normal: Vec; shift: string }>();
@@ -61,20 +70,19 @@ export async function exportSolidCraft(project: Project) {
     if (step.kind === "sketch") {
       const sketch = solved[id];
       if (!sketch) throw Error("Could not resolve " + name + ".");
-      const { normal, origin, surface, boxSurface } = sketch.face;
-      if (surface && surface !== "PLANE")
-        throw Error("Tangent sketches on curved faces require STEP export.");
+      const { normal, origin, boxSurface } = sketch.face;
       // Move a sketch on a pocket floor or boss cap with the feature depth.
       // Keeping the original local axes also preserves off-center dimensions.
-      const parent = caps.get(refs.supports[id]);
+      const support = refs.supports[id];
+      const parent = typeof support === "string" ? caps.get(support) : undefined;
       let shift = "0";
       if (parent && dot(parent.normal, normal) > 0.999999) shift = parent.shift;
-      else if (native && mode !== "grid" && boxSurface) shift = "SurfaceZ - " + top;
-      else if (native && normal[2] > 0.999999 && Math.abs(origin[2] - params.defaults.binHeight) < 1e-6)
-        shift = "binHeight - " + origin[2];
+      else if (mode !== "grid" && boxSurface) shift = "SurfaceZ - " + top;
+      else if (normal[2] > 0.999999 && Math.abs(origin[2] - stock.height) < 1e-6)
+        shift = stock.z + " - " + origin[2];
       shifts.set(id, shift);
       const local = plane(origin, normal);
-      const support = shift === "0" ? local : { type: "offset", base: local, distance: shift };
+      const sketchPlane = shift === "0" ? local : { type: "offset", base: local, distance: shift };
       if (shift === "0" && !boxSurface)
         design.warnings.add(
           "Sketches on fixed planes keep their original placement when the base changes.",
@@ -82,7 +90,7 @@ export async function exportSolidCraft(project: Project) {
       ids.set(
         id,
         design.feature("sketch", name, {
-          plane: support,
+          plane: sketchPlane,
           sketch: sketchProfile(params, sketch),
         }),
       );
@@ -95,7 +103,13 @@ export async function exportSolidCraft(project: Project) {
         normal: solved[step.sketch].face.normal,
         shift: shifts.get(step.sketch) + (cut ? " - " : " + ") + "(" + depth + " - " + step.depth + ")",
       });
-      ids.set(id, design.extrude(name, ids.get(step.sketch)!, cut ? "cut" : "join", depth, cut));
+      const [min, max] = ranges.get(step.sketch) ?? [0, 0];
+      ids.set(
+        id,
+        design.extrude(name, ids.get(step.sketch)!, cut ? "cut" : "join", depth, cut, 0, {
+          reverseDistance: cut ? max : -min,
+        }),
+      );
     } else if (step.kind === "pattern") {
       const features = [ids.get(step.source)!];
       const axis: Vec = [0, 0, 0];
@@ -111,12 +125,37 @@ export async function exportSolidCraft(project: Project) {
         ids.set(id, design.feature("pattern", name, { features, pattern }));
       }
     } else if (step.kind === "push") {
-      throw Error(
-        "Push/Pull edits require STEP export. For an editable feature, use a sketch and extrusion.",
+      const { ref, at } = pushes.get(id)!;
+      const onTop = ref.normal[2] > 0.999999 && Math.abs(ref.origin[2] - stock.height) < 1e-6;
+      const shift = onTop ? stock.z + " - " + stock.height : "0";
+      const sketch = new Profile();
+      const link = sketch.next("j");
+      sketch.links.push({
+        id: link,
+        kind: "project",
+        source: { type: "face", body: stock.body, at },
+        face_name: onTop ? "F" + stock.cap + ":top" : undefined,
+      });
+      const local = plane(ref.origin, ref.normal);
+      const support = onTop ? { type: "offset", base: local, distance: shift } : local;
+      const sketchId = design.feature("sketch", name + " face", { plane: support, sketch });
+      const distance = design.parameter("PushPullDistance", field("Distance", step.distance));
+      const cut = step.distance < 0;
+      ids.set(
+        id,
+        design.extrude(
+          name,
+          sketchId,
+          cut ? "cut" : "join",
+          cut ? "-(" + distance + ")" : distance,
+          cut,
+          0,
+          { link },
+        ),
       );
+      caps.set(id, { normal: ref.normal, shift: shift + " + " + distance + " - (" + step.distance + ")" });
     } else {
-      const { midpoint, surfaceZ } = step.edge;
-      const edges = [[midpoint[0], midpoint[1], midpoint[2] + top - (surfaceZ ?? top)]];
+      const edges = finishes.get(id)!;
       const size =
         step.kind === "fillet"
           ? { radius: field("Radius", step.size), turn: "auto" }
@@ -127,6 +166,6 @@ export async function exportSolidCraft(project: Project) {
   for (const map of params.bindings.values()) {
     if (map.size) design.warnings.add("Unlinked parameters: " + [...map.values()].join(", ") + ".");
   }
-  const file = await design.save("Gridform " + title, base);
+  const file = design.save("Gridform " + title);
   return { file, warnings: [...design.warnings] };
 }

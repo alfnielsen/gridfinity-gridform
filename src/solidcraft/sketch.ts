@@ -2,6 +2,7 @@ import { isProfile, isStandalone, type Entity, type Pt, type Sketch } from "../m
 import { expandSketch } from "../sketchGenerators";
 import { joinedMirrorOutline, sketchGeometry } from "../sketchGeometry";
 import { moduleCenterInSketch, resolveParameters } from "../sketchParameters";
+import { textLink } from "./text";
 import { Profile } from "./design";
 import type { Parameters } from "./parameters";
 
@@ -37,7 +38,10 @@ export function sketchProfile(params: Parameters, sketch: Sketch) {
   }
 
   function draw(e: Entity, mirror?: 0 | 1) {
-    if (e.kind === "text") throw Error("Text sketches need STEP export or conversion to outlines.");
+    if (e.kind === "text") {
+      if (!e.construction) textLink(design, profile, e.text, reflect([e.x, e.y]), e.size, e.font, e.align);
+      return;
+    }
     const points = new Map<string, number>(),
       curves: number[] = [];
     if (mirror === undefined) geometry.set(e.id, { points, curves });
@@ -75,12 +79,29 @@ export function sketchProfile(params: Parameters, sketch: Sketch) {
       (r) => r.a.entity === e.id || ("b" in r && "entity" in r.b && r.b.entity === e.id),
     );
     if (e.projection) design.warnings.add("Projected edges are independent sketch geometry.");
+    // Keep an unconstrained regular polygon regular when a socket is
+    // resized. Use the same angle convention as Gridform (degrees).
+    if (simple && e.kind === "polygon" && mirror === undefined && !seam) {
+      const x = design.parameter("PolygonX", e.x);
+      const y = design.parameter("PolygonY", e.y);
+      const radius = design.parameter("PolygonRadius", e.radius);
+      const angle = design.parameter("PolygonAngle", e.angle);
+      for (let i = 0; i < e.sides; i++) {
+        const vertex = handle("vertex" + i);
+        const at = angle + " + " + (360 * i) / e.sides;
+        profile.points[vertex].fixed = true;
+        profile.points[vertex].exprs = {
+          x: `${x} + ${radius}*cos(${at})`,
+          y: `${y} + ${radius}*sin(${at})`,
+        };
+      }
+    }
     if (e.kind === "circle" || e.kind === "ellipse") {
       const c = handle("center");
       if (e.kind === "circle") {
         const index = profile.curve("circle", { c, r: e.radius }, e.construction);
         curves.push(index);
-        if (simple) dimension("radius", { c: index }, e.radius);
+        if (simple) dimension("radius", { c: index }, e.radius, design.parameter("CircleRadius", e.radius));
       } else {
         const wide = e.width >= e.height;
         curves.push(
@@ -119,8 +140,8 @@ export function sketchProfile(params: Parameters, sketch: Sketch) {
         const l = profile.curve("line", { a: handle("corner0"), b: handle("corner2") }, true);
         profile.constrain("midpoint", { l, p: handle("center") });
         if (simple) {
-          dimension("length", { l: curves[0] }, e.width);
-          dimension("length", { l: curves[1] }, e.height);
+          dimension("length", { l: curves[0] }, e.width, design.parameter("RectangleWidth", e.width));
+          dimension("length", { l: curves[1] }, e.height, design.parameter("RectangleHeight", e.height));
         }
       }
     }

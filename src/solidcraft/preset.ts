@@ -1,70 +1,23 @@
 import { boxFeatureList, boxId, isSuppressed } from "../boxFeatures";
-import { gridBounds, gridCorner, gridOffset, socketHeight, socketBase } from "../gridFeatures";
+import { gridBounds, gridCorner, gridOffset, gridRise, socketHeight, socketBase } from "../gridFeatures";
 import { activeFloor } from "../gridHardware";
-import { footProfile } from "../gridStacking";
-import { gridPitch, stackingLipHeight, type Params, type Pt } from "../model";
+import { buildRails } from "./stacking";
+import { buildHardware, gridWindows } from "./hardware";
+import { footProfile, stackableBottom } from "../gridStacking";
+import { gridPitch, stackingLipHeight, type Pt } from "../model";
 import { boxInterior, seatInset, shoulderZ, wallProfile } from "../wallFeatures";
 import { horizontal, Profile } from "./design";
 import type { Parameters } from "./parameters";
-
-// Each corner has two straight tangencies and an arc center. Keeping their
-// coordinates as expressions lets the outer walls and corner radii resize together.
-function rounded(
-  width: number,
-  depth: number,
-  radius: number,
-  w: string,
-  h: string,
-  r: string,
-  center: Pt = [0, 0],
-  cx = "0",
-  cy = "0",
-) {
-  const sketch = new Profile();
-  for (const [i, j] of [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ]) {
-    function point(dx: boolean, dy: boolean) {
-      return sketch.point(
-        [center[0] + i * (width / 2 - (dx ? radius : 0)), center[1] + j * (depth / 2 - (dy ? radius : 0))],
-        {
-          x: `(${cx}) + ${i} * ((${w})/2 - (${dx ? r : "0"}))`,
-          y: `(${cy}) + ${j} * ((${h})/2 - (${dy ? r : "0"}))`,
-        },
-      );
-    }
-    const c = point(true, true),
-      a = point(i !== j, i === j),
-      b = point(i === j, i !== j);
-    sketch.curve("arc", { a, b, c });
-    sketch.curve("line", { a: b, b: b === 12 ? 2 : b + 2 });
-  }
-  return sketch;
-}
-
-function simpleGrid(p: Params) {
-  return (
-    !p.gridFeatures?.some((f) => !f.suppressed && f.kind !== "offset" && f.kind !== "floor") &&
-    !activeFloor(p)?.openCells?.length &&
-    gridOffset(p).fill === "solid"
-  );
-}
+import { recesses } from "./boxDetails";
+import { buildBoxAccessories } from "./boxAccessories";
+import { rounded } from "./rounded";
+import { buildGridAccessories } from "./gridAccessories";
 
 export function nativePreset(params: Parameters) {
   const { design, project, defaults } = params;
   const { mode } = project,
     p = project.presets[mode];
   const grid = mode === "grid";
-  const native = grid
-    ? simpleGrid(p)
-    : !p.bottomRecess?.enabled && !p.label && !p.scoop && !Object.keys(p.walls ?? {}).length;
-  if (!native) {
-    for (const [key, value] of Object.entries(defaults)) design.parameter(key, value);
-    return false;
-  }
   const add = (name: string, expr: string | number) => design.parameter(name, expr);
   const cols = add("Columns", params.field("base", "Columns", p.cols));
   const rows = add("Rows", params.field("base", "Rows", p.rows));
@@ -84,7 +37,15 @@ export function nativePreset(params: Parameters) {
     down = false,
   ) {
     const id = design.feature("sketch", name + " profile", { sketch, plane: horizontal(z) });
-    return design.extrude(name, id, operation, depth, down, taper);
+    return design.extrude(
+      name,
+      id,
+      operation,
+      depth,
+      down,
+      taper,
+      operation === "new_body" ? { body: name } : {},
+    );
   }
 
   const cells: number[] = [];
@@ -150,8 +111,21 @@ export function nativePreset(params: Parameters) {
         `(${back} - ${front})/2`,
       );
     const floor = activeFloor(p);
-    const lift = floor ? add("FloorThickness", params.field(floor.id, "Thickness", floor.thickness)) : "0";
-    layer("Base grid", outline(), lift, "binHeight", "new_body");
+    const feet = p.gridFeatures?.find((f) => !f.suppressed && f.kind === "feet");
+    const feetHeight =
+      feet?.kind === "feet" && feet.style === "printed"
+        ? add("FootHeight", params.field(feet.id, "Height", feet.height))
+        : "0";
+    const base = stackableBottom(p)
+      ? feetHeight === "0"
+        ? String(shoulderZ)
+        : `max(${shoulderZ},${feetHeight})`
+      : feetHeight;
+    const thickness = floor
+      ? add("FloorThickness", params.field(floor.id, "Thickness", floor.thickness))
+      : "0";
+    const lift = floor ? base + " + " + thickness : base;
+    const cap = layer("Base grid", outline(), lift, "binHeight", "new_body");
     cellStack(
       [
         [41.9, 41.9, 3.95, socketHeight],
@@ -163,6 +137,7 @@ export function nativePreset(params: Parameters) {
       lift,
     );
     pattern();
+    if (pad.fill === "edge") gridWindows(params, { left, right, front, back }, lift);
     if (floor) {
       const slab = () =>
         floor.includeOffsets
@@ -173,10 +148,18 @@ export function nativePreset(params: Parameters) {
         "Chamfer",
         Math.min(floor.chamfer, floor.thickness - 0.1, gridCorner - 0.1),
       );
-      layer("Floor", slab(), lift, lift + " - " + bevel, "join", 0, true);
-      if (floor.chamfer > 0) layer("Floor bevel", slab(), bevel, bevel, "join", -45, true);
+      layer("Floor", slab(), lift, thickness + " - " + bevel, "join", 0, true);
+      if (floor.chamfer > 0) layer("Floor bevel", slab(), base + " + " + bevel, bevel, "join", -45, true);
+      buildHardware(params, lift, base, thickness, cols, rows, feetHeight);
     }
-    return true;
+    buildRails(params, cols, rows, base);
+    buildGridAccessories(params, { left, right, front, back }, lift, base);
+    return {
+      body: "Base grid",
+      cap,
+      z: lift + " + binHeight",
+      height: gridRise(p) + (floor?.thickness ?? 0) + socketHeight,
+    };
   }
 
   const { topEdge, surfaceOffset, surfaceZ, wallThickness } = boxInterior(p, mode);
@@ -184,13 +167,14 @@ export function nativePreset(params: Parameters) {
   const units = add("HeightUnits", params.field("base", "Height", p.units));
   const top = add("NominalHeight", units + " * 7");
   add("binHeight", stack ? top + " + " + stackingLipHeight : top);
-  layer(
+  const cap = layer(
     "Box body",
     rounded(w, h, 3.75, "binWidth", "binDepth", "3.75"),
     String(shoulderZ),
     "binHeight - " + shoulderZ,
     "new_body",
   );
+  const stock = { body: "Box body", cap, z: "binHeight", height: defaults.binHeight };
   cellStack(footProfile(gridPitch, gridPitch).reverse(), "join");
   for (const [enabled, name, radius, depth] of [
     [p.magnets, "Magnet pockets", 3.25, 2.4],
@@ -215,12 +199,28 @@ export function nativePreset(params: Parameters) {
     mode === "box" && p.surfaceOffset === undefined ? top + " - 6.8" : surfaceOffset,
   );
   const floor = add("SurfaceZ", top + " - (" + offset + ")");
-  if (!stack && !surfaceOffset) return true;
+  if (
+    !stack &&
+    !surfaceOffset &&
+    !p.label &&
+    !Object.keys(p.walls ?? {}).length &&
+    !p.bottomRecess?.enabled
+  )
+    return stock;
   const wall = add("WallThickness", params.field(key("walls"), "Thickness", wallThickness));
 
+  recesses(
+    params,
+    mode,
+    boxId(features.find((f) => f.kind === "recess") ?? { kind: "recess" }),
+    wall,
+    cols,
+    rows,
+  );
   // Work downwards from the crown. Each tapered cut starts on the floor
   // exposed by the previous one, avoiding enclosed voids during the rebuild.
-  const sections = wallProfile(surfaceZ, p.units * 7, stack, wallThickness).reverse();
+  const sections =
+    !stack && !surfaceOffset ? [] : wallProfile(surfaceZ, p.units * 7, stack, wallThickness).reverse();
   function level(z: number, i: number) {
     if (i === 0) return "binHeight";
     if (i === sections.length - 1) return floor;
@@ -256,14 +256,17 @@ export function nativePreset(params: Parameters) {
       id = boxId(f);
     const vertical = part.direction === "front-back";
     const span = vertical ? "binWidth" : "binDepth";
-    const at = params.field(id, "Position", part.position);
+    const at = add("PartitionPosition", params.field(id, "Position", part.position));
     const center = `(${span} - 3*${wall}) * ((${at})/100 - 0.5)`;
-    const height = params.field(
-      id,
-      "Height",
-      part.heightMode === "custom"
-        ? Math.min(part.height ?? surfaceOffset, surfaceOffset)
-        : top + " - " + floor,
+    const height = add(
+      "PartitionHeight",
+      params.field(
+        id,
+        "Height",
+        part.heightMode === "custom"
+          ? Math.min(part.height ?? surfaceOffset, surfaceOffset)
+          : top + " - " + floor,
+      ),
     );
     design.feature("box", f.name || "Partition", {
       operation: "join",
@@ -274,5 +277,6 @@ export function nativePreset(params: Parameters) {
       corner: [vertical ? center : "0", vertical ? "0" : center, floor + " + (" + height + ")/2"],
     });
   }
-  return true;
+  buildBoxAccessories(params, mode, top, floor, wall);
+  return stock;
 }

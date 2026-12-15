@@ -1,3 +1,4 @@
+import { edgeChain, type Chain } from "./finishEdges";
 import { sectionGeometry, type Section, type Probe } from "./modelInspection";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -35,6 +36,7 @@ import {
   paneColor,
   transparentColor,
   type SurfaceMesh,
+  type DisplayMesh,
   round,
   type EdgeRef,
   type FaceRef,
@@ -54,7 +56,7 @@ export type Selection =
       outline: number[][];
       boundary: Boundary[];
     }
-  | { point: Vec; edge: EdgeRef };
+  | { point: Vec; edge: EdgeRef; group: EdgeRef[] };
 type Props = DimensionProps & {
   adjusting: boolean;
   probes: Probe[];
@@ -62,6 +64,7 @@ type Props = DimensionProps & {
   measuring: boolean;
   tools: React.ReactNode;
   mesh: ModelMesh | null;
+  finishPreview?: DisplayMesh;
   project: Project;
   featureId: string | null;
   sketchPreview: number[] | null;
@@ -74,6 +77,8 @@ type Props = DimensionProps & {
   onPoint: (id: string | null) => void;
   onFeature: (id: string | null) => void;
   pick: Pick;
+  chain: Chain;
+  selectedEdges: EdgeRef[];
   onPick: (s: Selection) => void;
   cancel: () => void;
   busy: boolean;
@@ -171,7 +176,10 @@ function createView(
   const panes = new T.Group();
   const assembled = new T.Mesh(new T.BufferGeometry(), plastic);
   const model = new T.Group();
-  model.add(surface, edges, coloredParts, panes);
+  // Keep the original edges available for raycasting and selection overlays.
+  const previewOutline = new T.LineSegments(new T.BufferGeometry(), outline);
+  previewOutline.visible = false;
+  model.add(surface, edges, previewOutline, coloredParts, panes);
   const solo = new T.Mesh(
     new T.BufferGeometry(),
     new T.MeshStandardMaterial({
@@ -205,10 +213,33 @@ function createView(
       polygonOffsetFactor: -2,
     }),
   );
-  const edgeLight = new T.LineSegments(
-    new T.BufferGeometry(),
-    new T.LineBasicMaterial({ color: 0x257682, depthTest: false }),
-  );
+  function edgeOverlay(color: number, linewidth: number, order: number) {
+    const lines = new LineSegments2(
+      new LineSegmentsGeometry(),
+      new LineMaterial({ color, linewidth, transparent: true, depthTest: false, depthWrite: false }),
+    );
+    lines.visible = false;
+    lines.renderOrder = order;
+    scene.add(lines);
+    return lines;
+  }
+  const pickedEdges = edgeOverlay(0x006683, 4, 5);
+  const edgeLight = edgeOverlay(0x32ffeb, 5, 6);
+  let chain: Chain = "off";
+  let hoveredEdges: number[] = [];
+  function drawEdges(lines: LineSegments2, ids: Set<number>) {
+    lines.visible = false;
+    if (!data || !ids.size) return;
+    const positions: number[] = [];
+    for (const { start, count, edgeId } of data.edgeGroups) {
+      if (!ids.has(edgeId)) continue;
+      for (let i = start * 3; i < (start + count) * 3; i++) positions.push(data.lines[i]);
+    }
+    if (!positions.length) return;
+    lines.geometry.dispose();
+    lines.geometry = new LineSegmentsGeometry().setPositions(positions);
+    lines.visible = true;
+  }
   const tint = new T.Mesh(
     new T.BufferGeometry(),
     new T.MeshBasicMaterial({
@@ -258,7 +289,7 @@ function createView(
   );
   selectedProfile.visible = false;
   selectedProfile.renderOrder = 4;
-  scene.add(highlight, edgeLight, tint, hidden, profile, selectedProfile);
+  scene.add(highlight, tint, hidden, profile, selectedProfile);
   const cutFace = new T.Mesh(
     new T.BufferGeometry(),
     new T.MeshBasicMaterial({
@@ -541,7 +572,10 @@ function createView(
   }
   const obs = new ResizeObserver(resize);
   obs.observe(host);
-  controls.addEventListener("change", render);
+  controls.addEventListener("change", () => {
+    hideHighlight();
+    render();
+  });
   function hideHighlight() {
     highlight.visible = false;
     edgeLight.visible = false;
@@ -556,7 +590,7 @@ function createView(
       (-(ev.clientY - rect.top) / height) * 2 + 1,
     );
     ray.setFromCamera(mouse, camera);
-    const pickSurface = data.frame ? assembled : surface;
+    const pickSurface = data.frame || previewOutline.visible ? assembled : surface;
     const visible = (hit: T.Intersection) =>
       !clip || clip.distanceToPoint(hit.point) >= -1e-5;
     if (!pick && picker) {
@@ -658,28 +692,29 @@ function createView(
         .intersectObject(edges)
         .filter(visible)
         .filter((h) => !faceHit || h.distance <= faceHit.distance + tol)
-        .sort((a, b) => (a.distanceToRay ?? 0) - (b.distanceToRay ?? 0))[0];
+        // LineSegments reports the closest point on the edge, but no distanceToRay.
+        .sort((a, b) => ray.ray.distanceSqToPoint(a.point) - ray.ray.distanceSqToPoint(b.point))[0];
       if (h && h.index != null) {
         const i = h.index,
           g = data.edgeGroups.find(
             (g) => i >= g.start && i < g.start + g.count,
           );
         if (g && data.edges[g.edgeId]) {
-          edgeLight.geometry.dispose();
-          edgeLight.geometry = new T.BufferGeometry();
-          edgeLight.geometry.setAttribute(
-            "position",
-            new T.Float32BufferAttribute(
-              data.lines.slice(g.start * 3, (g.start + g.count) * 3),
-              3,
-            ),
-          );
-          edgeLight.visible = true;
-          if (commit)
-            select({
-              point: h.point.toArray() as Vec,
-              edge: data.edges[g.edgeId],
-            });
+          const triangle = faceHit?.faceIndex;
+          const faceId = chain === "loop" && triangle != null
+            ? data.faceGroups.find(f => triangle * 3 >= f.start && triangle * 3 < f.start + f.count)?.faceId
+            : undefined;
+          const ids = edgeChain(data, g.edgeId, chain, faceId, ray.ray.direction.clone().negate().toArray());
+          if (ids.length === hoveredEdges.length && ids.every((id, i) => id === hoveredEdges[i])) {
+            edgeLight.visible = true;
+          } else {
+            drawEdges(edgeLight, new Set(ids));
+            hoveredEdges = ids;
+          }
+          if (commit) {
+            const refs = data.edges;
+            select({ point: h.point.toArray(), edge: refs[g.edgeId], group: ids.map(id => refs[id]) });
+          }
         }
       }
     }
@@ -729,10 +764,10 @@ function createView(
     ) {
       down = null;
       clearPoint();
+      hideHighlight();
     }
     if (e.buttons || e.pointerType === "touch") return;
-    if (pick) hit(e);
-    else if (picker) {
+    if (pick || picker) {
       cancelAnimationFrame(hoverFrame);
       hoverFrame = requestAnimationFrame(() => hit(e));
     }
@@ -758,13 +793,30 @@ function createView(
       down = null;
       picker = doc && data ? createFeaturePicker(doc, data) : null;
     },
-    mesh(m: ModelMesh, adjusting: boolean) {
+    mesh(source: ModelMesh, adjusting: boolean, preview?: DisplayMesh) {
       const old = data;
-      data = m;
+      if (source !== old) {
+        data = source;
+        hoveredEdges = [];
+        hideHighlight();
+        edges.geometry.dispose();
+        edges.geometry = new T.BufferGeometry().setAttribute(
+          "position", new T.Float32BufferAttribute(source.lines, 3),
+        );
+        assembled.geometry.dispose();
+        assembled.geometry = new T.BufferGeometry();
+      }
+      if ((source.frame || preview) && !assembled.geometry.hasAttribute("position"))
+        assembled.geometry = surfaceGeometry(source);
+      edges.visible = !preview;
+      previewOutline.visible = !!preview;
+      previewOutline.geometry.dispose();
+      if (preview) previewOutline.geometry = new T.BufferGeometry().setAttribute(
+        "position", new T.Float32BufferAttribute(preview.lines, 3),
+      );
+      const m = preview ?? source;
       surface.geometry.dispose();
       surface.geometry = surfaceGeometry(m.frame ?? m);
-      assembled.geometry.dispose();
-      if (m.frame) assembled.geometry = surfaceGeometry(m);
       for (const pane of panes.children) (pane as T.Mesh).geometry.dispose();
       panes.clear();
       for (const pane of m.panes ?? [])
@@ -786,16 +838,9 @@ function createView(
         object.castShadow = object.receiveShadow = true;
         coloredParts.add(object);
       }
-      edges.geometry.dispose();
-      edges.geometry = new T.BufferGeometry();
-      edges.geometry.setAttribute(
-        "position",
-        new T.Float32BufferAttribute(m.lines, 3),
-      );
-      hideHighlight();
       if (
-        !detail &&
-        (!old || JSON.stringify(old.bounds) !== JSON.stringify(m.bounds))
+        !detail && source !== old &&
+        (!old || JSON.stringify(old.bounds) !== JSON.stringify(source.bounds))
       ) {
         if (!adjusting) return fit();
         deferredFit = true;
@@ -851,6 +896,7 @@ function createView(
         soloEdges,
         highlight,
         edgeLight,
+        pickedEdges,
         tint,
         hidden,
         profile,
@@ -875,8 +921,19 @@ function createView(
       }
       render();
     },
-    setPick(v: Pick) {
+    markEdges(selected: EdgeRef[]) {
+      if (!selected.length && !pickedEdges.visible) return;
+      const indices = new Set(selected.map(e => e.index));
+      const ids = new Set<number>();
+      if (data && indices.size)
+        for (const [id, edge] of Object.entries(data.edges))
+          if (indices.has(edge.index)) ids.add(+id);
+      drawEdges(pickedEdges, ids);
+      render();
+    },
+    setPick(v: Pick, mode: Chain) {
       pick = v;
+      chain = mode;
       hideHighlight();
       render();
     },
@@ -925,6 +982,7 @@ export function Viewport({
   tools,
   validating,
   mesh,
+  finishPreview,
   project,
   featureId,
   sketchPreview,
@@ -937,6 +995,8 @@ export function Viewport({
   onPoint,
   onFeature,
   pick,
+  chain,
+  selectedEdges,
   onPick,
   cancel,
   busy,
@@ -974,8 +1034,8 @@ export function Viewport({
     return () => engine.current?.dispose();
   }, []);
   useEffect(() => {
-    if (mesh) engine.current?.mesh(mesh, adjusting);
-  }, [mesh]);
+    if (mesh) engine.current?.mesh(mesh, adjusting, finishPreview);
+  }, [mesh, finishPreview]);
   useEffect(() => {
     if (!adjusting) engine.current?.finishAdjustment();
   }, [adjusting]);
@@ -995,8 +1055,9 @@ export function Viewport({
     );
   }, [mesh, project, featureId, detail]);
   useEffect(() => {
-    engine.current?.setPick(pick);
-  }, [pick]);
+    engine.current?.setPick(pick, chain);
+  }, [pick, chain]);
+  useEffect(() => engine.current?.markEdges(selectedEdges), [mesh, selectedEdges]);
   return (
     <section className="viewport">
       <div
@@ -1015,6 +1076,7 @@ export function Viewport({
           onDimension={onDimension}
           cancelDimension={cancelDimension}
           validating={validating}
+          liveInput={pick === "edge"}
         />
       )}
       {tools}
@@ -1069,7 +1131,7 @@ export function Viewport({
           {gpu || error}
         </div>
       )}
-      {pick && (
+      {pick && !error && (
         <div className="pick-banner">
           <MousePointer2 size={15} />
           {measuring
@@ -1078,7 +1140,7 @@ export function Viewport({
               ? "Push/Pull · Select a planar face"
               : pick === "face"
                 ? "Select a face to sketch on"
-                : "Select an edge to finish"}
+                : `Select edges · ${selectedEdges.length} selected`}
           <button aria-label="Cancel selection" onClick={cancel}>
             <X size={15} />
           </button>
