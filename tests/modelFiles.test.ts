@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { collectionGroups, matchesCollection } from "../src/templateCollections";
+import { collectionGroups, matchesCollection, templateChunk } from "../src/templateCollections";
+import { templateInfo } from "../src/templateInfo";
 import { initialProject, type Sketch } from "../src/model";
 import { newGridFeature, gridFeatureNames, type GridKind } from "../src/gridFeatures";
 import { boxFeatureChange, boxKinds } from "../src/boxFeatures";
@@ -240,6 +241,7 @@ test("recent models follow last use, with ten distinct entries and stable creati
 
 test("each bundled section has editable Gridform files", async () => {
   for (const section of ["custom", "base-grid", "boxes", "complex"]) {
+    expect(templateChunk(section)).toBe("starter-templates");
     const paths = [...new Bun.Glob("src/models/" + section + "/*.json").scanSync(".")];
     expect(paths.length).toBeGreaterThan(0);
     for (const path of paths) {
@@ -248,6 +250,19 @@ test("each bundled section has editable Gridform files", async () => {
       expect(file.tags?.length).toBeGreaterThan(0);
     }
   }
+});
+
+test("Library metadata omits the model and keeps the preview tied to the main body", () => {
+  const project = initialProject();
+  const info = templateInfo(modelFile("Drawer", project, undefined, ["desk"]));
+  expect(info).toMatchObject({ name: "Drawer", mode: "grid", size: "3 × 2 cells", tags: ["desk"], extraCount: 0 });
+  expect(info).not.toHaveProperty("project");
+  project.parts = [{ id: "tray", name: "Tray", body: initialProject() }];
+  const updated = templateInfo(modelFile("Drawer", project));
+  expect(updated.extraCount).toBe(1);
+  expect(updated.previewKey).toBe(info.previewKey);
+  project.presets.grid.cols++;
+  expect(templateInfo(modelFile("Drawer", project)).previewKey).not.toBe(info.previewKey);
 });
 
 test("the library lists every saved model by name and follows changes to the active type", () =>
@@ -302,6 +317,7 @@ test("numbered templates match their catalogs, filters and previews", async () =
     expect(tool).toBe(number > 100 && number <= 200);
     expect(box).toBe(number > 200 && number <= 250);
     expect(grid).toBe(number > 250 && number <= 300);
+    expect(templateChunk(section)).toBe(tool ? "tool-holders" : box ? "box-designs" : grid ? "grid-designs" : "everyday-templates");
     if (box || grid) expect(project.mode).toBe(box ? "box" : "grid");
     if (box || grid || tool) expect(tags).toContain(tool ? "tool-holder" : box ? "box" : "base-grid");
     if (project.presets[project.mode].gridFeatures?.some(f => f.kind === "handle" && !f.suppressed))

@@ -1,3 +1,10 @@
+export const starterCollections = [
+  ["custom", "Custom"],
+  ["base-grid", "Base grids"],
+  ["boxes", "Boxes"],
+  ["complex", "Complex models"],
+] as const;
+
 export const toolCollections = [
   ["tool-measuring", "Measuring tools"],
   ["tool-layout", "Marking and layout"],
@@ -32,6 +39,12 @@ export const collectionGroups = [
   { id: "grid-designs", title: "Base grid designs", collections: gridCollections },
   { id: "tool-holders", title: "Tool holders", collections: toolCollections },
 ] as const;
+
+export function templateChunk(collection: string) {
+  if (starterCollections.some(([id]) => id === collection)) return "starter-templates";
+  return collectionGroups.find(group => group.collections.some(([id]) => id === collection))?.id
+    ?? "everyday-templates";
+}
 
 export function matchesCollection(filter: string, collection?: string) {
   if (!filter || filter === collection) return true;

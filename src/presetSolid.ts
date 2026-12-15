@@ -315,38 +315,36 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     }
     voidShape = k.cut(voidShape, divider);
   }
-  if (mode === "box" && p.scoop) {
+  if (interior.scoop > 0) {
     const r = interior.scoop;
-    if (r > 0.1) {
-      const pane = p.walls?.front;
-      const area = wallArea(p, mode, "front");
-      // A pane entirely above the curve leaves the scoop continuous.
-      const gap = pane?.kind === "transparent" && paneFit(area, pane).bottom < floor + r
-        ? fittedPaneWidth(area, pane) : 0;
-      const span = gap > 0 ? (w - gap) / 2 : w;
-      const curve = k.sidePrism(
-        [
-          [front - 0.2, floor - 0.2],
-          [front + r, floor - 0.2],
-          [front + r, floor],
-          {
-            end: [front, floor + r],
-            center: [front + r, floor + r],
-            mid: [front + r - r / Math.sqrt(2), floor + r - r / Math.sqrt(2)],
-          },
-          [front - 0.2, floor + r],
-        ],
-        -w / 2,
-        span,
-      );
-      let scoop = gap > 0 ? k.group([curve, k.copyAt(curve, [span + gap, 0, 0])]) : curve;
-      if (pane?.kind === "cutout") {
-        // Clear the scoop separately so the cut doesn't reach into a nearby divider.
-        const opening = k.sidePrism(cutoutPath(area, pane), front - 0.3, r + 0.4);
-        scoop = k.cut(scoop, k.rotateZ(opening, 90));
-      }
-      voidShape = k.cut(voidShape, scoop);
+    const pane = p.walls?.front;
+    const area = wallArea(p, mode, "front");
+    // A pane entirely above the curve leaves the scoop continuous.
+    const gap = pane?.kind === "transparent" && paneFit(area, pane).bottom < floor + r
+      ? fittedPaneWidth(area, pane) : 0;
+    const span = gap > 0 ? (w - gap) / 2 : w;
+    const curve = k.sidePrism(
+      [
+        [front - 0.2, floor - 0.2],
+        [front + r, floor - 0.2],
+        [front + r, floor],
+        {
+          end: [front, floor + r],
+          center: [front + r, floor + r],
+          mid: [front + r - r / Math.sqrt(2), floor + r - r / Math.sqrt(2)],
+        },
+        [front - 0.2, floor + r],
+      ],
+      -w / 2,
+      span,
+    );
+    let scoop = gap > 0 ? k.group([curve, k.copyAt(curve, [span + gap, 0, 0])]) : curve;
+    if (pane?.kind === "cutout") {
+      // Clear the scoop separately so the cut doesn't reach into a nearby divider.
+      const opening = k.sidePrism(cutoutPath(area, pane), front - 0.3, r + 0.4);
+      scoop = k.cut(scoop, k.rotateZ(opening, 90));
     }
+    voidShape = k.cut(voidShape, scoop);
   }
   if (hasLabel) {
     if (cavityFloor < floor) {

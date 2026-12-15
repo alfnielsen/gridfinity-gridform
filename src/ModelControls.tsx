@@ -132,7 +132,7 @@ export function ModelControls({
     if (!deleting && failed && !confirm("This model could not be saved. Leave it and discard unsaved changes?")) return;
     onSwitching(true);
     try {
-      onOpen(await load());
+      await onOpen(await load());
     } catch (error) {
       setMessage(error instanceof Error && error.name === "Error"
         ? error.message : "Could not open this model. Check the file or browser storage.");

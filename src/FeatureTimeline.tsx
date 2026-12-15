@@ -1,3 +1,4 @@
+import { stockNames } from "./partStock";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import {
   Box,
@@ -56,9 +57,9 @@ export function timelineItems(doc: Project, draft?: Step): TimelineItem[] {
   const items: TimelineItem[] = [
     {
       id: "base",
-      title: p.baseName || titles[mode],
-      icon: mode === "grid" ? Grid2X2 : Box,
-      detail:
+      title: p.baseName || (doc.stock ? stockNames[doc.stock.kind] : titles[mode]),
+      icon: mode === "grid" && !doc.stock ? Grid2X2 : Box,
+      detail: doc.stock ? "Part dimensions" :
         p.cols +
         " × " +
         p.rows +

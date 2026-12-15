@@ -109,6 +109,23 @@ test("scoop matching trims the front of a side-matched recess and preserves the 
   }
 });
 
+test("Cut-out keeps a flush insert flat and fits the scoop, front pane and recess after lowering the surface", () => {
+  const p = initialProject().presets.custom;
+  const flush = preview(p, "custom");
+  Object.assign(p, boxFeatureChange(p, "custom", "scoop", "add"));
+  expect(preview(p, "custom").volume).toBeCloseTo(flush.volume, 5);
+  Object.assign(p, { units: 4, surfaceOffset: 20 });
+  p.walls = { front: { kind: "transparent", width: 18, aboveScoop: true, scoopGap: 1 } };
+  p.bottomRecess = { ...defaultBottomRecess, enabled: true };
+  const full = preview(p, "custom");
+  expect(full.volume).toBeGreaterThan(preview({ ...p, scoop: false }, "custom").volume);
+  const z = full.panes![0].vertices.filter((_, i) => i % 3 === 2);
+  expect(Math.min(...z)).toBeCloseTo(8 + 14 + 1, 5);
+  p.bottomRecess.matchScoop = true;
+  // Only the front row loses 2.5 mm of the 16 mm opening at the 14 mm scoop.
+  expect(preview(p, "custom").volume - full.volume).toBeCloseTo(p.cols * 2.5 * 16 * (8 - 1.25), 4);
+});
+
 test("the recess tracks the wall openings and the front pane follows the scoop", () => {
   const box = { ...initialProject().presets.box, cols: 1, rows: 1, units: 5, label: true, scoop: true };
   const bottomRecess = { ...defaultBottomRecess, enabled: true, matchSides: true, material: "transparent" as const };

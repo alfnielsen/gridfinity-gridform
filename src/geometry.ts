@@ -1,3 +1,4 @@
+import { buildStock } from "./partGeometry";
 import { findFinishEdge, finishEdges } from "./finishEdges";
 import { expandSketch, projectEdge } from "./sketchGenerators";
 import { hookArcs } from "./handleHook";
@@ -571,7 +572,7 @@ export function buildModel(
 ) {
   const p = doc.presets[doc.mode];
   const regions: Extract<BodyOperation, { kind: "region" }>[] = [];
-  let shape = presetSolid(p, doc.mode, {
+  let shape = doc.stock ? buildStock(doc.stock).simplify() : presetSolid(p, doc.mode, {
     ...cad,
     region: operations && ((name, color, mask) => {
       if (includeUncoloredRegions || color)

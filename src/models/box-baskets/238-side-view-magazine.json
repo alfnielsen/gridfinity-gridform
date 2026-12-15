@@ -90,6 +90,78 @@
         "surfaceOffset": 0
       }
     },
-    "steps": []
+    "steps": [],
+    "parts": [
+      {
+        "id": "panel",
+        "name": "Panel",
+        "body": {
+          "mode": "grid",
+          "presets": {
+            "grid": {
+              "cols": 3,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false
+            },
+            "box": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "stackable"
+            },
+            "custom": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "flat",
+              "surfaceOffset": 0
+            }
+          },
+          "steps": [],
+          "stock": {
+            "kind": "plate",
+            "width": 86,
+            "depth": 32,
+            "height": 1.5,
+            "radius": 0,
+            "openings": []
+          }
+        }
+      }
+    ],
+    "partNotes": "Print or cut 1 panel(s) at 86 × 32 × 1.5 mm. For a clear window use transparent sheet stock. Slide each panel into the wall guides from above."
   }
 }

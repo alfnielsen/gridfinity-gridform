@@ -276,6 +276,89 @@
         "id": "feature-2",
         "name": "Lift rack"
       }
-    ]
+    ],
+    "parts": [
+      {
+        "id": "rack",
+        "name": "Rack",
+        "body": {
+          "mode": "grid",
+          "presets": {
+            "grid": {
+              "cols": 3,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false
+            },
+            "box": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "stackable"
+            },
+            "custom": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "flat",
+              "surfaceOffset": 0
+            }
+          },
+          "steps": [],
+          "stock": {
+            "kind": "plate",
+            "width": 118,
+            "depth": 75,
+            "height": 4.4,
+            "radius": 8,
+            "openings": [
+              {
+                "columns": 10,
+                "rows": 1,
+                "pitch": 10,
+                "rowPitch": 10,
+                "y": 0,
+                "width": 5,
+                "depth": 55,
+                "radius": 2
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "partNotes": "Lay the rack on the upper ledge. Use the finger cutouts to lift it and empty the drip basin."
   }
 }

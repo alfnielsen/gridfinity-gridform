@@ -68,6 +68,29 @@ test("the recess tracks the finger scoop dependency across suppression", () => {
   expect(inspect(doc).get("recess")?.warnings).toEqual([]);
 });
 
+test("Cut-out warns when the scoop has no room and tracks the front window and recess", () => {
+  const doc = initialProject();
+  doc.mode = "custom";
+  const p = doc.presets.custom;
+  for (const kind of ["scoop", "edge", "front", "recess"])
+    Object.assign(p, boxFeatureChange(p, "custom", kind, "add"));
+  p.bottomRecess!.matchScoop = true;
+  p.walls = { front: { kind: "transparent", width: 18, aboveScoop: true } };
+  for (const offset of [0, 0.1]) {
+    p.surfaceOffset = offset;
+    expect(inspect(doc).get("scoop")?.warnings[0]).toContain("Surface offset");
+  }
+  p.surfaceOffset = 12;
+  const info = inspect(doc);
+  expect(info.get("scoop")?.uses).toContain("edge");
+  expect(info.get("scoop")?.usedBy).toEqual(["front", "recess"]);
+  for (const id of ["scoop", "front", "recess"])
+    expect(info.get(id)?.warnings).toEqual([]);
+  p.walls.front = { kind: "open" };
+  expect(inspect(doc).get("scoop")?.warnings[0]).toContain("front is open");
+  expect(inspect(doc).get("recess")?.warnings[0]).toContain("full length");
+});
+
 test("grid inspection links hardware, reports suppression, and assigns thickness errors", () => {
   const doc = initialProject();
   const p = doc.presets.grid;

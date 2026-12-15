@@ -93,7 +93,7 @@ test("Box starts with the base alone and keeps partitions available after adding
   expect(html.match(/class="node-icon"/g)).toHaveLength(items.length);
 });
 
-test("Cut-out offers magnet pockets and screw holes as independent foot features", () => {
+test("Cut-out shares the Box library and keeps the foot features independent", () => {
   const doc = initialProject();
   doc.mode = "custom";
   const p = doc.presets.custom;
@@ -111,7 +111,8 @@ test("Cut-out offers magnet pockets and screw holes as independent foot features
   );
   expect(library).toContain("Add magnet pockets");
   expect(library).toContain("Add screw holes");
-  expect(library).not.toContain("Add finger scoop");
+  expect(library).toContain("Add finger scoop");
+  expect(boxKinds("custom")).toEqual(boxKinds("box"));
   for (const kind of ["magnets", "screws"]) {
     Object.assign(p, boxFeatureChange(p, "custom", kind, "add"));
     expect(boxFeatureChange(p, "custom", kind, "add")).toEqual({});

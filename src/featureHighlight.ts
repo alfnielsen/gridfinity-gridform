@@ -397,6 +397,14 @@ function boxMask(
 
 export function featureHighlight(doc: Project, mesh: ModelMesh, id: string) {
   const positions: number[] = [];
+  if (mesh.layout) {
+    const part = mesh.layout[Number(id)];
+    if (part) for (let i = part.start; i < part.end; i++) {
+      const v = mesh.triangles[i] * 3;
+      positions.push(mesh.vertices[v], mesh.vertices[v + 1], mesh.vertices[v + 2]);
+    }
+    return { positions, lines: [] };
+  }
   const lines = mesh.features?.profiles[id] ?? [];
   const { mode } = doc;
   const p = doc.presets[mode];
@@ -444,6 +452,9 @@ export function featureHighlight(doc: Project, mesh: ModelMesh, id: string) {
 // Compile the same masks used by the overlay once per rebuild. A specific
 // modification wins over its support regardless of the order they were added.
 export function createFeaturePicker(doc: Project, mesh: ModelMesh) {
+  const layout = mesh.layout;
+  if (layout) return (_point: Vec, triangle: number) =>
+    String(layout.findIndex(part => triangle * 3 >= part.start && triangle * 3 < part.end));
   const { mode } = doc;
   const p = doc.presets[mode];
   const candidates =

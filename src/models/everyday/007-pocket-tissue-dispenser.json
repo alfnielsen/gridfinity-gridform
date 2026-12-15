@@ -269,6 +269,89 @@
         "id": "feature-2",
         "name": "Lift lid"
       }
-    ]
+    ],
+    "parts": [
+      {
+        "id": "lid",
+        "name": "Lid",
+        "body": {
+          "mode": "grid",
+          "presets": {
+            "grid": {
+              "cols": 3,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false
+            },
+            "box": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "stackable"
+            },
+            "custom": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "flat",
+              "surfaceOffset": 0
+            }
+          },
+          "steps": [],
+          "stock": {
+            "kind": "plate",
+            "width": 119,
+            "depth": 74,
+            "height": 2.6,
+            "radius": 7,
+            "openings": [
+              {
+                "columns": 1,
+                "rows": 1,
+                "pitch": 90,
+                "rowPitch": 90,
+                "y": 0,
+                "width": 81,
+                "depth": 22,
+                "radius": 10
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "partNotes": "Set the lid on the ledge above a travel tissue pack. Pull tissues through the slot."
   }
 }

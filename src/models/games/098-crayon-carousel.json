@@ -146,6 +146,80 @@
           "name": "Thrust pad"
         }
       ]
-    }
+    },
+    "parts": [
+      {
+        "id": "carousel",
+        "name": "Carousel",
+        "body": {
+          "mode": "grid",
+          "presets": {
+            "grid": {
+              "cols": 3,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false
+            },
+            "box": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "stackable"
+            },
+            "custom": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "flat",
+              "surfaceOffset": 0
+            }
+          },
+          "steps": [],
+          "stock": {
+            "kind": "carousel",
+            "diameter": 116,
+            "height": 65,
+            "wall": 2,
+            "bore": 11,
+            "hub": 17,
+            "hubHeight": 34,
+            "shelf": 31
+          }
+        }
+      }
+    ],
+    "partNotes": "Lower the cup over the center pin. Check free rotation before filling the six sections."
   }
 }

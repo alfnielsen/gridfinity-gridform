@@ -10,6 +10,8 @@ import {
   type BodyOperation,
 } from "./geometry";
 import { exportModel, type ExportFormat } from "./export";
+import { partsOverview, exportParts } from "./partsExport";
+import { allBodies } from "./modelParts";
 import { exportSolidCraft } from "./solidcraft";
 import { fontUrls } from "./fontUrls";
 import {
@@ -29,7 +31,7 @@ import {
 
 self.onmessage = async ({
   data,
-}: MessageEvent<{ project: Project; afterFinish?: Step[]; action: "inspect" | "measure" | ExportFormat; pair?: {kind:"face"|"edge";index:number}[] }>) => {
+}: MessageEvent<{ project: Project; afterFinish?: Step[]; action: "inspect" | "measure" | "overview" | "zip" | ExportFormat; pair?: {kind:"face"|"edge";index:number}[] }>) => {
   const { project, action } = data;
   try {
     const initialize = init as (options: {
@@ -38,22 +40,30 @@ self.onmessage = async ({
     setOC(await initialize({ locateFile: () => wasmUrl }));
     const preset = project.presets[project.mode];
     const neededFonts = new Set<LabelFont>();
-    if (
-      project.mode !== "grid" &&
-      preset.label &&
-      preset.lettering?.text.trim()
-    )
-      neededFonts.add(preset.lettering.font ?? defaultFont);
     const steps = stepsFor(project);
-    for (const step of [...steps, ...(data.afterFinish ?? [])]) {
-      if (step.kind !== "sketch" || step.suppressed) continue;
-      for (const entity of step.entities)
-        if (entity.kind === "text")
-          neededFonts.add(entity.font ?? defaultFont);
+    const bodies = action === "overview" || action === "zip" ? allBodies(project).map(p => p.body) : [project];
+    for (const body of bodies) {
+      const params = body.presets[body.mode];
+      if (body.mode !== "grid" && params.label && params.lettering?.text.trim())
+        neededFonts.add(params.lettering.font ?? defaultFont);
+      for (const step of [...stepsFor(body), ...(data.afterFinish ?? [])]) {
+        if (step.kind !== "sketch" || step.suppressed) continue;
+        for (const entity of step.entities)
+          if (entity.kind === "text") neededFonts.add(entity.font ?? defaultFont);
+      }
     }
     await Promise.all(
       Array.from(neededFonts, (name) => loadFont(fontUrls[name], name)),
     );
+    if (action === "overview") {
+      self.postMessage({ mesh: partsOverview(project) });
+      return;
+    }
+    if (action === "zip") {
+      const file = exportParts(project);
+      self.postMessage({ file }, { transfer: [file] });
+      return;
+    }
     if (action !== "inspect" && action !== "measure") {
       const result = action === "sc" ? await exportSolidCraft(project) : { file: exportModel(project, action) };
       self.postMessage(result, { transfer: [result.file] });

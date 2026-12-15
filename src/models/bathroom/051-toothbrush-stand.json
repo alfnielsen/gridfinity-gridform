@@ -276,6 +276,159 @@
         "id": "feature-2",
         "name": "Remove plate"
       }
-    ]
+    ],
+    "parts": [
+      {
+        "id": "tray",
+        "name": "Tray",
+        "body": {
+          "mode": "grid",
+          "presets": {
+            "grid": {
+              "cols": 3,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false
+            },
+            "box": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "stackable"
+            },
+            "custom": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "flat",
+              "surfaceOffset": 0
+            }
+          },
+          "steps": [],
+          "stock": {
+            "kind": "tray",
+            "width": 108,
+            "depth": 64,
+            "height": 16,
+            "radius": 8,
+            "openings": [],
+            "wall": 2
+          }
+        }
+      },
+      {
+        "id": "plate",
+        "name": "Plate",
+        "body": {
+          "mode": "grid",
+          "presets": {
+            "grid": {
+              "cols": 3,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false
+            },
+            "box": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "stackable"
+            },
+            "custom": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "flat",
+              "surfaceOffset": 0
+            }
+          },
+          "steps": [],
+          "stock": {
+            "kind": "plate",
+            "width": 118,
+            "depth": 74,
+            "height": 3.5,
+            "radius": 9,
+            "openings": [
+              {
+                "columns": 4,
+                "rows": 1,
+                "pitch": 27,
+                "rowPitch": 27,
+                "y": 0,
+                "width": 20,
+                "depth": 35,
+                "radius": 9
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "partNotes": "Insert the drip tray, then seat the brush plate on the upper ledge. Lift the plate to empty and clean the tray."
   }
 }

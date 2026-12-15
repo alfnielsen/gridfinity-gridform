@@ -117,7 +117,7 @@ Select **All tool holders** for [100 tool holders with dimensions and fit notes]
 
 Use **All collections** to explore [100 practical templates](docs/gridfinity-model-ideas.md) in ten collections, from charging accessories to kitchen organizers. Open a template to edit its features.
 
-On 28 cards, **Extra parts** downloads a ZIP with removable components and fitting instructions. The extra STLs match the original template dimensions and stay the same size when you edit the main body. Check your measurements before printing.
+Search for `extra-parts` to find the 28 templates with removable components. The part count opens the editable project. The download icon beside it still downloads the original accessory STLs and fitting instructions.
 
 **Recent** shows the last 10 distinct models opened or saved in this browser, most recent first. Until you have local models, it suggests the latest additions to the library. Reopening a saved model restores its undo history.
 
@@ -134,6 +134,14 @@ Click the name above **Feature timeline** to rename the current model. Press **E
 - **Delete** (the trash icon) asks for confirmation before removing the current model and its history. Export a copy first if you might need it again.
 
 The library belongs to this site in this browser profile. Gridform stores snapshots in `localStorage` and undo history in IndexedDB. If a model is too large for a snapshot, Gridform keeps its name and type in the list and loads its data from IndexedDB. Clearing site data removes local models. Use JSON files to back them up or move them to another device.
+
+## Working with multiple parts
+
+Open a multipart project to see **All parts** side by side, with a size for each solid. Click a solid in 3D or choose its name in the sidebar. Use the part selector above the timeline to switch between pieces or return to **All parts**. The layout shows one of each design. Check the original fitting notes for print quantities and assembly.
+
+Choose **+ Add part** to create a plate, tray, cup, collar, axle, carousel, base grid, box or cut-out. Use the pencil beside the selected part to duplicate it, rename an extra part or remove it. The main body always stays in the project. Each part has its own dimensions and features. You can edit an accessory’s dimensions and openings or use **Add feature** to sketch and modify it. Check the fit after resizing because the mating part keeps its dimensions.
+
+Undo, autosave, **Save As** and **Export → JSON** cover the whole project. **Export → ZIP** builds a separate STL for every current part, including the main body. Select one part for STL, STEP or 3MF. SolidCraft export is available for base grids, boxes and cut-outs.
 
 ## Editor reference
 
@@ -230,11 +238,15 @@ Add **Partition** as many times as needed on Box or Cut-out. The first divider s
 
 Choose **Front to back** or **Left to right** and set the position from the left or front between 10% and 90% of the usable span. Crossing dividers join automatically. If parallel dividers overlap, the panel offers a free position when there is room. Under **Wall height**, choose **Full height** to reach the nominal top, **Custom** to enter a height above the inside floor, or **Match tab underside** to follow the underside of the tab at its front edge. The matched height updates when the floor, shelf thickness or raised lettering changes. Set a positive **Surface offset** to use a partition on a flush insert.
 
+### Finger scoops
+
+On Box and Cut-out, choose **Add feature → Finger scoop** to round the inside front corner. A new Cut-out starts with a flush surface. Add **Top edge** and increase **Surface offset** to make room for the curve. The scoop grows with the offset up to a 14 mm radius.
+
 ### Bottom recesses
 
 **Bottom recess** cuts a rounded rectangle upward into each foot. It defaults to 16 × 16 mm. Use the **Bottom** camera view to see it. **Match side cuts** takes width from a front or back window and length from a left or right window. Select the source for each dimension or choose **Manual**. The cut follows the visible opening and its offset within the limits of each foot. Leave room around magnet pockets and screw holes.
 
-On Box, **Match Finger Scoop** trims the front row of openings where the scoop meets the flat floor. Each back edge stays fixed. Openings that already clear the scoop and all other rows keep their full length. You can combine this with **Match side cuts**. Disabling the scoop restores the full openings.
+**Match Finger Scoop** trims the front row of openings where the scoop meets the flat floor. Each back edge stays fixed. Openings that already clear the scoop and all other rows keep their full length. You can combine this with **Match side cuts**. Disabling the scoop restores the full openings.
 
 Choose **Box color**, **Transparent** or **Custom color** for the recess ceiling. A transparent ceiling matches the standard wall thickness and extends one wall thickness beyond the opening on every side. This leaves a ledge under the clear panel, including around the rounded corners. With the default 1.25 mm wall, a 16 × 16 mm opening takes an 18.5 × 18.5 mm panel. Changing the wall thickness recalculates the overlap and cut depth. Other materials allow manual depth. **Bottom support** leaves box-colored ribs from the print bed to the underside of the ceiling. Choose **None**, **Cross**, **Vertical** (front to back) or **Horizontal** (left to right). Use 3MF to assign clear or colored filament to the separate **Recess ceiling** part.
 
@@ -262,7 +274,7 @@ Windows use the full available height by default. Enable **Custom pane height** 
 
 For solid wall above and below a transparent window, shorten the pane and set **Vertical offset (mm)**. The offset moves the pane up from **Bottom** or down from **Top**. It defaults to zero. For equal borders, enter half the maximum offset. For example, an 8 mm pane in an 18 mm opening leaves 5 mm on each side with a 5 mm offset.
 
-With **Finger scoop** enabled on a box, select the front window and turn on **Start above finger scoop**. The scoop then runs across the entire front. **Gap above scoop** leaves extra solid wall between the curve and the pane or glass guide. The glass cut height updates with the guide position.
+With **Finger scoop** enabled on Box or Cut-out, select the front window and turn on **Start above finger scoop**. The scoop then runs across the entire front. **Gap above scoop** leaves extra solid wall between the curve and the pane or glass guide. The glass cut height updates with the guide position.
 
 </details>
 
@@ -488,7 +500,7 @@ Sketch and feature editors have their own undo and redo controls while you work.
 <details>
 <summary><strong>Editable SolidCraft designs</strong></summary>
 
-Choose **Export → SolidCraft** in the top toolbar. Open the downloaded `.sc` file in SolidCraft with **File → Open**. All 320 built-in templates export with native sketches and feature history. The exporter runs locally in the browser and targets SolidCraft 0.56.0. Re-export older projects to pick up the new features.
+Choose **Export → SolidCraft** in the top toolbar. Open the downloaded `.sc` file in SolidCraft with **File → Open**. The main bodies of all 320 built-in templates export with native sketches and feature history. The exporter runs locally in the browser and targets SolidCraft 0.56.0. Re-export older projects to pick up the new features.
 
 Try the **AA battery holder** template. Open its sketch in the SolidCraft timeline to change a circle radius. In **Parameters**, change `PocketDepth` from 20 to 18 to make all eight pockets shallower. Keep a Gridform JSON copy if you also want to edit the project in Gridform.
 
@@ -537,13 +549,16 @@ A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-mod
 | `name` | Non-empty display name, independent of the filename. |
 | `tags` | Optional array of strings, such as `["tool-holder", "handle", "Top drawer"]`. Gridform trims surrounding whitespace, ignores empty tags and keeps the first spelling of case-insensitive duplicates. |
 | `timestamp` | ISO 8601 creation time with a time zone. Older files may omit it. The library shows **New** for two calendar months from this time. Editing and reopening a model preserve its date. **Save As** gives the copy a new timestamp. |
+| `project.parts` | Optional list of additional solids. Each entry has a unique `id`, a display `name` and an independent `body` with its own presets, steps and parameters. The original project fields describe the main body. |
+| `project.partNotes` | Optional fitting and printing instructions for the original design. |
+| `body.stock` | Optional standalone shape with millimeter dimensions. It replaces the grid base and uses `moduleSteps.grid` for operations. See [PartStock](src/gridform-model.d.ts). |
 | `project.mode` | Selected preset, one of `"grid"`, `"box"` or `"custom"` (Cut-out). |
 | `project.presets` | All three [`Params`](src/gridform-model.d.ts) objects. Each includes cell counts, height units, offsets in millimeters, fill and feature settings. Optional `gridFeatures` and `boxFeatures` arrays preserve timeline order. |
 | `project.steps` | Required array of Cut-out sketch and solid operation steps, empty when unused. Preserve IDs and put source sketches before operations that reference them. |
 | `project.moduleSteps` | Optional object containing step arrays for `grid` and `box`. |
 | `project.parameters` | Optional object keyed by preset. Each value is an array of variables with `name`, `expression` and an optional `target` containing a feature `id` and dimension `label`. |
 
-To add a template, place an exported JSON file in [`src/models/custom`](src/models/custom), [`src/models/base-grid`](src/models/base-grid), [`src/models/boxes`](src/models/boxes) or [`src/models/complex`](src/models/complex). Set `timestamp` to the date you add it. Files appear in filename order after rebuilding. An optional WebP image with the same filename stem supplies the preview. Without one, the card shows a module icon. The Library also reads the thirty collection folders under `src/models`. An optional ZIP with the same filename stem adds the **Extra parts** download. Run `bun scripts/build-template-parts.ts` to rebuild the bundled accessories.
+To add a template, place an exported JSON file in [`src/models/custom`](src/models/custom), [`src/models/base-grid`](src/models/base-grid), [`src/models/boxes`](src/models/boxes) or [`src/models/complex`](src/models/complex). Set `timestamp` to the date you add it. Files appear in filename order after rebuilding. An optional WebP image with the same filename stem supplies the preview. Without one, the card shows a module icon. The Library also reads the thirty collection folders under `src/models`. An optional ZIP with the same filename stem adds the original accessory download beside the part count. Run `bun scripts/build-template-parts.ts` to rebuild the bundled accessories.
 
 Save this example as `Drawer tray.json` and choose **Import** to open a 4 × 2 base grid.
 

@@ -188,7 +188,7 @@ export function WallEditor({ params, mode, side, onChange }: Props) {
         </>}
         {feature.kind === "window" && numberField("Glass thickness (mm)", feature.thickness ?? defaultGlassThickness,
           n => edit({ ...feature, thickness: round(n) }, "Glass thickness · " + round(n) + " mm"), 0.3, 3)}
-        {mode === "box" && side === "front" && <>
+        {side === "front" && <>
           <label className="toggle-row">
             <span>Start above finger scoop</span>
             <input type="checkbox" checked={!!feature.aboveScoop}

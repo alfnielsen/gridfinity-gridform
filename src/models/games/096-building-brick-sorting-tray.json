@@ -374,6 +374,90 @@
         "id": "feature-2",
         "name": "Lift handles"
       }
-    ]
+    ],
+    "parts": [
+      {
+        "id": "sieve",
+        "name": "Sieve",
+        "body": {
+          "mode": "grid",
+          "presets": {
+            "grid": {
+              "cols": 3,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false
+            },
+            "box": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "stackable"
+            },
+            "custom": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "flat",
+              "surfaceOffset": 0
+            }
+          },
+          "steps": [],
+          "stock": {
+            "kind": "tray",
+            "width": 200,
+            "depth": 158,
+            "height": 38,
+            "radius": 12,
+            "openings": [
+              {
+                "columns": 10,
+                "rows": 8,
+                "pitch": 18,
+                "rowPitch": 18,
+                "y": 0,
+                "width": 13,
+                "depth": 13,
+                "radius": 1.5
+              }
+            ],
+            "wall": 2
+          }
+        }
+      }
+    ],
+    "partNotes": "Seat the sieve on the ledge with its open side up. Shake gently to sort pieces through the 13 mm openings."
   }
 }

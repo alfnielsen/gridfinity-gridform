@@ -91,6 +91,8 @@ export type DisplayMesh = SurfaceMesh & {
   coloredParts?: (SurfaceMesh & { name: string; color: string })[];
 };
 export type ModelMesh = ShapeMesh & DisplayMesh & {
+  // Contiguous triangle index ranges for picking in the spaced parts view.
+  layout?: { id: string; name: string; size: Vec; start: number; end: number }[];
   features?: FeatureGeometry;
   edgeGroups: { start: number; count: number; edgeId: number }[];
   faces: Record<number, FaceRef>;

@@ -85,10 +85,9 @@ export function dividerHeight(
 }
 
 // Keep the saved scoop and tab settings while their supporting wall is open.
-function wallAttachments(p: Params, mode: "box" | "custom", surfaceOffset: number) {
-  const scoop = mode === "box" && p.scoop && p.walls?.front?.kind !== "open"
-    ? scoopRadius(surfaceOffset) : 0;
-  return { scoop, hasLabel: p.label && p.walls?.back?.kind !== "open" };
+function wallAttachments(p: Params, surfaceOffset: number) {
+  const radius = p.scoop && p.walls?.front?.kind !== "open" ? scoopRadius(surfaceOffset) : 0;
+  return { scoop: radius > 0.1 ? radius : 0, hasLabel: p.label && p.walls?.back?.kind !== "open" };
 }
 
 // Both the editor and the two geometry kernels use the same vertical references.
@@ -103,8 +102,8 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
   const minWidth = vertical ? round(wallThickness + 2) : 1;
   const minLength = horizontal ? round(wallThickness + 2) : 1;
   const { surfaceOffset, surfaceZ, topEdge } = settings;
-  const { scoop, hasLabel } = wallAttachments(p, mode, surfaceOffset);
-  const scoopEnd = scoop > 0.1 ? -(gridPitch - 0.5) / 2 + wallThickness + scoop : undefined;
+  const { scoop, hasLabel } = wallAttachments(p, surfaceOffset);
+  const scoopEnd = scoop > 0 ? -(gridPitch - 0.5) / 2 + wallThickness + scoop : undefined;
   const top = 7 * p.units;
   const lettering = hasLabel && p.lettering?.text.trim() ? p.lettering : undefined;
   const shelfDrop = topEdge === "stackable" && lettering?.style === "raised" ? lettering.height : 0;
@@ -185,7 +184,7 @@ export function wallProfile(floor: number, top: number, stackable: boolean, wall
 export function wallArea(p: Params, mode: "box" | "custom", side: Side) {
   const wallThickness = wallWidth(p);
   const { surfaceZ, surfaceOffset, stackable, nominal, top, half, outer } = wallBounds(p, mode, side);
-  const { scoop, hasLabel } = wallAttachments(p, mode, surfaceOffset);
+  const { scoop, hasLabel } = wallAttachments(p, surfaceOffset);
   const margin = (neighbor: Side) => {
     if (p.walls?.[neighbor]?.kind === "open") return endMargin + openEndFit(p, mode, neighbor).radius;
     if (neighbor === "front") return Math.max(endMargin, scoop + wallThickness + 1);
@@ -203,7 +202,7 @@ export function wallArea(p: Params, mode: "box" | "custom", side: Side) {
     ? glassTopZ(nominal, stackable, pane.thickness) - guideSkin - 2 * guideOverlap
     : Math.min(nominal - 0.1, top - wallThickness);
   const maxScoopGap = highestSill - scoopTop;
-  const aboveScoop = pane && isPane(pane) && pane.aboveScoop && scoop > 0.1 && maxScoopGap >= 0;
+  const aboveScoop = pane && isPane(pane) && pane.aboveScoop && scoop > 0 && maxScoopGap >= 0;
   const bottom = aboveScoop ? scoopTop + Math.min(maxScoopGap, Math.max(0, pane.scoopGap ?? 0)) : defaultBottom;
   let patternBottom = surfaceZ + (side === "front" ? scoop : 0);
   const solidBacking = surfaceOffset === 0 || top - patternBottom < 2;

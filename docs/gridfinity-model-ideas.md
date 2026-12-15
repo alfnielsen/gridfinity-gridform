@@ -1,6 +1,6 @@
 # 100 practical Gridfinity templates
 
-Open **Library** in Gridform and choose a collection or search by model name. Select a card to make an editable copy. A star (★) marks a suggested first print. Use **Extra parts** on the card for removable components. The ZIP includes STLs and fitting instructions for the original dimensions.
+Open **Library** in Gridform and choose a collection or search by model name. Select a card to make an editable copy. A star (★) marks a suggested first print. Open the part count on a card to view and edit each piece. The download icon provides the original accessory STLs and fitting instructions. Use **Export → ZIP** for the current dimensions.
 
 Each grid cell is 42 × 42 mm. A 3 × 2 module occupies 126 × 84 mm of grid space. Walls and dividers reduce the usable space. Check the pocket dimensions against your items and measure the full height including posts, accessories and contents before printing. These designs have been checked digitally and have not been physically test-printed.
 

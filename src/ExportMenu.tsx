@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDownToLine, ChevronDown } from "lucide-react";
-import type { ExportFormat } from "./export";
+import type { ExportFormat as SingleFormat } from "./export";
+export type ExportFormat = SingleFormat | "zip";
 
 const formats = [
   ["3mf", "Multicolor print"],
   ["stl", "Single mesh"],
   ["step", "CAD solid"],
   ["sc", "Editable design (.sc)"],
+  ["zip", "All parts · STL files"],
   ["json", "Gridform project"],
 ] as const;
 
@@ -17,12 +19,15 @@ export function formatName(format: ExportFormat | "json") {
 type Props = {
   exporting: ExportFormat | null;
   geometryDisabled: boolean;
+  multipart?: boolean;
+  overview?: boolean;
+  stock?: boolean;
   jsonDisabled: boolean;
   onExport: (format: ExportFormat) => void;
   onExportJson: () => void;
 };
 
-export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport, onExportJson }: Props) {
+export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport, onExportJson, multipart, overview, stock }: Props) {
   const [open, setOpen] = useState<"first" | "last" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -85,7 +90,11 @@ export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport
       </button>
       {open && (
         <div className="export-options" role="menu" aria-label="Export format">
-          {formats.map(([format, description]) => (
+          {formats.filter(([format]) => {
+            if (format === "zip") return multipart;
+            if (format === "json") return true;
+            return !overview && !(stock && format === "sc");
+          }).map(([format, description]) => (
             <button key={format} role="menuitem" tabIndex={-1}
               disabled={format === "json" ? jsonDisabled : geometryDisabled}
               aria-label={"Export " + formatName(format)}
@@ -96,7 +105,7 @@ export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport
                 else onExport(format);
               }}>
               <strong>{formatName(format)}</strong>
-              <span>{description}</span>
+              <span>{multipart && format !== "json" && format !== "zip" ? "Selected part" : description}</span>
             </button>
           ))}
         </div>

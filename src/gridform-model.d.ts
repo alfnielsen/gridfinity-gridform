@@ -12,7 +12,37 @@ export interface GridformModelFile {
   project: GridformProject;
 }
 
-export interface GridformProject {
+export interface GridformProject extends GridformBody {
+  /** The root body stays at the original v1 location. Each additional body has its own timeline. */
+  parts?: ModelPart[];
+  partNotes?: string;
+}
+
+export interface ModelPart {
+  id: string;
+  name: string;
+  body: GridformBody;
+}
+
+/** Repeated through holes, centered in X, with a Y offset from the stock center. */
+export type OpeningPattern = {
+  columns: number; rows: number; pitch: number; rowPitch: number; y: number;
+  width: number; depth: number; radius: number;
+};
+
+/** Independent stock in millimeters, before any face or sketch operations. */
+export type PartStock =
+  | { kind: "plate" | "tray"; width: number; depth: number; height: number; radius: number;
+      wall?: number; openings: OpeningPattern[] }
+  | { kind: "cup"; diameter: number; height: number; wall: number }
+  | { kind: "collar"; diameter: number; height: number; bore: number }
+  | { kind: "axle"; diameter: number; length: number; flat: number }
+  | { kind: "carousel"; diameter: number; height: number; wall: number; bore: number;
+      hub: number; hubHeight: number; shelf: number };
+
+export interface GridformBody {
+  /** Replaces the grid base with a free-standing solid. Uses the grid operation timeline. */
+  stock?: PartStock;
   /** The preset selected on open. */
   mode: Mode;
   /** All three presets, including gridFeatures and boxFeatures in timeline order. */

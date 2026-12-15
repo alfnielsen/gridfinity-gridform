@@ -49,7 +49,7 @@ export function buildBoxAccessories(
   const span = "binWidth - 2*" + wall;
   const left = "-binWidth/2 + " + wall;
   let radius = "";
-  if (scoop > 0.1) {
+  if (scoop > 0) {
     const s = new Profile();
     radius = add("ScoopRadius", `min(14, (${top} - ${floor})*0.72)`);
     const y = -d / 2 + t,

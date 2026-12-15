@@ -9,7 +9,7 @@ import "@fontsource/ibm-plex-mono/latin-700.css";
 import { lazy, Suspense } from "react";
 import "./style.css";
 import type { StartView } from "./Brand";
-import { StartPage } from "./StartPage";
+import { StartPage, withOriginalParts } from "./StartPage";
 import { initializeLibrary, type Model } from "./projectStorage";
 
 const root = createRoot(document.getElementById("root")!);
@@ -20,10 +20,11 @@ function navigate(view: StartView) {
 }
 
 // A new key resets feature drafts, tool state, workers and the camera together.
-function open(model: Model) {
+async function open(model: Model) {
+  const prepared = await withOriginalParts(model);
   root.render(
     <Suspense fallback={<p role="status">Opening editor…</p>}>
-      <App key={model.id} model={model} onOpen={open} onNavigate={navigate} />
+      <App key={model.id} model={prepared} onOpen={open} onNavigate={navigate} />
     </Suspense>,
   );
 }

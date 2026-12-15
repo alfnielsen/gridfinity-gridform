@@ -320,6 +320,99 @@
         "id": "feature-3",
         "name": "Plate grip"
       }
-    ]
+    ],
+    "parts": [
+      {
+        "id": "guide",
+        "name": "Guide",
+        "body": {
+          "mode": "grid",
+          "presets": {
+            "grid": {
+              "cols": 3,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false
+            },
+            "box": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "stackable"
+            },
+            "custom": {
+              "cols": 2,
+              "rows": 2,
+              "units": 3,
+              "offsets": {
+                "left": 0,
+                "right": 0,
+                "front": 0,
+                "back": 0
+              },
+              "fill": "solid",
+              "magnets": false,
+              "screws": false,
+              "label": false,
+              "scoop": false,
+              "topEdge": "flat",
+              "surfaceOffset": 0
+            }
+          },
+          "steps": [],
+          "stock": {
+            "kind": "plate",
+            "width": 119,
+            "depth": 74,
+            "height": 2.5,
+            "radius": 7,
+            "openings": [
+              {
+                "columns": 4,
+                "rows": 1,
+                "pitch": 28,
+                "rowPitch": 28,
+                "y": 17,
+                "width": 23,
+                "depth": 23,
+                "radius": 11.5
+              },
+              {
+                "columns": 7,
+                "rows": 1,
+                "pitch": 16,
+                "rowPitch": 16,
+                "y": -17,
+                "width": 14,
+                "depth": 14,
+                "radius": 7
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "partNotes": "Place the perforated guide on the ledge with the large openings toward the back."
   }
 }

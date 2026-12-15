@@ -256,6 +256,7 @@ export function directDimensions(
     h = p.rows * gridPitch;
   const plans = mode === "grid" ? hardwareLayout(p) : [];
   const rise = gridRise(p, plans);
+  if (id === "base" && doc.stock) return [];
   if (id === "base") {
     const z =
       mode === "grid"

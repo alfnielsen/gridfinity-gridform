@@ -208,13 +208,18 @@ export function inspectFeatures(
           }
         }
       }
-      if (f.kind === "scoop" && p.walls?.front?.kind === "open")
-        warn(id, "The finger scoop is hidden while the front is open.");
+      if (f.kind === "scoop") {
+        link(id, parent("edge"));
+        if (p.walls?.front?.kind === "open")
+          warn(id, "The finger scoop is hidden while the front is open.");
+        else if (!interior.scoop)
+          warn(id, "Increase Surface offset under Top edge to give the finger scoop room.");
+      }
       if (f.kind === "label" && !interior.hasLabel)
         warn(id, "The label tab is hidden while the back is open.");
-      if (f.kind === "recess" && mode === "box" && p.bottomRecess?.matchScoop) {
+      if (f.kind === "recess" && p.bottomRecess?.matchScoop) {
         link(id, parent("scoop"));
-        if (interior.scoop <= 0.1)
+        if (!interior.scoop)
           warn(id, "No active finger scoop. The recess uses its full length.");
       }
       if (f.kind === "recess" && p.bottomRecess?.matchSides) {
@@ -238,7 +243,6 @@ export function inspectFeatures(
       }
       if (f.kind === "label" && p.supportColor === "edge")
         link(id, parent("edge"));
-      if (f.kind === "scoop") link(id, parent("edge"));
     }
     if (/recess|bottom support|mounting holes/i.test(error))
       failed = parent("recess") ?? failed;

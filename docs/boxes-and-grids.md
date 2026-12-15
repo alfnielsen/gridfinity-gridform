@@ -4,7 +4,7 @@ In Gridform, open Library and choose All box designs or All base grid designs. E
 
 The cell count shows the Gridfinity footprint in columns × rows. Overall dimensions are width × depth × height in millimeters, measured from each main STL. They include handles, spacers and stacking rims. Allow room for the contents and any hardware.
 
-Use Extra parts for the window panels in designs 237–240 and the removable dividers in 247. The insert files match the original dimensions. Resize them separately if you edit the box. You can cut clear sheet to the listed panel sizes.
+Choose All parts to edit the window panels in designs 237–240 and the removable dividers in 247. The insert files match the original dimensions. Resize them separately if you edit the box. You can cut clear sheet to the listed panel sizes.
 
 Supply any magnets, screws and feet separately. The models have been checked digitally and have not been physically test-printed. Check fit and printer bed size before printing.
 

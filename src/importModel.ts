@@ -163,14 +163,34 @@ const steps = z.discriminatedUnion("kind", [
 ]).array();
 const mode = z.enum(["grid", "box", "custom"]);
 const parameter = variable.extend({ target: z.object({ id, label: str }).optional() });
+const mm = num.positive().max(10000);
+const opening = z.object({
+  columns: z.int().min(1).max(64), rows: z.int().min(1).max(64),
+  pitch: mm, rowPitch: mm, y: num, width: mm, depth: mm, radius: num.nonnegative(),
+});
+const stock = z.discriminatedUnion("kind", [
+  z.object({ kind: z.enum(["plate", "tray"]), width: mm, depth: mm, height: mm,
+    radius: num.nonnegative(), wall: mm.optional(), openings: opening.array() }),
+  z.object({ kind: z.literal("cup"), diameter: mm, height: mm, wall: mm }),
+  z.object({ kind: z.literal("collar"), diameter: mm, height: mm, bore: mm }),
+  z.object({ kind: z.literal("axle"), diameter: mm, length: mm, flat: num.nonnegative() }),
+  z.object({ kind: z.literal("carousel"), diameter: mm, height: mm, wall: mm,
+    bore: mm, hub: mm, hubHeight: mm, shelf: mm }),
+]);
+const body = z.object({
+  mode, presets: z.record(mode, preset), steps, stock: stock.optional(),
+  moduleSteps: z.partialRecord(mode, steps).optional(),
+  parameters: z.partialRecord(mode, parameter.array()).optional(),
+}).refine(value => !value.stock || value.mode === "grid", "Invalid stock timeline");
+const part = z.object({ id, name: str.trim().min(1), body });
 const file = z.object({
   format: z.literal("gridform-model"), version: z.literal(1), name: str.trim().min(1),
   tags: str.array().transform(normalizeTags).optional(),
   timestamp: z.iso.datetime({ offset: true }).optional(),
-  project: z.object({
-    mode, presets: z.record(mode, preset), steps,
-    moduleSteps: z.partialRecord(mode, steps).optional(),
-    parameters: z.partialRecord(mode, parameter.array()).optional(),
+  project: body.safeExtend({
+    parts: part.array().refine(parts => new Set(parts.map(p => p.id)).size === parts.length,
+      "Part IDs must be unique").optional(),
+    partNotes: str.optional(),
   }),
 });
 

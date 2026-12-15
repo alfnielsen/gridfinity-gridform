@@ -4,21 +4,20 @@ import {
   FolderOpen, LayoutGrid, ListFilter, Plus, Search, Tags, Upload, X,
 } from "lucide-react";
 import { MainNavigation, type StartView } from "./Brand";
-import { initialProject, type Mode, type Project } from "./model";
+import { initialProject, type Mode } from "./model";
 import { ModuleButtons, typeNames } from "./ModuleButtons";
 import { validateModel } from "./importModel";
 import { isNewModel } from "./modelFile";
 import { matchesModel, normalizeTags } from "./modelTags";
+import { dimensions, previewKey, type TemplateInfo } from "./templateInfo";
 import { importModel, libraryModels, newModel, openModel, recentModels, type LibraryEntry, type Model } from "./projectStorage";
-import { collectionGroups, matchesCollection } from "./templateCollections";
+import { collectionGroups, matchesCollection, starterCollections } from "./templateCollections";
 import "./startPage.css";
 
+const starterIcons = { custom: DraftingCompass, "base-grid": Grid2X2, boxes: Box, complex: Boxes };
 const homeSections = [
   { id: "recent", title: "Recent", icon: Clock3 },
-  { id: "custom", title: "Custom", icon: DraftingCompass },
-  { id: "base-grid", title: "Base grids", icon: Grid2X2 },
-  { id: "boxes", title: "Boxes", icon: Box },
-  { id: "complex", title: "Complex models", icon: Boxes },
+  ...starterCollections.map(([id, title]) => ({ id, title, icon: starterIcons[id] })),
 ];
 
 const collections = [
@@ -45,7 +44,8 @@ type Card = {
   name: string;
   tags: string[];
   mode?: Mode;
-  project?: Project;
+  size: string;
+  extraCount: number;
   timestamp?: string;
   preview?: string;
   parts?: string;
@@ -53,32 +53,54 @@ type Card = {
   load: () => Model | Promise<Model>;
 };
 
-const files = import.meta.glob("./models/*/*.json", { eager: true, import: "default" });
+const files = import.meta.glob("./models/*/*.json", { import: "default" });
+const metadata = import.meta.glob<TemplateInfo>("./models/*/*.json", { eager: true, query: "?card", import: "default" });
 const parts = import.meta.glob<string>("./models/*/*.zip", { eager: true, query: "?url&no-inline", import: "default" });
 const previews = import.meta.glob<string>("./models/*/*.webp", { eager: true, import: "default" });
-const templates: Card[] = Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).flatMap(([path, json]) => {
-  try {
-    const { name, project, timestamp, tags = [] } = validateModel(json);
-    const collection = path.split("/")[2];
-    return [{
-      id: path, section: homeSections.some(({ id }) => id === collection) ? collection : "collections",
-      collection, name, tags, project, mode: project.mode, timestamp,
-      parts: parts[path.replace(/\.json$/, ".zip")],
-      preview: previews[path.replace(/\.json$/, ".webp")],
-      load: () => newModel(name, structuredClone(project), timestamp, tags),
-    }];
-  } catch (error) {
-    console.error("Could not load template", path, error);
-    return [];
-  }
+
+async function loadTemplate(path: string) {
+  return validateModel(await files[path]());
+}
+
+const templates = Object.entries(metadata).sort(([a], [b]) => a.localeCompare(b)).map(([path, info]) => {
+  const collection = path.split("/")[2];
+  return {
+    ...info, id: path, section: homeSections.some(({ id }) => id === collection) ? collection : "collections",
+    collection,
+    parts: parts[path.replace(/\.json$/, ".zip")],
+    preview: previews[path.replace(/\.json$/, ".webp")],
+    load: async () => {
+      const { name, project, timestamp, tags } = await loadTemplate(path);
+      return newModel(name, project, timestamp, tags);
+    },
+  } satisfies Card;
 });
+
+function originalParts(model: Pick<Model, "timestamp" | "tags">) {
+  if (!model.timestamp || !model.tags.includes("extra-parts")) return;
+  return templates.find(card => card.timestamp === model.timestamp && card.extraCount);
+}
+
+// Older template copies stored only the main body. An explicit empty list
+// means the user removed the last accessory and must stay empty.
+export async function withOriginalParts(model: Model): Promise<Model> {
+  const template = originalParts(model);
+  if (!template || model.history.entries[model.history.index].value.parts !== undefined) return model;
+  const { project: source } = await loadTemplate(template.id);
+  const parts = source.parts;
+  const entries = model.history.entries.map(entry => entry.value.parts !== undefined ? entry : {
+    ...entry, value: { ...entry.value, parts, partNotes: source.partNotes },
+  });
+  return { ...model, history: { ...model.history, entries } };
+}
 
 function savedCard(model: LibraryEntry): Card {
   // Only reuse a template render while it still represents the saved design.
-  const source = templates.find(card => card.timestamp === model.timestamp &&
-    JSON.stringify(card.project) === JSON.stringify(model.project));
+  const key = model.project && previewKey(model.project);
+  const source = templates.find(card => card.timestamp === model.timestamp && card.previewKey === key);
   return {
-    ...model, section: "saved", preview: source?.preview,
+    ...model, section: "saved", preview: source?.preview, size: dimensions(model.project),
+    extraCount: model.project?.parts?.length ?? originalParts(model)?.extraCount ?? 0,
     load: () => openModel(model.id),
   };
 }
@@ -99,14 +121,6 @@ function latestTemplates() {
     .sort((a, b) => Date.parse(b.timestamp!) - Date.parse(a.timestamp!))
     .slice(0, 10)
     .map(card => ({ ...card, section: "recent" }));
-}
-
-function dimensions(project?: Project) {
-  if (!project) return "Saved model";
-  const { cols, rows, units } = project.presets[project.mode];
-  const cells = cols + " × " + rows;
-  if (project.mode === "grid") return cells + (cols * rows === 1 ? " cell" : " cells");
-  return cells + " · " + units + "U";
 }
 
 export function StartPage({ initialView, onOpen }: {
@@ -172,7 +186,7 @@ export function StartPage({ initialView, onOpen }: {
   async function open(load: () => Model | Promise<Model>) {
     setBusy(true);
     try {
-      onOpen(await load());
+      await onOpen(await load());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not open this model.");
       setBusy(false);
@@ -231,7 +245,7 @@ export function StartPage({ initialView, onOpen }: {
                     {collections.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
                   </optgroup>
                   <optgroup label="Starter templates">
-                    {homeSections.filter(({ id }) => id !== "recent").map(({ id, title }) =>
+                    {starterCollections.map(([id, title]) =>
                       <option key={id} value={id}>{title}</option>)}
                   </optgroup>
                 </select>
@@ -271,6 +285,7 @@ export function StartPage({ initialView, onOpen }: {
                   ? "Models you save or import in this browser will appear here."
                   : "Your last 10 models will appear here when you open or save them."}</p>}
                 {items.map(card => {
+                  const extras = card.extraCount;
                   const Shape = card.mode === "grid" ? Grid2X2 : card.mode === "custom" ? DraftingCompass : Box;
                   const button = (
                     <button className="model-card" key={card.id} title={card.name}
@@ -283,7 +298,7 @@ export function StartPage({ initialView, onOpen }: {
                         <strong>{card.name}</strong>
                         <small>
                           {inLibrary && card.mode && <span>{typeNames[card.mode]} · </span>}
-                          {dimensions(card.project)}
+                          {card.size}
                         </small>
                         <ArrowUpRight size={17} />
                       </span>
@@ -302,11 +317,17 @@ export function StartPage({ initialView, onOpen }: {
                           </button>;
                         })}
                       </div>}
-                      {card.parts && <a href={card.parts} download={card.name + " parts.zip"}
-                        aria-label={"Download extra parts for " + card.name}
-                        title="Extra STL parts for the original template dimensions">
-                        <Download size={15} /> Extra parts
-                      </a>}
+                      {(extras > 0 || card.parts) && <div className="card-parts">
+                        {extras > 0 && <button onClick={() => open(card.load)}
+                          title="Open all editable parts" aria-label={"Open all parts of " + card.name}>
+                          <Boxes size={15} />{extras + 1} parts
+                        </button>}
+                        {card.parts && <a href={card.parts} download={card.name + " parts.zip"}
+                          aria-label={"Download extra parts for " + card.name}
+                          title="Download original extra STL files">
+                          <Download size={15} />
+                        </a>}
+                      </div>}
                     </div>
                   );
                 })}

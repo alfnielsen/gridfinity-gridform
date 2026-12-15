@@ -18,6 +18,7 @@ import { nativePreset } from "./preset";
 import { sketchProfile } from "./sketch";
 
 export async function exportSolidCraft(project: Project) {
+  if (project.stock) throw Error("Use STEP for an accessory solid or JSON for its editable project.");
   const { mode, presets } = project;
   const design = new Design();
   const params = new Parameters(design, project);

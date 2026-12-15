@@ -1702,6 +1702,25 @@ test("offset transparent panes leave solid wall on both sides of their height", 
   checkSTL(binarySTL(parts[0].shape.mesh(meshOptions)));
 }, 30000);
 
+test("a Cut-out pocket still cuts the floor behind the scoop and raised glass window", () => {
+  const doc = fixture("custom"), p = doc.presets.custom;
+  Object.assign(p, { units: 4, surfaceOffset: 20 });
+  const face = Object.values(modelMesh(buildModel(doc), 8).faces).find((f) => f.boxSurface)!;
+  const sketch: Sketch = { id: "deck", kind: "sketch", face, entities: [circle(3)], outline: [] };
+  doc.steps = [sketch, { id: "pocket", kind: "cut", sketch: sketch.id, depth: 2 }];
+  p.scoop = true;
+  p.walls = { front: { kind: "window", width: 18, aboveScoop: true, scoopGap: 1 } };
+  const area = wallArea(p, "custom", "front");
+  expect(area.bottom).toBeCloseTo(8 + 14 + 1, 5);
+  const shape = buildModel(doc);
+  const sample = makeBox([-1, area.outer + 2, 9], [1, area.outer + 3, 11]);
+  expect(measureVolume(shape.intersect(sample) as typeof shape)).toBeCloseTo(4, 5);
+  const uncut = buildModel({ ...doc, steps: [] });
+  expect(measureVolume(uncut) - measureVolume(shape)).toBeCloseTo(18 * Math.PI, 5);
+  expect(solidCount(shape)).toBe(1);
+  checkSTL(binarySTL(modelMesh(shape)));
+}, 30000);
+
 test("a raised front window preserves the scoop under the pane and adjusts glass guides", () => {
   const doc = fixture("box"), p = doc.presets.box;
   p.units = 5;

@@ -15,7 +15,9 @@ import {
   X,
 } from "lucide-react";
 import { Viewport, type Pick, type Selection } from "./Viewport";
-import type { ExportFormat } from "./export";
+import { PartControls, PartsOverview, StockFields } from "./PartControls";
+import { recordBodyChanges } from "./modelParts";
+import { stockNames } from "./partStock";
 import { directDimensions, type DirectDimension, type EditableStep } from "./directDimensions";
 import { EdgePanel, FinishSizeField, ModelTools, tools, patternSources, newPattern, SolidFields, SectionPanel, MeasurePanel, ParameterPanel, type Panel, type Tool } from "./ModelTools";
 import { evaluateTable } from "./modelParameters";
@@ -34,7 +36,7 @@ import {
 import { newModel, type Model } from "./projectStorage";
 import { MainNavigation, type StartView } from "./Brand";
 import { ModuleButtons } from "./ModuleButtons";
-import { ExportMenu, formatName } from "./ExportMenu";
+import { ExportMenu, formatName, type ExportFormat } from "./ExportMenu";
 import { downloadModel } from "./modelFile";
 import { ModelControls, useModelMetadata } from "./ModelControls";
 import { numberField } from "./numberField";
@@ -218,16 +220,39 @@ const settingNames: Record<keyof Params, string> = {
   topEdge: "Top edge",
   surfaceOffset: "Surface offset",
 };
-export function App({
-  model, onOpen, onNavigate,
-}: {
+type AppProps = {
   model: Model;
   onNavigate: (view: StartView) => void;
   onOpen: (model: Model) => void;
+};
+
+export function App(props: AppProps) {
+  const [history, setHistory] = useState(props.model.history);
+  const project = history.entries[history.index].value;
+  const metadata = useModelMetadata(props.model, project.mode);
+  // null shows the layout, the empty ID selects the original main body.
+  const [selection, select] = useState<string | null>(project.parts?.length ? null : "");
+  const selected = project.parts?.length && (selection === null || project.parts.some(p => p.id === selection))
+    ? selection : "";
+  // Reset the camera, CAD worker and feature drafts when moving between solids.
+  return <BodyEditor key={JSON.stringify(selected)} {...props} history={history} setHistory={setHistory}
+    metadata={metadata} selectedPart={selected} selectPart={select} />;
+}
+
+function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, selectedPart, selectPart }: AppProps & {
+  history: Model["history"];
+  setHistory: React.Dispatch<React.SetStateAction<Model["history"]>>;
+  metadata: ReturnType<typeof useModelMetadata>;
+  selectedPart: string | null;
+  selectPart: (id: string | null) => void;
 }) {
-  const [history, setHistory] = useState(model.history);
-  const revision = history.entries[history.index].value;
-  const metadata = useModelMetadata(model, revision.mode);
+  const project = history.entries[history.index].value;
+  const part = project.parts?.find(p => p.id === selectedPart);
+  const overview = selectedPart === null;
+  const revision: Project = part?.body ?? project;
+  function commit(changes: Revision<Project>[]) {
+    setHistory(h => recordBodyChanges(h, selectedPart ?? "", changes));
+  }
   const [through, setThrough] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
@@ -334,7 +359,7 @@ export function App({
   const [exportNotes, setExportNotes] = useState<string[]>([]);
   const [inspectDoc, setInspectDoc] = useState<Project | null>(null);
   const [builtExact, setBuiltExact] = useState(false);
-  const exact = stepsFor(displayed).length > 0 || inspectDoc === displayed || !!pick;
+  const exact = overview || !!displayed.stock || stepsFor(displayed).length > 0 || inspectDoc === displayed || !!pick;
   const busy = built !== displayed || builtExact !== exact,
     ready = !busy && !error && !!mesh;
   const originalEdges = useMemo(() => {
@@ -363,7 +388,7 @@ export function App({
       try{ value=evaluateTable(value,rows).doc; }
       catch(e){setNote((e as Error).message);return}
     }
-    setHistory((h) => recordChanges(h, [{ label, value }]));
+    commit([{ label, value }]);
     setNote("");
   };
   const boxTop = mode === "grid" ? null : boxInterior(p, mode);
@@ -502,7 +527,16 @@ export function App({
   function restore(index: number) {
     stop();
     setNote("");
-    if (history.entries[index]?.value.mode !== mode) setSelection("base");
+    const target = history.entries[index]?.value;
+    if (target && !overview) {
+      // Follow edits across bodies so undo always reveals the affected solid.
+      const changed = target.parts?.find(p =>
+        JSON.stringify(p) !== JSON.stringify(project.parts?.find(old => old.id === p.id)));
+      if (changed) selectPart(changed.id);
+      else if (target.parts?.length !== project.parts?.length || target.mode !== project.mode ||
+          target.presets !== project.presets || target.steps !== project.steps) selectPart("");
+      if ((changed?.body.mode ?? target.mode) !== mode) setSelection("base");
+    }
     setHistory((h) => restoreRevision(h, index));
   }
   useLayoutEffect(() => {
@@ -542,7 +576,7 @@ export function App({
         if (previewWorker.current === worker) previewWorker.current = null;
       };
       const afterFinish = pickingFinish ? operations.slice(stepsFor(displayed).length + 1) : undefined;
-      worker.postMessage(exact ? { project: displayed, action: "inspect", afterFinish } : { project: displayed, id });
+      worker.postMessage(exact ? { project: displayed, action: overview ? "overview" : "inspect", afterFinish } : { project: displayed, id });
       return () => {
         worker.onmessage = worker.onerror = null;
         if (exact) worker.terminate();
@@ -598,11 +632,15 @@ export function App({
   };
   function download(buffer: ArrayBuffer, format: ExportFormat) {
     const url = URL.createObjectURL(
-      new Blob([buffer], { type: format === "sc" ? "application/octet-stream" : "model/" + format }),
+      new Blob([buffer], { type: format === "zip" ? "application/zip" : format === "sc" ? "application/octet-stream" : "model/" + format }),
     );
     const a = document.createElement("a");
     a.href = url;
     a.download = `gridfinity-${mode}-${p.cols}x${p.rows}${mode === "grid" ? "" : "x" + p.units + "u"}.${format}`;
+    if (format === "zip" || part || project.parts?.length) {
+      const suffix = format === "zip" ? "parts" : part?.name ?? "Main body";
+      a.download = (metadata.name + " - " + suffix).replace(/[\\/:*?"<>|]/g, "_") + "." + format;
+    }
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     setNote(formatName(format) + " exported");
@@ -633,7 +671,7 @@ export function App({
       finish();
       setNote(formatName(format) + " export failed · " + (e.message || "Unable to load the modeling kernel."));
     };
-    worker.postMessage({ project: doc, action: format });
+    worker.postMessage({ project: format === "zip" ? project : doc, action: format });
   }
   function applyFinish() {
     if (!liveFinish || live.busy || live.error || !ready) return;
@@ -711,7 +749,7 @@ export function App({
       });
       setFeature(operation);
     }
-    setHistory((h) => recordChanges(h, changes));
+    commit(changes);
     setSelection(s.id);
     setNote("");
     setSketch(null);
@@ -750,10 +788,10 @@ export function App({
   const bindings=doc.parameters?.[mode]?.filter(v=>v.target?.id===active);
   const dimensions = useMemo(() =>
     liveFinish && !sizeLocked && !modalOpen ? directDimensions(doc, liveFinish.id, mesh, liveFinish) :
-    panel || sketch || pick || rolling || adding || modalOpen || (!ready && !direct && !error) ? [] :
+    overview || panel || sketch || pick || rolling || adding || modalOpen || (!ready && !direct && !error) ? [] :
       directDimensions(doc, active, mesh, typedFinish ?? feature).filter(d=>!bindings?.some(v=>v.target?.label===d.label)),
     [doc, active, mesh, feature, sketch, pick, rolling, adding, modalOpen, ready, direct, error,panel,liveFinish,sizeLocked,typedFinish]);
-  const canInspect = ready && !panel && !direct && !pick && !sketch && !pending && !rolling && !modalOpen;
+  const canInspect = !overview && ready && !panel && !direct && !pick && !sketch && !pending && !rolling && !modalOpen;
   // Camera changes and isolation are local view state, outside project history.
   const viewId = view?.id === active && !sketch && !pick && !rolling ? view.id : undefined;
   const region = useMemo(() => viewId && mesh && built ? featureRegion(built, mesh, viewId) : null,
@@ -791,6 +829,11 @@ export function App({
     if (workbench.current) workbench.current.scrollTop = 0;
   }
   function selectGeometry(id: string | null) {
+    if (overview) {
+      const hit = id !== null && mesh?.layout?.[Number(id)];
+      if (hit && ready && !exporting) selectPart(hit.id);
+      return;
+    }
     if (!canInspect) return;
     if (!id) {
       setSelection("base");
@@ -920,7 +963,8 @@ export function App({
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
       <header className="app-header" inert={modalOpen || !!direct}>
         <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} />
-        <ModuleButtons mode={mode} onSelect={switchMode} disabled={pending} inert={!!sketch} />
+        {!overview && !doc.stock &&
+          <ModuleButtons mode={mode} onSelect={switchMode} disabled={pending} inert={!!sketch} />}
         <div className="header-actions" inert={!!sketch}>
           {featureHistory && (!editing || featureHistory.entries.length > 1) ? (
             <HistoryControls history={featureHistory} disabled={pickingFinish} onRestore={(i) =>
@@ -937,10 +981,13 @@ export function App({
           </button>
           <ExportMenu
             exporting={exporting}
+            multipart={!!project.parts?.length}
+            overview={overview}
+            stock={!!doc.stock}
             geometryDisabled={!ready || pickingFinish || !!exporting || pending || rolling || !!linked.error}
             jsonDisabled={modelDisabled}
             onExport={exportFile}
-            onExportJson={() => downloadModel(metadata.name, revision, model.timestamp, metadata.tags)}
+            onExportJson={() => downloadModel(metadata.name, project, model.timestamp, metadata.tags)}
           />
         </div>
       </header>
@@ -962,7 +1009,10 @@ export function App({
             hidden={!!panel || !!sketch}
             disabled={modelDisabled}
           />
-          {panel && ActiveIcon ? (
+          {!panel && !sketch && <PartControls project={project} selected={selectedPart}
+            select={selectPart} disabled={modelDisabled}
+            change={(parts, label) => setHistory(h => recordChanges(h, [{ label, value: { ...project, parts } }]))} />}
+          {overview ? <PartsOverview project={project} select={selectPart} disabled={modelDisabled} layout={ready ? mesh?.layout : undefined} /> : panel && ActiveIcon ? (
             <>
               <div className="inspector-head">
                 <span className="config-icon"><ActiveIcon size={17} /></span>
@@ -1027,7 +1077,10 @@ export function App({
                     </button>
                   </div>
                 )}
-                {active === "base" && (
+                {active === "base" && doc.stock && (
+                  <StockFields stock={doc.stock} change={(stock, label) => update({ ...doc, stock }, label)} />
+                )}
+                {active === "base" && !doc.stock && (
                   <div className="panel-section">
                     <div className="section-title">
                       <h3>Grid dimensions</h3>
@@ -1075,7 +1128,7 @@ export function App({
                     </button>
                     <p className="field-note">
                       Select a face to draw a cut or extrusion.
-                      {mode === "grid" && !activeFloor(preset) &&
+                      {!doc.stock && mode === "grid" && !activeFloor(preset) &&
                         " Add a Floor to sketch on the bottom of a socket."}
                     </p>
                     {lastSketch && (
@@ -1097,7 +1150,7 @@ export function App({
                     )}
                   </div>
                 )}
-                {mode === "grid" && active !== "base" && (
+                {!doc.stock && mode === "grid" && active !== "base" && (
                   <GridFeatureEditor
                     params={p}
                     active={active}
@@ -1508,22 +1561,20 @@ export function App({
                             )} />
                           <i />
                         </label>
-                        {mode === "box" && (
-                          <label className="toggle-row">
-                            <span>Match Finger Scoop</span>
-                            <input type="checkbox" checked={!!recess.matchScoop}
-                              onChange={(e) => editRecess(
-                                { matchScoop: e.target.checked },
-                                e.target.checked ? "Match Finger Scoop" : "Stop matching finger scoop",
-                              )} />
-                            <i />
-                          </label>
-                        )}
-                        {mode === "box" && recess.matchScoop && (
+                        <label className="toggle-row">
+                          <span>Match Finger Scoop</span>
+                          <input type="checkbox" checked={!!recess.matchScoop}
+                            onChange={(e) => editRecess(
+                              { matchScoop: e.target.checked },
+                              e.target.checked ? "Match Finger Scoop" : "Stop matching finger scoop",
+                            )} />
+                          <i />
+                        </label>
+                        {recess.matchScoop && (
                           <p className="field-note">
                             {!p.scoop ? "Add or enable Finger scoop to trim the front row."
                               : p.walls?.front?.kind === "open" ? "The front is open. The recess keeps its full length."
-                              : boxTop.scoop <= 0.1 ? "Increase the surface offset to give the scoop room."
+                              : !boxTop.scoop ? "Increase the surface offset to give the scoop room."
                               : boxTop.recessLayout.frontLength.size < boxTop.recessLayout.length.size
                                 ? `Front row trimmed to ${round(boxTop.recessLayout.frontLength.size)} mm at the scoop. The back edge stays fixed.`
                                 : "The front row already clears the scoop."}
@@ -1624,7 +1675,7 @@ export function App({
                         {" "}Choose Bottom in the camera menu to see them.
                       </p>
                     )}
-                    {mode === "box" && panelKind === "scoop" && (
+                    {panelKind === "scoop" && (
                       <p className="field-note">Rounds the inside front of the box so small parts slide up the wall.</p>
                     )}
                   </BoxFeatureEditor>
@@ -1748,7 +1799,7 @@ export function App({
                                 label,
                                 value: withSteps(doc,operations.map(s=>s.id===feature.id?value:s)),
                               }));
-                            setHistory((h) => recordChanges(h, changes));
+                            commit(changes);
                             setNote("");
                           } else {
                             update(
@@ -1771,7 +1822,7 @@ export function App({
           )}
           <div className="summary-box">
             <div className="eyebrow">
-              <Ruler size={14} /> MODEL ENVELOPE
+              <Ruler size={14} /> {overview ? "LAYOUT SIZE" : part ? "PART SIZE" : "MODEL ENVELOPE"}
             </div>
             <div className="size-row">
               {["Width", "Depth", "Height"].map((n, i) => (
@@ -1787,7 +1838,7 @@ export function App({
         </aside>
         <div className="workspace">
           <Viewport
-            tools={!sketch&&<ModelTools {...toolProps}/>}
+            tools={!overview && !sketch&&<ModelTools {...toolProps}/>}
             probes={probes} section={section} measuring={panel==="measure"}
             dimensions={dimensions}
             onDimension={pickingFinish ? (_, n, commit) => {
@@ -1800,16 +1851,16 @@ export function App({
             mesh={mesh}
             finishPreview={live.mesh ?? (busy ? appliedPreview : undefined)}
             project={displayed}
-            inspect={canInspect}
+            inspect={overview ? ready && !exporting : canInspect}
             detail={detail}
             detailTitle={panelTitle}
             onShowAll={() => setView(null)}
             onContext={(anchor) => { if (canInspect) setMenu(anchor); }}
-            pointedTitle={pointedItem?.title}
+            pointedTitle={overview && pointed !== null ? mesh?.layout?.[Number(pointed)]?.name : pointedItem?.title}
             onPoint={setPointed}
             onFeature={selectGeometry}
             sketchPreview={sketchPreview}
-            featureId={ready && !pick && !sketch && !pending ? highlightId : null}
+            featureId={overview ? pointed : ready && !pick && !sketch && !pending ? highlightId : null}
             pick={ready && exact ? pick : null}
             chain={pickingFinish ? chain : "off"}
             selectedEdges={selectedEdges}
@@ -1817,8 +1868,9 @@ export function App({
             onPick={selected}
             busy={busy || live.busy}
             error={error || live.error || ""}
-            title={p.baseName || titles[mode]}
-            subtitle={`${p.cols} × ${p.rows} cells${mode === "grid" ? "" : "  /  " + p.units + " height units"}`}
+            title={overview ? "All parts" : part?.name || p.baseName || (doc.stock ? stockNames[doc.stock.kind] : titles[mode])}
+            subtitle={overview ? (project.parts!.length + 1) + " parts · spaced for viewing" :
+              doc.stock ? stockNames[doc.stock.kind] + " · mm" : `${p.cols} × ${p.rows} cells${mode === "grid" ? "" : "  /  " + p.units + " height units"}`}
           />
           {sketch && (
             <Suspense fallback={<div className="sketch-loading" role="status">Opening sketch…</div>}>

@@ -1,0 +1,32 @@
+.part-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px var(--sidebar-inset);
+  border-bottom: 1px solid var(--line);
+  background: #edf2eb;
+  color: #295e55;
+  font-size: 14px;
+  font-weight: 600;
+}
+.part-bar select, .part-bar span { flex: 1; min-width: 0; }
+.part-bar select { border: none; background: transparent; padding: 5px 2px; text-overflow: ellipsis; }
+.part-bar button { padding: 6px; border-radius: 5px; gap: 4px; }
+.part-bar button:hover { background: #dbe7db; }
+.part-dialog select { padding: 8px; border: 1px solid #cdd2c4; border-radius: 5px; background: white; }
+.part-dialog label + label, .part-options { margin-top: 16px; }
+.part-dialog h2 { overflow-wrap: anywhere; }
+.part-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.part-options button:nth-child(2) { color: #993e1c; }
+.part-overview { padding: 4px var(--sidebar-inset) 18px; }
+.part-overview h3 { margin: 15px 0 10px; }
+.part-overview button {
+  width: 100%; padding: 10px; margin-bottom: 6px; gap: 10px; text-align: left;
+  border: 1px solid var(--line); background: white; border-radius: 7px; font-weight: 600;
+}
+.part-overview b { font: 500 13px var(--mono); color: #995039; }
+.part-overview span { flex: 1; overflow-wrap: anywhere; }
+.part-overview small { display: block; color: var(--muted); font-weight: 400; }
+.part-overview p { font-size: 14px; line-height: 1.4; color: #576253; margin-top: 10px; overflow-wrap: anywhere; }
+.stock-fields fieldset { margin: 14px 0 0; padding: 10px; border: 1px solid var(--line); border-radius: 6px; }
+.stock-fields legend { font-weight: 600; font-size: 14px; }
