@@ -1,0 +1,394 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Game cartridge library",
+  "timestamp": "2026-12-15T00:00:00.005Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 3,
+        "rows": 2,
+        "units": 4,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "profile-0",
+        "kind": "sketch",
+        "name": "Cartridge slots profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-0-0",
+            "kind": "rect",
+            "x": -43.5,
+            "y": -27,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-1",
+            "kind": "rect",
+            "x": -14.5,
+            "y": -27,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-2",
+            "kind": "rect",
+            "x": 14.5,
+            "y": -27,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-3",
+            "kind": "rect",
+            "x": 43.5,
+            "y": -27,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-4",
+            "kind": "rect",
+            "x": -43.5,
+            "y": -9,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-5",
+            "kind": "rect",
+            "x": -14.5,
+            "y": -9,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-6",
+            "kind": "rect",
+            "x": 14.5,
+            "y": -9,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-7",
+            "kind": "rect",
+            "x": 43.5,
+            "y": -9,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-8",
+            "kind": "rect",
+            "x": -43.5,
+            "y": 9,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-9",
+            "kind": "rect",
+            "x": -14.5,
+            "y": 9,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-10",
+            "kind": "rect",
+            "x": 14.5,
+            "y": 9,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-11",
+            "kind": "rect",
+            "x": 43.5,
+            "y": 9,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-12",
+            "kind": "rect",
+            "x": -43.5,
+            "y": 27,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-13",
+            "kind": "rect",
+            "x": -14.5,
+            "y": 27,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-14",
+            "kind": "rect",
+            "x": 14.5,
+            "y": 27,
+            "width": 23,
+            "height": 4.4
+          },
+          {
+            "id": "profile-0-15",
+            "kind": "rect",
+            "x": 43.5,
+            "y": 27,
+            "width": 23,
+            "height": 4.4
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 20,
+        "sketch": "profile-0",
+        "id": "feature-0",
+        "name": "Cartridge slots"
+      },
+      {
+        "id": "profile-1",
+        "kind": "sketch",
+        "name": "Stepped rows profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-1-0",
+            "kind": "path",
+            "x": -55.5,
+            "y": -40,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 111,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 24,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 111,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 24,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 10,
+        "sketch": "profile-1",
+        "id": "feature-1",
+        "name": "Stepped rows"
+      },
+      {
+        "id": "profile-2",
+        "kind": "sketch",
+        "name": "Middle step profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-2-0",
+            "kind": "path",
+            "x": -55.5,
+            "y": -9.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 111,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 111,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 5,
+        "sketch": "profile-2",
+        "id": "feature-2",
+        "name": "Middle step"
+      }
+    ]
+  }
+}

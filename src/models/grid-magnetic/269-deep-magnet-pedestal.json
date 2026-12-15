@@ -1,0 +1,82 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Deep magnet pedestal",
+  "timestamp": "2026-12-15T08:53:00.031Z",
+  "project": {
+    "mode": "grid",
+    "presets": {
+      "grid": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "gridFeatures": [
+          {
+            "id": "floor",
+            "kind": "floor",
+            "thickness": 4.5,
+            "includeOffsets": true,
+            "chamfer": 1,
+            "openCells": []
+          },
+          {
+            "id": "magnets",
+            "kind": "magnets",
+            "placement": "all",
+            "pattern": "four",
+            "pitch": 26,
+            "diameter": 6.5,
+            "depth": 3.2
+          }
+        ]
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

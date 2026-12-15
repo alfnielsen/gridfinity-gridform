@@ -1,0 +1,273 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Comb and hairbrush tray",
+  "timestamp": "2026-12-15T00:00:00.044Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 6,
+        "rows": 3,
+        "units": 7,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "walls": {
+          "front": {
+            "kind": "cutout",
+            "width": 100,
+            "depth": 33,
+            "offset": 0,
+            "angle": 5,
+            "topRadius": 3,
+            "bottomRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "front"
+          },
+          {
+            "id": "rib-1-26",
+            "kind": "partition",
+            "partition": {
+              "direction": "left-right",
+              "position": 26,
+              "enabled": true,
+              "height": 25,
+              "heightMode": "custom"
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "profile-0",
+          "kind": "sketch",
+          "name": "Handle rest profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.799999999999997
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.799999999999997,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-0-0",
+              "kind": "path",
+              "x": 60,
+              "y": -19,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 7,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 56,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 7,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 7,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 56,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 7,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 25,
+          "sketch": "profile-0",
+          "id": "feature-0",
+          "name": "Handle rest"
+        },
+        {
+          "id": "profile-1",
+          "kind": "sketch",
+          "name": "Neck rest profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.799999999999997
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.799999999999997,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-1-0",
+              "kind": "path",
+              "x": -4,
+              "y": -17,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 5,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 56,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 5,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 5,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 56,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 5,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 16,
+          "sketch": "profile-1",
+          "id": "feature-1",
+          "name": "Neck rest"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Five bay label strip",
+  "timestamp": "2026-12-15T08:53:00.076Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 5,
+        "rows": 1,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": true,
+        "scoop": false,
+        "topEdge": "stackable",
+        "tabWidth": "full",
+        "centerRib": true,
+        "sideRibs": true,
+        "boxFeatures": [
+          {
+            "kind": "label"
+          },
+          {
+            "id": "rib-0-20",
+            "kind": "partition",
+            "name": "Column 20%",
+            "partition": {
+              "direction": "front-back",
+              "position": 20,
+              "enabled": true,
+              "heightMode": "tab"
+            }
+          },
+          {
+            "id": "rib-0-40",
+            "kind": "partition",
+            "name": "Column 40%",
+            "partition": {
+              "direction": "front-back",
+              "position": 40,
+              "enabled": true,
+              "heightMode": "tab"
+            }
+          },
+          {
+            "id": "rib-0-60",
+            "kind": "partition",
+            "name": "Column 60%",
+            "partition": {
+              "direction": "front-back",
+              "position": 60,
+              "enabled": true,
+              "heightMode": "tab"
+            }
+          },
+          {
+            "id": "rib-0-80",
+            "kind": "partition",
+            "name": "Column 80%",
+            "partition": {
+              "direction": "front-back",
+              "position": 80,
+              "enabled": true,
+              "heightMode": "tab"
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Full rail stacking deck",
+  "timestamp": "2026-12-15T08:53:00.159Z",
+  "project": {
+    "mode": "grid",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 3,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "gridFeatures": [
+          {
+            "id": "stackable-bottom",
+            "kind": "stackable-bottom",
+            "style": "full-edges",
+            "sectionLength": 14
+          }
+        ]
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

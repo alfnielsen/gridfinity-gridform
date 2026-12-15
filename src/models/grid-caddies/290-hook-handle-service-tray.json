@@ -1,0 +1,97 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Hook handle service tray",
+  "timestamp": "2026-12-15T08:53:00.010Z",
+  "project": {
+    "mode": "grid",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 3,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "gridFeatures": [
+          {
+            "id": "wall",
+            "kind": "wall",
+            "height": 19,
+            "thickness": 2.4,
+            "radius": 5,
+            "sides": [
+              "front",
+              "left",
+              "right"
+            ]
+          },
+          {
+            "id": "handle-front",
+            "kind": "handle",
+            "style": "hooks",
+            "thickness": 4,
+            "matchWallThickness": true,
+            "matchHandleThickness": true,
+            "baseThickness": 4,
+            "fillet": 0,
+            "arcAngle": 180,
+            "side": "front",
+            "width": 60,
+            "height": 15,
+            "radius": 5,
+            "offset": 0,
+            "hookWidth": 64,
+            "hookHeight": 23,
+            "curlRadius": 8,
+            "stemWidth": 11
+          }
+        ]
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

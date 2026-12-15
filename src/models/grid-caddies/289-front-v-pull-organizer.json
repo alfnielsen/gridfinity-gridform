@@ -1,0 +1,114 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Front V pull organizer",
+  "timestamp": "2026-12-15T08:53:00.011Z",
+  "project": {
+    "mode": "grid",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "gridFeatures": [
+          {
+            "id": "floor",
+            "kind": "floor",
+            "includeOffsets": true,
+            "chamfer": 0,
+            "thickness": 3.2
+          },
+          {
+            "id": "feet",
+            "kind": "feet",
+            "placement": "corners",
+            "style": "recess",
+            "diameter": 9,
+            "depth": 1.2,
+            "height": 2,
+            "inset": 14.5
+          },
+          {
+            "id": "wall",
+            "kind": "wall",
+            "height": 10,
+            "thickness": 2.4,
+            "radius": 5,
+            "sides": [
+              "front",
+              "back",
+              "left",
+              "right"
+            ]
+          },
+          {
+            "id": "handle-front",
+            "kind": "handle",
+            "style": "vee",
+            "thickness": 4,
+            "matchWallThickness": true,
+            "matchHandleThickness": true,
+            "baseThickness": 4,
+            "fillet": 0,
+            "arcAngle": 180,
+            "side": "front",
+            "width": 50,
+            "height": 14,
+            "radius": 5,
+            "offset": 0,
+            "vWidth": 48,
+            "vHeight": 18,
+            "stemWidth": 9
+          }
+        ]
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

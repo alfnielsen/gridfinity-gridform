@@ -1,0 +1,90 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Fastener refill hopper",
+  "timestamp": "2026-12-15T08:53:00.071Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 8,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": true,
+        "scoop": true,
+        "topEdge": "stackable",
+        "tabWidth": "full",
+        "sideRibs": true,
+        "walls": {
+          "front": {
+            "kind": "cutout",
+            "width": 57,
+            "depth": 36,
+            "angle": 13,
+            "offset": 0,
+            "bottomRadius": 9,
+            "topRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "label"
+          },
+          {
+            "kind": "scoop"
+          },
+          {
+            "kind": "front"
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Staggered cubby box",
+  "timestamp": "2026-12-15T08:53:00.054Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 4,
+        "rows": 3,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "id": "rib-1-50",
+            "kind": "partition",
+            "name": "Row 50%",
+            "partition": {
+              "direction": "left-right",
+              "position": 50,
+              "enabled": true
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "sketch-0",
+          "kind": "sketch",
+          "name": "Front dividers profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-0-0",
+              "kind": "rect",
+              "x": -27,
+              "y": -30,
+              "width": 2,
+              "height": 61
+            },
+            {
+              "id": "sketch-0-1",
+              "kind": "rect",
+              "x": 27,
+              "y": -30,
+              "width": 2,
+              "height": 61
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 28,
+          "sketch": "sketch-0",
+          "id": "feature-0",
+          "name": "Front dividers"
+        },
+        {
+          "id": "sketch-1",
+          "kind": "sketch",
+          "name": "Rear divider profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-1-0",
+              "kind": "rect",
+              "x": 0,
+              "y": 30,
+              "width": 2,
+              "height": 61
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 28,
+          "sketch": "sketch-1",
+          "id": "feature-1",
+          "name": "Rear divider"
+        }
+      ]
+    }
+  }
+}

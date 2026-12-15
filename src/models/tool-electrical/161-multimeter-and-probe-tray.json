@@ -1,0 +1,606 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Multimeter and probe tray",
+  "timestamp": "2026-12-15T08:00:00.189Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 5,
+        "rows": 4,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Meter shell profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -85,
+            "y": -16.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 170,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 71,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 170,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 71,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 28,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Meter shell"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Probe grips profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "path",
+            "x": -90,
+            "y": -74,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 112,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 112,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "sketch-1-1",
+            "kind": "path",
+            "x": -90,
+            "y": -52,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 112,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 112,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 18,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Probe grips"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Probe tips profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "path",
+            "x": 29.5,
+            "y": -68.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 61,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 3,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 1,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 3,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 61,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 3,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 1,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 3,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "sketch-2-1",
+            "kind": "path",
+            "x": 29.5,
+            "y": -46.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 61,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 3,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 1,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 3,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 61,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 3,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 1,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 3,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 10,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Probe tips"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "Lead exit profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "path",
+            "x": -77,
+            "y": -39,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 24,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 24,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 21,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "Lead exit"
+      },
+      {
+        "id": "sketch-4",
+        "kind": "sketch",
+        "name": "Grip access profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-4-0",
+            "kind": "path",
+            "x": -14.5,
+            "y": -18.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 29,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 87,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 29,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 87,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 21,
+        "sketch": "sketch-4",
+        "id": "feature-4",
+        "name": "Grip access"
+      }
+    ]
+  }
+}

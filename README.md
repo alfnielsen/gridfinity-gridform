@@ -111,6 +111,14 @@ Gridform opens on **Home**. Choose **Home** or **Library** directly from the edi
 
 Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Both groups are sorted by name. Use **Search models** and **Filter by type** together to narrow the results. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
 
+Choose **All box designs** or **All base grid designs** for [50 boxes and 50 base grids](docs/boxes-and-grids.md). Each group has five collections of ten designs. The catalog lists overall dimensions, including spacers and handles. The four window boxes and the adjustable file guide bin include separate insert files. Supply any magnets, screws and feet your grid uses.
+
+Select **All tool holders** for [100 tool holders with dimensions and fit notes](docs/tool-holders.md). Narrow the list to a collection such as **Pliers and cutters**, **Measuring tools** or **Bicycle repair**. Open a template and adjust its named sketches and pocket depths to fit your tools. The catalog gives the overall height of each empty holder, including raised features above the base.
+
+Use **All collections** to explore [100 practical templates](docs/gridfinity-model-ideas.md) in ten collections, from charging accessories to kitchen organizers. Open a template to edit its features.
+
+On 28 cards, **Extra parts** downloads a ZIP with removable components and fitting instructions. The extra STLs match the original template dimensions and stay the same size when you edit the main body. Check your measurements before printing.
+
 **Recent** shows the last 10 distinct models opened or saved in this browser, most recent first. Until you have local models, it suggests the latest additions to the library. Reopening a saved model restores its undo history.
 
 **Custom**, **Base grids**, **Boxes** and **Complex models** contain templates. Choosing a template opens a separate editable copy. Use the search field to filter by name, **Import JSON** to open a file, or **New model** to start with the default base grid.
@@ -477,7 +485,7 @@ Sketch and feature editors have their own undo and redo controls while you work.
 <details>
 <summary><strong>Editable SolidCraft designs</strong></summary>
 
-Choose **Export → SolidCraft** in the top toolbar. Open the downloaded `.sc` file in SolidCraft with **File → Open**. All 20 built-in templates export with native sketches and feature history. The exporter runs locally in the browser and targets SolidCraft 0.56.0. Re-export older projects to pick up the new features.
+Choose **Export → SolidCraft** in the top toolbar. Open the downloaded `.sc` file in SolidCraft with **File → Open**. All 320 built-in templates export with native sketches and feature history. The exporter runs locally in the browser and targets SolidCraft 0.56.0. Re-export older projects to pick up the new features.
 
 Try the **AA battery holder** template. Open its sketch in the SolidCraft timeline to change a circle radius. In **Parameters**, change `PocketDepth` from 20 to 18 to make all eight pockets shallower. Keep a Gridform JSON copy if you also want to edit the project in Gridform.
 
@@ -531,7 +539,7 @@ A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-mod
 | `project.moduleSteps` | Optional object containing step arrays for `grid` and `box`. |
 | `project.parameters` | Optional object keyed by preset. Each value is an array of variables with `name`, `expression` and an optional `target` containing a feature `id` and dimension `label`. |
 
-To add a template, place an exported JSON file in [`src/models/custom`](src/models/custom), [`src/models/base-grid`](src/models/base-grid), [`src/models/boxes`](src/models/boxes) or [`src/models/complex`](src/models/complex). Set `timestamp` to the date you add it. Files appear in filename order after rebuilding. An optional WebP image with the same filename stem supplies the preview. Without one, the card shows a module icon.
+To add a template, place an exported JSON file in [`src/models/custom`](src/models/custom), [`src/models/base-grid`](src/models/base-grid), [`src/models/boxes`](src/models/boxes) or [`src/models/complex`](src/models/complex). Set `timestamp` to the date you add it. Files appear in filename order after rebuilding. An optional WebP image with the same filename stem supplies the preview. Without one, the card shows a module icon. The Library also reads the thirty collection folders under `src/models`. An optional ZIP with the same filename stem adds the **Extra parts** download. Run `bun scripts/build-template-parts.ts` to rebuild the bundled accessories.
 
 Save this example as `Drawer tray.json` and choose **Import** to open a 4 × 2 base grid.
 

@@ -1,0 +1,824 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Paintbrush drying rest",
+  "timestamp": "2026-12-15T00:00:00.013Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 4,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "profile-0",
+          "kind": "sketch",
+          "name": "Brush saddles profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-0-0",
+              "kind": "rect",
+              "x": -41.5,
+              "y": 0,
+              "width": 8,
+              "height": 72
+            },
+            {
+              "id": "profile-0-1",
+              "kind": "rect",
+              "x": 41.5,
+              "y": 0,
+              "width": 8,
+              "height": 72
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 17,
+          "sketch": "profile-0",
+          "id": "feature-0",
+          "name": "Brush saddles"
+        },
+        {
+          "id": "profile-1",
+          "kind": "sketch",
+          "name": "Brush separators profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-1-0",
+              "kind": "path",
+              "x": -43.5,
+              "y": -35.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-1",
+              "kind": "path",
+              "x": 39.5,
+              "y": -35.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-2",
+              "kind": "path",
+              "x": -43.5,
+              "y": -22.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-3",
+              "kind": "path",
+              "x": 39.5,
+              "y": -22.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-4",
+              "kind": "path",
+              "x": -43.5,
+              "y": -9.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-5",
+              "kind": "path",
+              "x": 39.5,
+              "y": -9.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-6",
+              "kind": "path",
+              "x": -43.5,
+              "y": 3.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-7",
+              "kind": "path",
+              "x": 39.5,
+              "y": 3.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-8",
+              "kind": "path",
+              "x": -43.5,
+              "y": 16.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-9",
+              "kind": "path",
+              "x": 39.5,
+              "y": 16.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-10",
+              "kind": "path",
+              "x": -43.5,
+              "y": 29.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-1-11",
+              "kind": "path",
+              "x": 39.5,
+              "y": 29.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 4,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 2,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 26,
+          "sketch": "profile-1",
+          "id": "feature-1",
+          "name": "Brush separators"
+        }
+      ]
+    }
+  }
+}

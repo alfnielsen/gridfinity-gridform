@@ -1,0 +1,310 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Bottle opener and corkscrew insert",
+  "timestamp": "2026-12-15T00:00:00.064Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 4,
+        "rows": 2,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "profile-0",
+        "kind": "sketch",
+        "name": "Opener head profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-0-0",
+            "kind": "circle",
+            "x": -54,
+            "y": 15,
+            "radius": 23.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 27,
+        "sketch": "profile-0",
+        "id": "feature-0",
+        "name": "Opener head"
+      },
+      {
+        "id": "profile-1",
+        "kind": "sketch",
+        "name": "Opener grip profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-1-0",
+            "kind": "path",
+            "x": -25,
+            "y": 8,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 92,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 92,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 19,
+        "sketch": "profile-1",
+        "id": "feature-1",
+        "name": "Opener grip"
+      },
+      {
+        "id": "profile-2",
+        "kind": "sketch",
+        "name": "Folded corkscrew profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-2-0",
+            "kind": "path",
+            "x": -37.5,
+            "y": -36.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 105,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 105,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 24,
+        "sketch": "profile-2",
+        "id": "feature-2",
+        "name": "Folded corkscrew"
+      },
+      {
+        "id": "profile-3",
+        "kind": "sketch",
+        "name": "Finger access profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-3-0",
+            "kind": "circle",
+            "x": 31,
+            "y": 0,
+            "radius": 19.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 13,
+        "sketch": "profile-3",
+        "id": "feature-3",
+        "name": "Finger access"
+      }
+    ]
+  }
+}

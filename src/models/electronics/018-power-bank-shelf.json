@@ -1,0 +1,348 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Power bank shelf",
+  "timestamp": "2026-12-15T00:00:00.082Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 4,
+        "rows": 2,
+        "units": 7,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "profile-0",
+        "kind": "sketch",
+        "name": "Power banks profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            49
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 49,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-0-0",
+            "kind": "path",
+            "x": -71.5,
+            "y": -34,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 143,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 18,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 143,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 18,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-1",
+            "kind": "path",
+            "x": -71.5,
+            "y": 4,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 143,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 18,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 143,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 18,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 42,
+        "sketch": "profile-0",
+        "id": "feature-0",
+        "name": "Power banks"
+      },
+      {
+        "id": "profile-1",
+        "kind": "sketch",
+        "name": "Side grips profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            49
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 49,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-1-0",
+            "kind": "path",
+            "x": -79.5,
+            "y": -36,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 52,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 52,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-1-1",
+            "kind": "path",
+            "x": 68.5,
+            "y": -36,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 52,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 52,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 25,
+        "sketch": "profile-1",
+        "id": "feature-1",
+        "name": "Side grips"
+      }
+    ]
+  }
+}

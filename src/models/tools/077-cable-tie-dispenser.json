@@ -1,0 +1,154 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Cable tie dispenser",
+  "timestamp": "2026-12-15T00:00:00.023Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 6,
+        "rows": 2,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "walls": {
+          "left": {
+            "kind": "cutout",
+            "width": 62,
+            "depth": 23,
+            "offset": 0,
+            "angle": 5,
+            "topRadius": 3,
+            "bottomRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "left"
+          },
+          {
+            "id": "rib-1-27",
+            "kind": "partition",
+            "partition": {
+              "direction": "left-right",
+              "position": 27,
+              "enabled": true
+            }
+          },
+          {
+            "id": "rib-1-60",
+            "kind": "partition",
+            "partition": {
+              "direction": "left-right",
+              "position": 60,
+              "enabled": true
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "profile-0",
+          "kind": "sketch",
+          "name": "Short tie stops profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-0-0",
+              "kind": "rect",
+              "x": 22,
+              "y": -29,
+              "width": 3,
+              "height": 19
+            },
+            {
+              "id": "profile-0-1",
+              "kind": "rect",
+              "x": 69,
+              "y": -6,
+              "width": 3,
+              "height": 23
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 26,
+          "sketch": "profile-0",
+          "id": "feature-0",
+          "name": "Short tie stops"
+        }
+      ]
+    }
+  }
+}

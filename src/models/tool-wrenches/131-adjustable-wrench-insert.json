@@ -1,0 +1,286 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Adjustable wrench insert",
+  "timestamp": "2026-12-15T08:00:00.219Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 6,
+        "rows": 3,
+        "units": 4,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Wrench head profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -96.5,
+            "y": -38.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 47,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 22,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 37,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 22,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 47,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 22,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 37,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 22,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 18,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Wrench head"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Tapered grip profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "path",
+            "x": -60,
+            "y": -20,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 169.1892431568863,
+                "angle": 2.710203100174587,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 15,
+                "angle": 53.13010235415598,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 15,
+                "angle": 126.86989764584402,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 169.1892431568863,
+                "angle": 177.28979689982543,
+                "constraint": "angle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 15,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Tapered grip"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Adjustment wheel profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": -59,
+            "y": 0,
+            "radius": 18
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 21,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Adjustment wheel"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "Finger recess profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "circle",
+            "x": 40,
+            "y": 0,
+            "radius": 27.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 12,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "Finger recess"
+      }
+    ]
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Slotted card file box",
+  "timestamp": "2026-12-15T08:53:00.058Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 4,
+        "rows": 2,
+        "units": 9,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "walls": {
+          "front": {
+            "kind": "cutout",
+            "width": 114,
+            "depth": 34,
+            "angle": 0,
+            "offset": 0,
+            "bottomRadius": 5,
+            "topRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "front"
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "sketch-0",
+          "kind": "sketch",
+          "name": "Card fins profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.799999999999997
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.799999999999997,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-0-0",
+              "kind": "rect",
+              "x": 0,
+              "y": -31.5,
+              "width": 145,
+              "height": 2
+            },
+            {
+              "id": "sketch-0-1",
+              "kind": "rect",
+              "x": 0,
+              "y": -22.5,
+              "width": 145,
+              "height": 2
+            },
+            {
+              "id": "sketch-0-2",
+              "kind": "rect",
+              "x": 0,
+              "y": -13.5,
+              "width": 145,
+              "height": 2
+            },
+            {
+              "id": "sketch-0-3",
+              "kind": "rect",
+              "x": 0,
+              "y": -4.5,
+              "width": 145,
+              "height": 2
+            },
+            {
+              "id": "sketch-0-4",
+              "kind": "rect",
+              "x": 0,
+              "y": 4.5,
+              "width": 145,
+              "height": 2
+            },
+            {
+              "id": "sketch-0-5",
+              "kind": "rect",
+              "x": 0,
+              "y": 13.5,
+              "width": 145,
+              "height": 2
+            },
+            {
+              "id": "sketch-0-6",
+              "kind": "rect",
+              "x": 0,
+              "y": 22.5,
+              "width": 145,
+              "height": 2
+            },
+            {
+              "id": "sketch-0-7",
+              "kind": "rect",
+              "x": 0,
+              "y": 31.5,
+              "width": 145,
+              "height": 2
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 31,
+          "sketch": "sketch-0",
+          "id": "feature-0",
+          "name": "Card fins"
+        }
+      ]
+    }
+  }
+}

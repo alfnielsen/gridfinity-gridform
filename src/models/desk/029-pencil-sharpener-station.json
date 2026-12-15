@@ -1,0 +1,273 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Pencil sharpener station",
+  "timestamp": "2026-12-15T00:00:00.071Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 7,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "profile-0",
+        "kind": "sketch",
+        "name": "Shavings cup profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            49
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 49,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-0-0",
+            "kind": "path",
+            "x": -31,
+            "y": -35.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 36,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 59,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 36,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 59,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 42,
+        "sketch": "profile-0",
+        "id": "feature-0",
+        "name": "Shavings cup"
+      },
+      {
+        "id": "profile-1",
+        "kind": "sketch",
+        "name": "Eraser profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            49
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 49,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-1-0",
+            "kind": "path",
+            "x": 20.5,
+            "y": -29.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 49,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 11,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 49,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 25,
+        "sketch": "profile-1",
+        "id": "feature-1",
+        "name": "Eraser"
+      },
+      {
+        "id": "profile-2",
+        "kind": "sketch",
+        "name": "Cup lift profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            49
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 49,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-2-0",
+            "kind": "circle",
+            "x": -13,
+            "y": -34,
+            "radius": 12
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 13,
+        "sketch": "profile-2",
+        "id": "feature-2",
+        "name": "Cup lift"
+      }
+    ]
+  }
+}

@@ -1,0 +1,561 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Drill chuck key rest",
+  "timestamp": "2026-12-15T08:00:00.043Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 4,
+        "rows": 3,
+        "units": 4,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Crossbars profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -52,
+            "y": -52.5,
+            "segments": [
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 93,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 93,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "sketch-0-1",
+            "kind": "path",
+            "x": 0,
+            "y": -52.5,
+            "segments": [
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 93,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 93,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "sketch-0-2",
+            "kind": "path",
+            "x": 52,
+            "y": -52.5,
+            "segments": [
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 93,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 93,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 10,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Crossbars"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Key stems profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "path",
+            "x": -59,
+            "y": -6,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 28,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 28,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "sketch-1-1",
+            "kind": "path",
+            "x": -7,
+            "y": -6,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 28,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 28,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "sketch-1-2",
+            "kind": "path",
+            "x": 45,
+            "y": -6,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 28,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 28,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 13,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Key stems"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Pinion gears profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": -39,
+            "y": 0,
+            "radius": 14
+          },
+          {
+            "id": "sketch-2-1",
+            "kind": "circle",
+            "x": 13,
+            "y": 0,
+            "radius": 14
+          },
+          {
+            "id": "sketch-2-2",
+            "kind": "circle",
+            "x": 65,
+            "y": 0,
+            "radius": 14
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 21,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Pinion gears"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "Grip access profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "path",
+            "x": -76.5,
+            "y": 19,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 153,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 4,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 153,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 4,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 9,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "Grip access"
+      }
+    ]
+  }
+}

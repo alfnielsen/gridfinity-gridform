@@ -1,0 +1,113 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Wall plug and screw kit",
+  "timestamp": "2026-12-15T00:00:00.022Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 4,
+        "rows": 2,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": true,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "scoop"
+          },
+          {
+            "id": "rib-0-21",
+            "kind": "partition",
+            "partition": {
+              "direction": "front-back",
+              "position": 21,
+              "enabled": true
+            }
+          },
+          {
+            "id": "rib-0-45",
+            "kind": "partition",
+            "partition": {
+              "direction": "front-back",
+              "position": 45,
+              "enabled": true
+            }
+          },
+          {
+            "id": "rib-0-71",
+            "kind": "partition",
+            "partition": {
+              "direction": "front-back",
+              "position": 71,
+              "enabled": true
+            }
+          },
+          {
+            "id": "rib-1-38",
+            "kind": "partition",
+            "partition": {
+              "direction": "left-right",
+              "position": 38,
+              "enabled": true,
+              "height": 23,
+              "heightMode": "custom"
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

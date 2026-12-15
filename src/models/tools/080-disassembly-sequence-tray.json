@@ -1,0 +1,1702 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Disassembly sequence tray",
+  "timestamp": "2026-12-15T00:00:00.020Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 4,
+        "rows": 3,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "profile-0",
+        "kind": "sketch",
+        "name": "Parts pockets profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            21
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 21,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-0-0",
+            "kind": "path",
+            "x": -70,
+            "y": -50,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-1",
+            "kind": "path",
+            "x": -30,
+            "y": -50,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-2",
+            "kind": "path",
+            "x": 10,
+            "y": -50,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-3",
+            "kind": "path",
+            "x": 50,
+            "y": -50,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-4",
+            "kind": "path",
+            "x": -70,
+            "y": -10,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-5",
+            "kind": "path",
+            "x": -30,
+            "y": -10,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-6",
+            "kind": "path",
+            "x": 10,
+            "y": -10,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-7",
+            "kind": "path",
+            "x": 50,
+            "y": -10,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-8",
+            "kind": "path",
+            "x": -70,
+            "y": 30,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-9",
+            "kind": "path",
+            "x": -30,
+            "y": 30,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-10",
+            "kind": "path",
+            "x": 10,
+            "y": 30,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "profile-0-11",
+            "kind": "path",
+            "x": 50,
+            "y": 30,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 12,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 8,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 14,
+        "sketch": "profile-0",
+        "id": "feature-0",
+        "name": "Parts pockets"
+      },
+      {
+        "id": "profile-1",
+        "kind": "sketch",
+        "name": "Sequence numbers profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            21
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 21,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "profile-1-0",
+            "kind": "path",
+            "x": -61.666666666666664,
+            "y": -58,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 1.3333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 4.666666666666666,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-1",
+            "kind": "path",
+            "x": -22.666666666666668,
+            "y": -58,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 1.4907119849998598,
+                "angle": -116.56505117707799,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-2",
+            "kind": "path",
+            "x": -19.333333333333336,
+            "y": -58,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 4.666666666666666,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-3",
+            "kind": "path",
+            "x": 17.333333333333332,
+            "y": -58,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 1.4907119849998598,
+                "angle": -116.56505117707799,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-4",
+            "kind": "path",
+            "x": 21.999999999999996,
+            "y": -58,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 1.4907119849998598,
+                "angle": -116.56505117707799,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-5",
+            "kind": "path",
+            "x": 57.333333333333336,
+            "y": -58,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 1.4907119849998598,
+                "angle": -116.56505117707799,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-6",
+            "kind": "path",
+            "x": 60.666666666666664,
+            "y": -58,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-7",
+            "kind": "path",
+            "x": -61.666666666666664,
+            "y": -18,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-8",
+            "kind": "path",
+            "x": -21.666666666666668,
+            "y": -18,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 1.3333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 4.666666666666666,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-9",
+            "kind": "path",
+            "x": 21,
+            "y": -18,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-10",
+            "kind": "path",
+            "x": 58.333333333333336,
+            "y": -18,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 1.3333333333333333,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 1.3333333333333333,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-11",
+            "kind": "path",
+            "x": -60.33333333333333,
+            "y": 22,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 1.4907119849998598,
+                "angle": -116.56505117707799,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-12",
+            "kind": "path",
+            "x": -21.666666666666668,
+            "y": 22,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-13",
+            "kind": "path",
+            "x": 18.333333333333332,
+            "y": 22,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 3.333333333333333,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          },
+          {
+            "id": "profile-1-14",
+            "kind": "path",
+            "x": 58.333333333333336,
+            "y": 24.666666666666668,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "line",
+                "length": 2.6666666666666665,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 0.6666666666666666,
+                "angle": 180,
+                "constraint": "horizontal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 0.8,
+        "sketch": "profile-1",
+        "id": "feature-1",
+        "name": "Sequence numbers"
+      }
+    ]
+  }
+}

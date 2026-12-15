@@ -1,0 +1,231 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Step drill caddy",
+  "timestamp": "2026-12-15T08:00:00.047Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 3,
+        "rows": 2,
+        "units": 6,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Shanks profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            42
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 42,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "circle",
+            "x": -43,
+            "y": 0,
+            "radius": 5.5
+          },
+          {
+            "id": "sketch-0-1",
+            "kind": "circle",
+            "x": -7,
+            "y": 0,
+            "radius": 5.5
+          },
+          {
+            "id": "sketch-0-2",
+            "kind": "circle",
+            "x": 34,
+            "y": 0,
+            "radius": 5.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 35,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Shanks"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Cone bases profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            42
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 42,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "circle",
+            "x": -43,
+            "y": 0,
+            "radius": 12
+          },
+          {
+            "id": "sketch-1-1",
+            "kind": "circle",
+            "x": -7,
+            "y": 0,
+            "radius": 16
+          },
+          {
+            "id": "sketch-1-2",
+            "kind": "circle",
+            "x": 34,
+            "y": 0,
+            "radius": 20
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 19,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Cone bases"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Pilot drills profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            42
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 42,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": -44,
+            "y": 29,
+            "radius": 4
+          },
+          {
+            "id": "sketch-2-1",
+            "kind": "circle",
+            "x": -22,
+            "y": 29,
+            "radius": 4
+          },
+          {
+            "id": "sketch-2-2",
+            "kind": "circle",
+            "x": 0,
+            "y": 29,
+            "radius": 4
+          },
+          {
+            "id": "sketch-2-3",
+            "kind": "circle",
+            "x": 22,
+            "y": 29,
+            "radius": 4
+          },
+          {
+            "id": "sketch-2-4",
+            "kind": "circle",
+            "x": 44,
+            "y": 29,
+            "radius": 4
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 22,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Pilot drills"
+      }
+    ]
+  }
+}

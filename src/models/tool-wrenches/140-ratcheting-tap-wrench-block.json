@@ -1,0 +1,305 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Ratcheting tap wrench block",
+  "timestamp": "2026-12-15T08:00:00.060Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 4,
+        "rows": 2,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Crossbar profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -69,
+            "y": -6,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 138,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 138,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 13,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Crossbar"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Tap wrench body profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "path",
+            "x": -3.5,
+            "y": -34,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 7,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 13,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 42,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 13,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 7,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 13,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 42,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 13,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 28,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Tap wrench body"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Collets profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": -48.5,
+            "y": -23,
+            "radius": 11.5
+          },
+          {
+            "id": "sketch-2-1",
+            "kind": "circle",
+            "x": 48.5,
+            "y": -23,
+            "radius": 11.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 21,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Collets"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "Finger recess profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "circle",
+            "x": 0,
+            "y": 11,
+            "radius": 22.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 15,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "Finger recess"
+      }
+    ]
+  }
+}

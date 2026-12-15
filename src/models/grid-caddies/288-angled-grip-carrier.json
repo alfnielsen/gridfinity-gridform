@@ -1,0 +1,116 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Angled grip carrier",
+  "timestamp": "2026-12-15T08:53:00.012Z",
+  "project": {
+    "mode": "grid",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "gridFeatures": [
+          {
+            "id": "wall",
+            "kind": "wall",
+            "height": 12,
+            "thickness": 2.4,
+            "radius": 5,
+            "sides": [
+              "front",
+              "back",
+              "left",
+              "right"
+            ]
+          },
+          {
+            "id": "handle-left",
+            "kind": "handle",
+            "style": "grip",
+            "thickness": 4,
+            "matchWallThickness": true,
+            "matchHandleThickness": true,
+            "baseThickness": 3,
+            "fillet": 0,
+            "arcAngle": 180,
+            "side": "left",
+            "width": 44,
+            "height": 16,
+            "radius": 5,
+            "offset": 0,
+            "curveOut": true,
+            "curveAngle": 30,
+            "bendRadius": 8
+          },
+          {
+            "id": "handle-right",
+            "kind": "handle",
+            "style": "grip",
+            "thickness": 4,
+            "matchWallThickness": true,
+            "matchHandleThickness": true,
+            "baseThickness": 3,
+            "fillet": 0,
+            "arcAngle": 180,
+            "side": "right",
+            "width": 44,
+            "height": 16,
+            "radius": 5,
+            "offset": 0,
+            "curveOut": true,
+            "curveAngle": 30,
+            "bendRadius": 8
+          }
+        ]
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

@@ -1,0 +1,329 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Chalk line reel nest",
+  "timestamp": "2026-12-15T08:00:00.083Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 4,
+        "rows": 3,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Reel profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -39,
+            "y": -42,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 32,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 33,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 18,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 33,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 32,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 33,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 18,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 33,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 27,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Reel"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Outlet profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "path",
+            "x": 4,
+            "y": -35,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 65,
+                "angle": 22.619864948040426,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 20,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 65,
+                "angle": 157.38013505195957,
+                "constraint": "angle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 20,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Outlet"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Rewind knob profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": -23,
+            "y": -40,
+            "radius": 16
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 24,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Rewind knob"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "End hook profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "path",
+            "x": 58.5,
+            "y": -17,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 13,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 26,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 13,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 26,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 4,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 15,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "End hook"
+      }
+    ]
+  }
+}

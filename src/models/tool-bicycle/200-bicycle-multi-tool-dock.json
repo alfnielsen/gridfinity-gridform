@@ -1,0 +1,320 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Bicycle multi-tool dock",
+  "timestamp": "2026-12-15T08:00:00.000Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 3,
+        "rows": 2,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Folding multi-tool profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -42,
+            "y": -12,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 84,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 26,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 84,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 26,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 9,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 28,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Folding multi-tool"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Hex bits profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "polygon",
+            "x": -47.5,
+            "y": -27,
+            "radius": 4.041451884327381,
+            "sides": 6,
+            "angle": 30
+          },
+          {
+            "id": "sketch-1-1",
+            "kind": "polygon",
+            "x": -28.5,
+            "y": -27,
+            "radius": 4.041451884327381,
+            "sides": 6,
+            "angle": 30
+          },
+          {
+            "id": "sketch-1-2",
+            "kind": "polygon",
+            "x": -9.5,
+            "y": -27,
+            "radius": 4.041451884327381,
+            "sides": 6,
+            "angle": 30
+          },
+          {
+            "id": "sketch-1-3",
+            "kind": "polygon",
+            "x": 9.5,
+            "y": -27,
+            "radius": 4.041451884327381,
+            "sides": 6,
+            "angle": 30
+          },
+          {
+            "id": "sketch-1-4",
+            "kind": "polygon",
+            "x": 28.5,
+            "y": -27,
+            "radius": 4.041451884327381,
+            "sides": 6,
+            "angle": 30
+          },
+          {
+            "id": "sketch-1-5",
+            "kind": "polygon",
+            "x": 47.5,
+            "y": -27,
+            "radius": 4.041451884327381,
+            "sides": 6,
+            "angle": 30
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 19,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Hex bits"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Grip access profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "path",
+            "x": -11.5,
+            "y": -1.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 23,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 27,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 23,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 27,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 19,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Grip access"
+      }
+    ]
+  }
+}

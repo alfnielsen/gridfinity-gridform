@@ -162,7 +162,7 @@ export function nativePreset(params: Parameters) {
     };
   }
 
-  const { topEdge, surfaceOffset, surfaceZ, wallThickness } = boxInterior(p, mode);
+  const { topEdge, surfaceOffset, surfaceZ, wallThickness, tabUnderside } = boxInterior(p, mode);
   const stack = topEdge === "stackable";
   const units = add("HeightUnits", params.field("base", "Height", p.units));
   const top = add("NominalHeight", units + " * 7");
@@ -254,20 +254,21 @@ export function nativePreset(params: Parameters) {
     if (!f.partition?.enabled || !surfaceOffset) continue;
     const part = f.partition,
       id = boxId(f);
+    // A partition linked to the label ends below the shelf, even if the
+    // nominal box height changes in SolidCraft.
+    let partitionHeight: string | number = top + " - " + floor;
+    if (part.heightMode === "custom")
+      partitionHeight = Math.min(part.height ?? surfaceOffset, surfaceOffset);
+    if (part.heightMode === "tab" && tabUnderside !== undefined) {
+      if (tabUnderside <= surfaceZ) continue;
+      const drop = p.units * 7 - tabUnderside - (p.centerRib ? wallThickness : 0);
+      partitionHeight += " - " + Number(drop.toFixed(6)) + (p.centerRib ? " - " + wall : "");
+    }
     const vertical = part.direction === "front-back";
     const span = vertical ? "binWidth" : "binDepth";
     const at = add("PartitionPosition", params.field(id, "Position", part.position));
     const center = `(${span} - 3*${wall}) * ((${at})/100 - 0.5)`;
-    const height = add(
-      "PartitionHeight",
-      params.field(
-        id,
-        "Height",
-        part.heightMode === "custom"
-          ? Math.min(part.height ?? surfaceOffset, surfaceOffset)
-          : top + " - " + floor,
-      ),
-    );
+    const height = add("PartitionHeight", params.field(id, "Height", partitionHeight));
     design.feature("box", f.name || "Partition", {
       operation: "join",
       centred: true,

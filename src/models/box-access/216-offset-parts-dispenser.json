@@ -1,0 +1,95 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Offset parts dispenser",
+  "timestamp": "2026-12-15T08:53:00.084Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 4,
+        "rows": 2,
+        "units": 6,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": true,
+        "topEdge": "stackable",
+        "walls": {
+          "front": {
+            "kind": "cutout",
+            "width": 80,
+            "depth": 26,
+            "angle": 10,
+            "offset": -26,
+            "bottomRadius": 5,
+            "topRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "scoop"
+          },
+          {
+            "kind": "front"
+          },
+          {
+            "id": "rib-0-68",
+            "kind": "partition",
+            "name": "Column 68%",
+            "partition": {
+              "direction": "front-back",
+              "position": 68,
+              "enabled": true
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

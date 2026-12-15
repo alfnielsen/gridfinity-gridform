@@ -1,0 +1,152 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Center island accessory box",
+  "timestamp": "2026-12-15T08:53:00.052Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 4,
+        "rows": 3,
+        "units": 6,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable",
+        "boxFeatures": []
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "sketch-0",
+          "kind": "sketch",
+          "name": "Raised island profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.799999999999997
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.799999999999997,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-0-0",
+              "kind": "rect",
+              "x": 0,
+              "y": 0,
+              "width": 83,
+              "height": 44
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 14,
+          "sketch": "sketch-0",
+          "id": "feature-0",
+          "name": "Raised island"
+        },
+        {
+          "id": "sketch-1",
+          "kind": "sketch",
+          "name": "Locating stops profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.799999999999997
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.799999999999997,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-1-0",
+              "kind": "rect",
+              "x": -33,
+              "y": 0,
+              "width": 6,
+              "height": 36
+            },
+            {
+              "id": "sketch-1-1",
+              "kind": "rect",
+              "x": 33,
+              "y": 0,
+              "width": 6,
+              "height": 36
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 28,
+          "sketch": "sketch-1",
+          "id": "feature-1",
+          "name": "Locating stops"
+        }
+      ]
+    }
+  }
+}

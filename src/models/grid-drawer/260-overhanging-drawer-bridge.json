@@ -1,0 +1,85 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Overhanging drawer bridge",
+  "timestamp": "2026-12-15T08:53:00.040Z",
+  "project": {
+    "mode": "grid",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "gridFeatures": [
+          {
+            "id": "offset",
+            "kind": "offset",
+            "offsets": {
+              "left": 10,
+              "right": 10,
+              "front": 0,
+              "back": 0
+            },
+            "fill": "solid",
+            "linkedOffsets": false
+          },
+          {
+            "id": "floor",
+            "kind": "floor",
+            "thickness": 3,
+            "includeOffsets": false,
+            "chamfer": 0,
+            "openCells": []
+          }
+        ]
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

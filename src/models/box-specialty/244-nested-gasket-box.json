@@ -1,0 +1,221 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Nested gasket box",
+  "timestamp": "2026-12-15T08:53:00.056Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 3,
+        "rows": 3,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable",
+        "boxFeatures": []
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "sketch-0",
+          "kind": "sketch",
+          "name": "Center hub profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-0-0",
+              "kind": "circle",
+              "x": 0,
+              "y": 0,
+              "radius": 9
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 23,
+          "sketch": "sketch-0",
+          "id": "feature-0",
+          "name": "Center hub"
+        },
+        {
+          "id": "sketch-1",
+          "kind": "sketch",
+          "name": "Inner guides profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-1-0",
+              "kind": "circle",
+              "x": -18,
+              "y": -18,
+              "radius": 3
+            },
+            {
+              "id": "sketch-1-1",
+              "kind": "circle",
+              "x": -18,
+              "y": 18,
+              "radius": 3
+            },
+            {
+              "id": "sketch-1-2",
+              "kind": "circle",
+              "x": 18,
+              "y": -18,
+              "radius": 3
+            },
+            {
+              "id": "sketch-1-3",
+              "kind": "circle",
+              "x": 18,
+              "y": 18,
+              "radius": 3
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 21,
+          "sketch": "sketch-1",
+          "id": "feature-1",
+          "name": "Inner guides"
+        },
+        {
+          "id": "sketch-2",
+          "kind": "sketch",
+          "name": "Outer guides profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-2-0",
+              "kind": "circle",
+              "x": -33.5,
+              "y": -33.5,
+              "radius": 3.5
+            },
+            {
+              "id": "sketch-2-1",
+              "kind": "circle",
+              "x": -33.5,
+              "y": 33.5,
+              "radius": 3.5
+            },
+            {
+              "id": "sketch-2-2",
+              "kind": "circle",
+              "x": 33.5,
+              "y": -33.5,
+              "radius": 3.5
+            },
+            {
+              "id": "sketch-2-3",
+              "kind": "circle",
+              "x": 33.5,
+              "y": 33.5,
+              "radius": 3.5
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 17,
+          "sketch": "sketch-2",
+          "id": "feature-2",
+          "name": "Outer guides"
+        }
+      ]
+    }
+  }
+}

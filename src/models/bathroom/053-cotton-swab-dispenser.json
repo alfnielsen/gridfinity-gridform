@@ -1,0 +1,136 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Cotton swab dispenser",
+  "timestamp": "2026-12-15T00:00:00.047Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 3,
+        "rows": 2,
+        "units": 12,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "walls": {
+          "front": {
+            "kind": "cutout",
+            "width": 78,
+            "depth": 73,
+            "offset": 0,
+            "angle": 5,
+            "topRadius": 3,
+            "bottomRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "front"
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "profile-0",
+          "kind": "sketch",
+          "name": "Swab end stops profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.799999999999997
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.799999999999997,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-0-0",
+              "kind": "rect",
+              "x": -44.5,
+              "y": 0,
+              "width": 4,
+              "height": 77
+            },
+            {
+              "id": "profile-0-1",
+              "kind": "rect",
+              "x": 44.5,
+              "y": 0,
+              "width": 4,
+              "height": 77
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 65,
+          "sketch": "profile-0",
+          "id": "feature-0",
+          "name": "Swab end stops"
+        }
+      ]
+    }
+  }
+}

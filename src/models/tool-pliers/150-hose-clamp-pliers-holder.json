@@ -1,0 +1,542 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Hose clamp pliers holder",
+  "timestamp": "2026-12-15T08:00:00.050Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 6,
+        "rows": 3,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Swivel pads profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -105.5,
+            "y": -36,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 29,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 29,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          },
+          {
+            "id": "sketch-0-1",
+            "kind": "path",
+            "x": -105.5,
+            "y": 10,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 29,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 29,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 23,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Swivel pads"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Jaw linkages profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "path",
+            "x": -87,
+            "y": -32,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 61.98386886924694,
+                "angle": 17.850318302216834,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 13,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 61.1310068623117,
+                "angle": -164.82708465447476,
+                "constraint": "angle"
+              }
+            ]
+          },
+          {
+            "id": "sketch-1-1",
+            "kind": "path",
+            "x": -87,
+            "y": 32,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 61.98386886924694,
+                "angle": -17.850318302216834,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 13,
+                "angle": -90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 61.1310068623117,
+                "angle": 164.82708465447476,
+                "constraint": "angle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 17,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Jaw linkages"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Hinge profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": -26,
+            "y": 0,
+            "radius": 20.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 28,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Hinge"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "Handles profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "path",
+            "x": -23,
+            "y": -2,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 135.32922818075923,
+                "angle": -10.645663344960322,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 13.416407864998739,
+                "angle": -63.43494882292201,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 13.416407864998739,
+                "angle": -116.56505117707799,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 135.32922818075923,
+                "angle": 169.35433665503967,
+                "constraint": "angle"
+              }
+            ]
+          },
+          {
+            "id": "sketch-3-1",
+            "kind": "path",
+            "x": -23,
+            "y": 2,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 135.32922818075923,
+                "angle": 10.645663344960322,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 13.416407864998739,
+                "angle": 63.43494882292201,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 13.416407864998739,
+                "angle": 116.56505117707799,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 135.32922818075923,
+                "angle": -169.35433665503967,
+                "constraint": "angle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 18,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "Handles"
+      },
+      {
+        "id": "sketch-4",
+        "kind": "sketch",
+        "name": "Latch profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-4-0",
+            "kind": "path",
+            "x": -9,
+            "y": -39,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 30,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 30,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 6,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 6,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 20,
+        "sketch": "sketch-4",
+        "id": "feature-4",
+        "name": "Latch"
+      },
+      {
+        "id": "sketch-5",
+        "kind": "sketch",
+        "name": "Finger recess profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-5-0",
+            "kind": "circle",
+            "x": 54,
+            "y": 0,
+            "radius": 30
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 13,
+        "sketch": "sketch-5",
+        "id": "feature-5",
+        "name": "Finger recess"
+      }
+    ]
+  }
+}

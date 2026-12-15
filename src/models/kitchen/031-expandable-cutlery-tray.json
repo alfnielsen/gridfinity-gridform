@@ -1,0 +1,250 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Expandable cutlery tray",
+  "timestamp": "2026-12-15T00:00:01.069Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 6,
+        "rows": 4,
+        "units": 7,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "profile-0",
+          "kind": "sketch",
+          "name": "Divider guides profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.799999999999997
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.799999999999997,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-0-0",
+              "kind": "rect",
+              "x": -119,
+              "y": -68,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-1",
+              "kind": "rect",
+              "x": -119,
+              "y": -51,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-2",
+              "kind": "rect",
+              "x": -119,
+              "y": -34,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-3",
+              "kind": "rect",
+              "x": -119,
+              "y": -17,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-4",
+              "kind": "rect",
+              "x": -119,
+              "y": 0,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-5",
+              "kind": "rect",
+              "x": -119,
+              "y": 17,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-6",
+              "kind": "rect",
+              "x": -119,
+              "y": 34,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-7",
+              "kind": "rect",
+              "x": -119,
+              "y": 51,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-8",
+              "kind": "rect",
+              "x": -119,
+              "y": 68,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-9",
+              "kind": "rect",
+              "x": 119,
+              "y": -68,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-10",
+              "kind": "rect",
+              "x": 119,
+              "y": -51,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-11",
+              "kind": "rect",
+              "x": 119,
+              "y": -34,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-12",
+              "kind": "rect",
+              "x": 119,
+              "y": -17,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-13",
+              "kind": "rect",
+              "x": 119,
+              "y": 0,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-14",
+              "kind": "rect",
+              "x": 119,
+              "y": 17,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-15",
+              "kind": "rect",
+              "x": 119,
+              "y": 34,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-16",
+              "kind": "rect",
+              "x": 119,
+              "y": 51,
+              "width": 9,
+              "height": 12
+            },
+            {
+              "id": "profile-0-17",
+              "kind": "rect",
+              "x": 119,
+              "y": 68,
+              "width": 9,
+              "height": 12
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 31,
+          "sketch": "profile-0",
+          "id": "feature-0",
+          "name": "Divider guides"
+        }
+      ]
+    }
+  }
+}

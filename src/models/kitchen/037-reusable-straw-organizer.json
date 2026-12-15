@@ -1,0 +1,109 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Reusable straw organizer",
+  "timestamp": "2026-12-15T00:00:00.063Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 7,
+        "rows": 2,
+        "units": 4,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "walls": {
+          "front": {
+            "kind": "cutout",
+            "width": 65,
+            "depth": 16,
+            "offset": 0,
+            "angle": 5,
+            "topRadius": 3,
+            "bottomRadius": 3
+          },
+          "back": {
+            "kind": "cutout",
+            "width": 65,
+            "depth": 16,
+            "offset": 0,
+            "angle": 5,
+            "topRadius": 3,
+            "bottomRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "front"
+          },
+          {
+            "kind": "back"
+          },
+          {
+            "id": "rib-1-24",
+            "kind": "partition",
+            "partition": {
+              "direction": "left-right",
+              "position": 24,
+              "enabled": true,
+              "height": 14,
+              "heightMode": "custom"
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

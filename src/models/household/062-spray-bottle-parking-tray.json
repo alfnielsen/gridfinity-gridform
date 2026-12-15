@@ -1,0 +1,218 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Spray bottle parking tray",
+  "timestamp": "2026-12-15T00:00:00.038Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 5,
+        "rows": 3,
+        "units": 6,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "profile-0",
+          "kind": "sketch",
+          "name": "Bottle separators profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.799999999999997
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.799999999999997,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-0-0",
+              "kind": "path",
+              "x": -34.5,
+              "y": -55.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 1,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 107,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 1,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 107,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            },
+            {
+              "id": "profile-0-1",
+              "kind": "path",
+              "x": 33.5,
+              "y": -55.5,
+              "segments": [
+                {
+                  "kind": "line",
+                  "length": 1,
+                  "angle": 0,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": -90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 107,
+                  "angle": 90,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 0,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 1,
+                  "angle": 180,
+                  "constraint": "horizontal"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 90,
+                  "sweep": 90
+                },
+                {
+                  "kind": "line",
+                  "length": 107,
+                  "angle": 270,
+                  "constraint": "vertical"
+                },
+                {
+                  "kind": "arc",
+                  "radius": 2,
+                  "angle": 180,
+                  "sweep": 90
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 30,
+          "sketch": "profile-0",
+          "id": "feature-0",
+          "name": "Bottle separators"
+        }
+      ]
+    }
+  }
+}

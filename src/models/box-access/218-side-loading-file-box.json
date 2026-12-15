@@ -1,0 +1,109 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Side loading file box",
+  "timestamp": "2026-12-15T08:53:00.082Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 3,
+        "rows": 3,
+        "units": 9,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "walls": {
+          "right": {
+            "kind": "cutout",
+            "width": 94,
+            "depth": 41,
+            "angle": 7,
+            "offset": 0,
+            "bottomRadius": 5,
+            "topRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "right"
+          },
+          {
+            "id": "rib-1-32",
+            "kind": "partition",
+            "name": "Row 32%",
+            "partition": {
+              "direction": "left-right",
+              "position": 32,
+              "enabled": true,
+              "height": 27,
+              "heightMode": "custom"
+            }
+          },
+          {
+            "id": "rib-1-64",
+            "kind": "partition",
+            "name": "Row 64%",
+            "partition": {
+              "direction": "left-right",
+              "position": 64,
+              "enabled": true,
+              "height": 27,
+              "heightMode": "custom"
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

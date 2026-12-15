@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowUpRight, Box, Boxes, ChevronDown, Clock3, DraftingCompass, Grid2X2,
+  ArrowUpRight, Box, Boxes, ChevronDown, Clock3, DraftingCompass, Download, Grid2X2,
   FolderOpen, LayoutGrid, ListFilter, Plus, Search, Upload, X,
 } from "lucide-react";
 import { MainNavigation, type StartView } from "./Brand";
 import { initialProject, type Mode, type Project } from "./model";
 import { ModuleButtons, typeNames } from "./ModuleButtons";
-import { parseModel } from "./importModel";
+import { validateModel } from "./importModel";
 import { isNewModel } from "./modelFile";
 import { importModel, libraryModels, newModel, openModel, recentModels, type LibraryEntry, type Model } from "./projectStorage";
+import { collectionGroups, matchesCollection } from "./templateCollections";
 import "./startPage.css";
 
 const homeSections = [
@@ -17,6 +18,19 @@ const homeSections = [
   { id: "base-grid", title: "Base grids", icon: Grid2X2 },
   { id: "boxes", title: "Boxes", icon: Box },
   { id: "complex", title: "Complex models", icon: Boxes },
+];
+
+const collections = [
+  ["everyday", "Everyday essentials"],
+  ["electronics", "Charging and electronics"],
+  ["desk", "Desk and school"],
+  ["kitchen", "Kitchen drawers"],
+  ["pantry", "Pantry and coffee"],
+  ["bathroom", "Personal care"],
+  ["household", "Household maintenance"],
+  ["tools", "Tools and repairs"],
+  ["crafts", "Crafts and sewing"],
+  ["games", "Games and toys"],
 ];
 
 const librarySections = [
@@ -32,16 +46,22 @@ type Card = {
   project?: Project;
   timestamp?: string;
   preview?: string;
+  parts?: string;
+  collection?: string;
   load: () => Model | Promise<Model>;
 };
 
-const files = import.meta.glob<string>("./models/*/*.json", { eager: true, query: "?raw", import: "default" });
+const files = import.meta.glob("./models/*/*.json", { eager: true, import: "default" });
+const parts = import.meta.glob<string>("./models/*/*.zip", { eager: true, query: "?url&no-inline", import: "default" });
 const previews = import.meta.glob<string>("./models/*/*.webp", { eager: true, import: "default" });
 const templates: Card[] = Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).flatMap(([path, json]) => {
   try {
-    const { name, project, timestamp } = parseModel(json);
+    const { name, project, timestamp } = validateModel(json);
+    const collection = path.split("/")[2];
     return [{
-      id: path, section: path.split("/")[2], name, project, mode: project.mode, timestamp,
+      id: path, section: homeSections.some(({ id }) => id === collection) ? collection : "collections",
+      collection, name, project, mode: project.mode, timestamp,
+      parts: parts[path.replace(/\.json$/, ".zip")],
       preview: previews[path.replace(/\.json$/, ".webp")],
       load: () => newModel(name, structuredClone(project), timestamp),
     }];
@@ -95,6 +115,7 @@ export function StartPage({ initialView, onOpen }: {
   const inLibrary = view === "library";
   const [recent] = useState(recentCards);
   const [saved, setSaved] = useState<Card[]>([]);
+  const [collection, setCollection] = useState("");
   const [type, setType] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
@@ -102,12 +123,15 @@ export function StartPage({ initialView, onOpen }: {
   const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const query = search.trim().toLowerCase();
-  const filtering = !!(query || type);
-  const sections = inLibrary ? librarySections : homeSections;
+  const filtering = !!(query || type || collection);
+  const sections = inLibrary ? librarySections : filtering
+    ? [...homeSections, { id: "collections", title: "Library templates", icon: LayoutGrid }]
+    : homeSections;
   // Show recent additions until there is local history. Search each template once.
   const suggestions = !inLibrary && !recent.length && !filtering ? latestTemplates() : [];
   const cards = inLibrary ? [...saved, ...libraryTemplates] : [...recent, ...suggestions, ...templates];
   const matches = cards.filter(card =>
+    matchesCollection(collection, card.collection) &&
     (!type || card.mode === type) && card.name.toLowerCase().includes(query));
 
   useEffect(() => {
@@ -124,6 +148,7 @@ export function StartPage({ initialView, onOpen }: {
   function clearFilters() {
     setSearch("");
     setType("");
+    setCollection("");
   }
 
   function navigate(next: StartView) {
@@ -171,6 +196,27 @@ export function StartPage({ initialView, onOpen }: {
               <input type="search" aria-label="Search models" placeholder="Search models" value={search}
                 onChange={e => setSearch(e.target.value)} />
             </label>
+            {inLibrary && (
+              <label className="collection-filter">
+                <select aria-label="Filter by collection" value={collection} onChange={e => setCollection(e.target.value)}>
+                  <option value="">All collections</option>
+                  {collectionGroups.map(group =>
+                    <option key={group.id} value={group.id}>All {group.title.toLowerCase()}</option>)}
+                  {collectionGroups.map(group => (
+                    <optgroup key={group.id} label={group.title}>
+                      {group.collections.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+                    </optgroup>
+                  ))}
+                  <optgroup label="Everyday collections">
+                    {collections.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+                  </optgroup>
+                  <optgroup label="Starter templates">
+                    {homeSections.filter(({ id }) => id !== "recent").map(({ id, title }) =>
+                      <option key={id} value={id}>{title}</option>)}
+                  </optgroup>
+                </select>
+              </label>
+            )}
             <label>
               <ListFilter size={17} />
               <select aria-label="Filter by type" value={type} onChange={e => setType(e.target.value)}>
@@ -206,7 +252,7 @@ export function StartPage({ initialView, onOpen }: {
                   : "Your last 10 models will appear here when you open or save them."}</p>}
                 {items.map(card => {
                   const Shape = card.mode === "grid" ? Grid2X2 : card.mode === "custom" ? DraftingCompass : Box;
-                  return (
+                  const button = (
                     <button className="model-card" key={card.id} title={card.name}
                       onClick={() => open(card.load)}>
                       <span className="card-preview">
@@ -222,6 +268,17 @@ export function StartPage({ initialView, onOpen }: {
                         <ArrowUpRight size={17} />
                       </span>
                     </button>
+                  );
+                  if (!inLibrary || !card.parts) return button;
+                  return (
+                    <div className="multipart-card" key={card.id}>
+                      {button}
+                      <a href={card.parts} download={card.name + " parts.zip"}
+                        aria-label={"Download extra parts for " + card.name}
+                        title="Extra STL parts for the original template dimensions">
+                        <Download size={15} /> Extra parts
+                      </a>
+                    </div>
                   );
                 })}
               </div>

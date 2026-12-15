@@ -1,0 +1,117 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Adhesive hook refill file",
+  "timestamp": "2026-12-15T00:00:00.030Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 3,
+        "rows": 2,
+        "units": 7,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "walls": {
+          "front": {
+            "kind": "cutout",
+            "width": 97,
+            "depth": 22,
+            "offset": 0,
+            "angle": 5,
+            "topRadius": 3,
+            "bottomRadius": 3
+          }
+        },
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          },
+          {
+            "kind": "front"
+          },
+          {
+            "id": "rib-0-64",
+            "kind": "partition",
+            "partition": {
+              "direction": "front-back",
+              "position": 64,
+              "enabled": true
+            }
+          },
+          {
+            "id": "rib-1-24",
+            "kind": "partition",
+            "partition": {
+              "direction": "left-right",
+              "position": 24,
+              "enabled": true,
+              "height": 32,
+              "heightMode": "custom"
+            }
+          },
+          {
+            "id": "rib-1-56",
+            "kind": "partition",
+            "partition": {
+              "direction": "left-right",
+              "position": 56,
+              "enabled": true,
+              "height": 36,
+              "heightMode": "custom"
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

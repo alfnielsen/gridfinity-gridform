@@ -1,0 +1,257 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Side cutter nest",
+  "timestamp": "2026-12-15T08:00:00.058Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 4,
+        "rows": 2,
+        "units": 4,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Cutting head profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -77,
+            "y": 0,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 25.495097567963924,
+                "angle": -41.82016988013577,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 27.16615541441225,
+                "angle": 6.34019174590991,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 28,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "line",
+                "length": 27.16615541441225,
+                "angle": 173.6598082540901,
+                "constraint": "angle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 20,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Cutting head"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Insulated grips profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "path",
+            "x": -39,
+            "y": -2,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 111.01801655587259,
+                "angle": -7.765166018425334,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 10.816653826391969,
+                "angle": -56.309932474020215,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 10.816653826391969,
+                "angle": -123.69006752597979,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 111.01801655587259,
+                "angle": 172.23483398157467,
+                "constraint": "angle"
+              }
+            ]
+          },
+          {
+            "id": "sketch-1-1",
+            "kind": "path",
+            "x": -39,
+            "y": 2,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 111.01801655587259,
+                "angle": 7.765166018425334,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 10.816653826391969,
+                "angle": 56.309932474020215,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 10.816653826391969,
+                "angle": 123.69006752597979,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 111.01801655587259,
+                "angle": -172.23483398157467,
+                "constraint": "angle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 15,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Insulated grips"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Finger recess profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": 23,
+            "y": 0,
+            "radius": 29
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 14,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Finger recess"
+      }
+    ]
+  }
+}

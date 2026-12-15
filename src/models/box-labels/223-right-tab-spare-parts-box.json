@@ -1,0 +1,80 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Right tab spare parts box",
+  "timestamp": "2026-12-15T08:53:00.077Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 3,
+        "rows": 2,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": true,
+        "scoop": false,
+        "topEdge": "stackable",
+        "tabWidth": "right",
+        "boxFeatures": [
+          {
+            "kind": "label"
+          },
+          {
+            "id": "rib-0-66",
+            "kind": "partition",
+            "name": "Column 66%",
+            "partition": {
+              "direction": "front-back",
+              "position": 66,
+              "enabled": true,
+              "heightMode": "tab"
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": []
+  }
+}

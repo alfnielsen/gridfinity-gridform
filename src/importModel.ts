@@ -176,9 +176,13 @@ export function parseModel(json: string): GridformModelFile {
   let value;
   try { value = JSON.parse(json); }
   catch { throw Error("Couldn’t read this file. Choose a valid JSON file."); }
-  if (value?.format !== "gridform-model")
+  return validateModel(value);
+}
+
+export function validateModel(value: unknown): GridformModelFile {
+  if (!value || typeof value !== "object" || !("format" in value) || value.format !== "gridform-model")
     throw Error("Choose a Gridform model exported as JSON.");
-  if (value.version !== 1)
+  if (!("version" in value) || value.version !== 1)
     throw Error("Unsupported Gridform file version. Expected version 1.");
   const result = file.safeParse(value);
   if (!result.success) {

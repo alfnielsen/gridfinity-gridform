@@ -1,0 +1,164 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Rubber band organizer",
+  "timestamp": "2026-12-15T00:00:00.072Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "wallThickness": 2,
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "kind": "walls"
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "profile-0",
+          "kind": "sketch",
+          "name": "Short band posts profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-0-0",
+              "kind": "circle",
+              "x": -15.5,
+              "y": -20,
+              "radius": 5.5
+            },
+            {
+              "id": "profile-0-1",
+              "kind": "circle",
+              "x": 15.5,
+              "y": -20,
+              "radius": 5.5
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 31,
+          "sketch": "profile-0",
+          "id": "feature-0",
+          "name": "Short band posts"
+        },
+        {
+          "id": "profile-1",
+          "kind": "sketch",
+          "name": "Long band posts profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "profile-1-0",
+              "kind": "circle",
+              "x": -31,
+              "y": 17,
+              "radius": 6.5
+            },
+            {
+              "id": "profile-1-1",
+              "kind": "circle",
+              "x": 31,
+              "y": 17,
+              "radius": 6.5
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 40,
+          "sketch": "profile-1",
+          "id": "feature-1",
+          "name": "Long band posts"
+        }
+      ]
+    }
+  }
+}

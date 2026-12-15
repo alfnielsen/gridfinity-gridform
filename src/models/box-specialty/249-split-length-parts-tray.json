@@ -1,0 +1,136 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Split length parts tray",
+  "timestamp": "2026-12-15T08:53:00.051Z",
+  "project": {
+    "mode": "box",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 4,
+        "rows": 2,
+        "units": 4,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "boxFeatures": [
+          {
+            "kind": "edge"
+          },
+          {
+            "id": "rib-1-50",
+            "kind": "partition",
+            "name": "Row 50%",
+            "partition": {
+              "direction": "left-right",
+              "position": 50,
+              "enabled": true
+            }
+          }
+        ]
+      },
+      "custom": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [],
+    "moduleSteps": {
+      "box": [
+        {
+          "id": "sketch-0",
+          "kind": "sketch",
+          "name": "Short bay dividers profile",
+          "face": {
+            "index": 0,
+            "origin": [
+              0,
+              0,
+              6.800000000000001
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "surfaceZ": 6.800000000000001,
+            "boxSurface": true
+          },
+          "outline": [],
+          "entities": [
+            {
+              "id": "sketch-0-0",
+              "kind": "rect",
+              "x": -40,
+              "y": -20,
+              "width": 2,
+              "height": 40
+            },
+            {
+              "id": "sketch-0-1",
+              "kind": "rect",
+              "x": 0,
+              "y": -20,
+              "width": 2,
+              "height": 40
+            },
+            {
+              "id": "sketch-0-2",
+              "kind": "rect",
+              "x": 40,
+              "y": -20,
+              "width": 2,
+              "height": 40
+            }
+          ]
+        },
+        {
+          "kind": "extrude",
+          "depth": 20,
+          "sketch": "sketch-0",
+          "id": "feature-0",
+          "name": "Short bay dividers"
+        }
+      ]
+    }
+  }
+}

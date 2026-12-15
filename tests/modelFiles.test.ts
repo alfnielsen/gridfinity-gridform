@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { collectionGroups, matchesCollection } from "../src/templateCollections";
 import { initialProject, type Sketch } from "../src/model";
 import { newGridFeature, gridFeatureNames, type GridKind } from "../src/gridFeatures";
 import { boxFeatureChange, boxKinds } from "../src/boxFeatures";
@@ -233,3 +234,43 @@ test("type filtering works without a local snapshot, including legacy history-on
     data.set(key, JSON.stringify({ name: model.name, mode: "box" }));
     expect((await libraryModels())[0].mode).toBe("box");
   }));
+
+test("numbered templates match their catalogs, filters and previews", async () => {
+  const names = new Set<string>();
+  const designs = new Set<string>();
+  const practical = await Bun.file("docs/gridfinity-model-ideas.md").text();
+  const tools = await Bun.file("docs/tool-holders.md").text();
+  const storage = await Bun.file("docs/boxes-and-grids.md").text();
+  const numbers: number[] = [];
+  const counts = new Map<string, number>();
+  for (const path of new Bun.Glob("src/models/*/???-*.json").scanSync(".")) {
+    const [, , section, filename] = path.split("/");
+    const number = Number(filename.slice(0, 3));
+    const { name, project } = parseModel(await Bun.file(path).text());
+    const { cols, rows } = project.presets[project.mode];
+    const tool = matchesCollection("tool-holders", section);
+    const box = matchesCollection("box-designs", section);
+    const grid = matchesCollection("grid-designs", section);
+    expect(tool).toBe(number > 100 && number <= 200);
+    expect(box).toBe(number > 200 && number <= 250);
+    expect(grid).toBe(number > 250 && number <= 300);
+    if (box || grid) expect(project.mode).toBe(box ? "box" : "grid");
+    const catalog = tool ? tools : box || grid ? storage : practical;
+    expect(catalog).toContain(`| ${number} | ${name} | ${cols} × ${rows} |`);
+    expect(catalog).toContain(`(../${path})`);
+    counts.set(section, (counts.get(section) ?? 0) + 1);
+    if (tool) {
+      expect(project.steps.some(step => step.kind === "cut" || step.kind === "extrude")).toBe(true);
+    }
+    const preview = await Bun.file(path.replace(/\.json$/, ".webp")).slice(8, 12).text();
+    expect(preview).toBe("WEBP");
+    numbers.push(number);
+    names.add(name);
+    designs.add(JSON.stringify(project));
+  }
+  for (const group of collectionGroups)
+    for (const [section] of group.collections) expect(counts.get(section)).toBe(10);
+  expect(numbers.sort((a, b) => a - b)).toEqual(Array.from({ length: 300 }, (_, i) => i + 1));
+  expect(names.size).toBe(300);
+  expect(designs.size).toBe(300);
+});

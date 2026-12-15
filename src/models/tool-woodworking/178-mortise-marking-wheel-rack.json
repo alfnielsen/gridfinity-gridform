@@ -1,0 +1,270 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Mortise marking wheel rack",
+  "timestamp": "2026-12-15T08:00:00.022Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 3,
+        "rows": 2,
+        "units": 2,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Wheel bosses profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            14
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 14,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "circle",
+            "x": -39,
+            "y": 14,
+            "radius": 2.5
+          },
+          {
+            "id": "sketch-0-1",
+            "kind": "circle",
+            "x": 0,
+            "y": 14,
+            "radius": 2.5
+          },
+          {
+            "id": "sketch-0-2",
+            "kind": "circle",
+            "x": 39,
+            "y": 14,
+            "radius": 2.5
+          }
+        ]
+      },
+      {
+        "kind": "extrude",
+        "depth": 20,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Wheel bosses"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Wheel pads profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            14
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 14,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "circle",
+            "x": -39,
+            "y": 14,
+            "radius": 14.5
+          },
+          {
+            "id": "sketch-1-1",
+            "kind": "circle",
+            "x": 0,
+            "y": 14,
+            "radius": 14.5
+          },
+          {
+            "id": "sketch-1-2",
+            "kind": "circle",
+            "x": 39,
+            "y": 14,
+            "radius": 14.5
+          }
+        ]
+      },
+      {
+        "kind": "extrude",
+        "depth": 4,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Wheel pads"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Burnisher notches profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            14
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 14,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": -42,
+            "y": -33,
+            "radius": 4.5
+          },
+          {
+            "id": "sketch-2-1",
+            "kind": "circle",
+            "x": 42,
+            "y": -33,
+            "radius": 4.5
+          },
+          {
+            "id": "sketch-2-2",
+            "kind": "circle",
+            "x": -42,
+            "y": -13,
+            "radius": 4.5
+          },
+          {
+            "id": "sketch-2-3",
+            "kind": "circle",
+            "x": 42,
+            "y": -13,
+            "radius": 4.5
+          }
+        ]
+      },
+      {
+        "kind": "extrude",
+        "depth": 17,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Burnisher notches"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "Burnisher rests profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            14
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 14,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "rect",
+            "x": -42,
+            "y": -23,
+            "width": 10,
+            "height": 22
+          },
+          {
+            "id": "sketch-3-1",
+            "kind": "rect",
+            "x": 42,
+            "y": -23,
+            "width": 10,
+            "height": 22
+          }
+        ]
+      },
+      {
+        "kind": "extrude",
+        "depth": 7,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "Burnisher rests"
+      }
+    ]
+  }
+}

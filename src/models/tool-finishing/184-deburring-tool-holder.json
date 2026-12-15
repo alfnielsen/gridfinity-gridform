@@ -1,0 +1,382 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Deburring tool holder",
+  "timestamp": "2026-12-15T08:00:00.016Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 5,
+        "rows": 2,
+        "units": 4,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Handle profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -82,
+            "y": -5.5,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 96,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 13,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 5,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 13,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 96,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 13,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 5,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 13,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 21,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Handle"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Swivel stem profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "path",
+            "x": 30,
+            "y": 4,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 56,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 56,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 2,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 5,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 13,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Swivel stem"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Curved end profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": 83,
+            "y": 13,
+            "radius": 12.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 14,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Curved end"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "Spare inserts profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "circle",
+            "x": -57.5,
+            "y": -25,
+            "radius": 2.5
+          },
+          {
+            "id": "sketch-3-1",
+            "kind": "circle",
+            "x": -34.5,
+            "y": -25,
+            "radius": 2.5
+          },
+          {
+            "id": "sketch-3-2",
+            "kind": "circle",
+            "x": -11.5,
+            "y": -25,
+            "radius": 2.5
+          },
+          {
+            "id": "sketch-3-3",
+            "kind": "circle",
+            "x": 11.5,
+            "y": -25,
+            "radius": 2.5
+          },
+          {
+            "id": "sketch-3-4",
+            "kind": "circle",
+            "x": 34.5,
+            "y": -25,
+            "radius": 2.5
+          },
+          {
+            "id": "sketch-3-5",
+            "kind": "circle",
+            "x": 57.5,
+            "y": -25,
+            "radius": 2.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 17,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "Spare inserts"
+      },
+      {
+        "id": "sketch-4",
+        "kind": "sketch",
+        "name": "Finger recess profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            28
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 28,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-4-0",
+            "kind": "circle",
+            "x": -21,
+            "y": 10,
+            "radius": 23.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 17,
+        "sketch": "sketch-4",
+        "id": "feature-4",
+        "name": "Finger recess"
+      }
+    ]
+  }
+}

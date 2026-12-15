@@ -1,0 +1,367 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "End nipper cradle",
+  "timestamp": "2026-12-15T08:00:00.053Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 5,
+        "rows": 2,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "End jaws profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "path",
+            "x": -86,
+            "y": -29,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 26,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 38,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 26,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 38,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 24,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "End jaws"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Joint profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "circle",
+            "x": -45,
+            "y": 0,
+            "radius": 20.5
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 28,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Joint"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Grips profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "path",
+            "x": -44,
+            "y": -1,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 135.5322839769182,
+                "angle": -5.07960786001457,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 12.529964086141668,
+                "angle": -61.38954033403479,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 12.529964086141668,
+                "angle": -118.61045966596521,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 135.5322839769182,
+                "angle": 174.9203921399854,
+                "constraint": "angle"
+              }
+            ]
+          },
+          {
+            "id": "sketch-2-1",
+            "kind": "path",
+            "x": -44,
+            "y": 1,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 135.5322839769182,
+                "angle": 5.07960786001457,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 12.529964086141668,
+                "angle": 61.38954033403479,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 12.529964086141668,
+                "angle": 118.61045966596521,
+                "constraint": "angle"
+              },
+              {
+                "kind": "line",
+                "length": 135.5322839769182,
+                "angle": -174.9203921399854,
+                "constraint": "angle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 18,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Grips"
+      },
+      {
+        "id": "sketch-3",
+        "kind": "sketch",
+        "name": "Grip access profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-3-0",
+            "kind": "path",
+            "x": 19,
+            "y": -44,
+            "segments": [
+              {
+                "kind": "line",
+                "length": 18,
+                "angle": 0,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": -90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 68,
+                "angle": 90,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 0,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 18,
+                "angle": 180,
+                "constraint": "horizontal"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 90,
+                "sweep": 90
+              },
+              {
+                "kind": "line",
+                "length": 68,
+                "angle": 270,
+                "constraint": "vertical"
+              },
+              {
+                "kind": "arc",
+                "radius": 10,
+                "angle": 180,
+                "sweep": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 14,
+        "sketch": "sketch-3",
+        "id": "feature-3",
+        "name": "Grip access"
+      }
+    ]
+  }
+}

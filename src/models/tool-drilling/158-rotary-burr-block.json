@@ -1,0 +1,364 @@
+{
+  "format": "gridform-model",
+  "version": 1,
+  "name": "Rotary burr block",
+  "timestamp": "2026-12-15T08:00:00.042Z",
+  "project": {
+    "mode": "custom",
+    "presets": {
+      "grid": {
+        "cols": 3,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false
+      },
+      "box": {
+        "cols": 2,
+        "rows": 2,
+        "units": 3,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "stackable"
+      },
+      "custom": {
+        "cols": 3,
+        "rows": 2,
+        "units": 5,
+        "offsets": {
+          "left": 0,
+          "right": 0,
+          "front": 0,
+          "back": 0
+        },
+        "fill": "solid",
+        "magnets": false,
+        "screws": false,
+        "label": false,
+        "scoop": false,
+        "topEdge": "flat",
+        "surfaceOffset": 0
+      }
+    },
+    "steps": [
+      {
+        "id": "sketch-0",
+        "kind": "sketch",
+        "name": "Fine shanks profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-0-0",
+            "kind": "circle",
+            "x": -52,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-1",
+            "kind": "circle",
+            "x": -39,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-2",
+            "kind": "circle",
+            "x": -26,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-3",
+            "kind": "circle",
+            "x": -13,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-4",
+            "kind": "circle",
+            "x": 0,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-5",
+            "kind": "circle",
+            "x": 13,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-6",
+            "kind": "circle",
+            "x": 26,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-7",
+            "kind": "circle",
+            "x": 39,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-8",
+            "kind": "circle",
+            "x": 52,
+            "y": -22,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-9",
+            "kind": "circle",
+            "x": -52,
+            "y": -4,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-10",
+            "kind": "circle",
+            "x": -39,
+            "y": -4,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-11",
+            "kind": "circle",
+            "x": -26,
+            "y": -4,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-12",
+            "kind": "circle",
+            "x": -13,
+            "y": -4,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-13",
+            "kind": "circle",
+            "x": 0,
+            "y": -4,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-14",
+            "kind": "circle",
+            "x": 13,
+            "y": -4,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-15",
+            "kind": "circle",
+            "x": 26,
+            "y": -4,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-16",
+            "kind": "circle",
+            "x": 39,
+            "y": -4,
+            "radius": 1.8
+          },
+          {
+            "id": "sketch-0-17",
+            "kind": "circle",
+            "x": 52,
+            "y": -4,
+            "radius": 1.8
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 23,
+        "sketch": "sketch-0",
+        "id": "feature-0",
+        "name": "Fine shanks"
+      },
+      {
+        "id": "sketch-1",
+        "kind": "sketch",
+        "name": "Large shanks profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-1-0",
+            "kind": "circle",
+            "x": -50,
+            "y": 21,
+            "radius": 3.25
+          },
+          {
+            "id": "sketch-1-1",
+            "kind": "circle",
+            "x": -30,
+            "y": 21,
+            "radius": 3.25
+          },
+          {
+            "id": "sketch-1-2",
+            "kind": "circle",
+            "x": -10,
+            "y": 21,
+            "radius": 3.25
+          },
+          {
+            "id": "sketch-1-3",
+            "kind": "circle",
+            "x": 10,
+            "y": 21,
+            "radius": 3.25
+          },
+          {
+            "id": "sketch-1-4",
+            "kind": "circle",
+            "x": 30,
+            "y": 21,
+            "radius": 3.25
+          },
+          {
+            "id": "sketch-1-5",
+            "kind": "circle",
+            "x": 50,
+            "y": 21,
+            "radius": 3.25
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 28,
+        "sketch": "sketch-1",
+        "id": "feature-1",
+        "name": "Large shanks"
+      },
+      {
+        "id": "sketch-2",
+        "kind": "sketch",
+        "name": "Burr shoulders profile",
+        "face": {
+          "index": 0,
+          "origin": [
+            0,
+            0,
+            35
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "surfaceZ": 35,
+          "boxSurface": true
+        },
+        "outline": [],
+        "entities": [
+          {
+            "id": "sketch-2-0",
+            "kind": "circle",
+            "x": -50,
+            "y": 21,
+            "radius": 8
+          },
+          {
+            "id": "sketch-2-1",
+            "kind": "circle",
+            "x": -30,
+            "y": 21,
+            "radius": 8
+          },
+          {
+            "id": "sketch-2-2",
+            "kind": "circle",
+            "x": -10,
+            "y": 21,
+            "radius": 8
+          },
+          {
+            "id": "sketch-2-3",
+            "kind": "circle",
+            "x": 10,
+            "y": 21,
+            "radius": 8
+          },
+          {
+            "id": "sketch-2-4",
+            "kind": "circle",
+            "x": 30,
+            "y": 21,
+            "radius": 8
+          },
+          {
+            "id": "sketch-2-5",
+            "kind": "circle",
+            "x": 50,
+            "y": 21,
+            "radius": 8
+          }
+        ]
+      },
+      {
+        "kind": "cut",
+        "depth": 7,
+        "sketch": "sketch-2",
+        "id": "feature-2",
+        "name": "Burr shoulders"
+      }
+    ]
+  }
+}
