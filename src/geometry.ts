@@ -1,4 +1,5 @@
 import { buildStock } from "./partGeometry";
+import { angledPocketTool } from "./pocket";
 import { findFinishEdge, finishEdges } from "./finishEdges";
 import { expandSketch, projectEdge } from "./sketchGenerators";
 import { hookArcs } from "./handleHook";
@@ -28,6 +29,7 @@ import {
 } from "replicad";
 import {
   stepsFor,
+  angledPocket,
   boxSettings,
   defaultFont,
   letteringColor,
@@ -707,9 +709,9 @@ export function buildModel(
         const entry = s.kind === "cut" ? source.range[1] : source.range[0];
         const start = source.plane.translate(source.plane.zDir.multiply(entry));
         const end = s.kind === "cut" ? -s.depth : s.depth;
-        const tool = source.profile
-          .sketchOnPlane(start)
-          .extrude(end - entry) as Shape3D;
+        const tool = s.kind === "cut" && s.pocket && angledPocket(s.pocket)
+          ? angledPocketTool(source.profile, source.plane, entry, s.depth, s.pocket)
+          : source.profile.sketchOnPlane(start).extrude(end - entry) as Shape3D;
         const add=s.kind==="extrude";
         tools.set(s.id,{solid:tool,add});
         applyTool(tool,add,`Extrusion ${index + 1}`);

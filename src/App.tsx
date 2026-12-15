@@ -40,6 +40,7 @@ import { ExportMenu, formatName, type ExportFormat } from "./ExportMenu";
 import { downloadModel } from "./modelFile";
 import { ModelControls, useModelMetadata } from "./ModelControls";
 import { numberField } from "./numberField";
+import { PocketFields } from "./PocketFields";
 import { WallEditor } from "./WallEditor";
 import { SideFields } from "./SideFields";
 import { noOffset } from "./gridFeatures";
@@ -80,6 +81,7 @@ import {
   type Mode,
   type ModelMesh,
   type Operation,
+  type PocketSettings,
   type Params,
   type Project,
   type Sketch,
@@ -729,6 +731,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     op: "cut" | "extrude" | "none",
     depth: number,
     revisions: Revision<Sketch>[],
+    pocket?: PocketSettings,
   ) {
     const replaceSketch = (value: Sketch) =>
       operations.some((e) => e.id === value.id)
@@ -742,7 +745,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     if (!changes.length && !editing)
       changes.push({ label: "Add sketch", value: withSteps(doc, steps) });
     if (op !== "none") {
-      const operation = { id: uid(), kind: op, sketch: s.id, depth };
+      const operation = { id: uid(), kind: op, sketch: s.id, depth, pocket };
       changes.push({
         label: "Add " + stepName(op).toLowerCase(),
         value: withSteps(doc, [...steps, operation]),
@@ -1770,6 +1773,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                       depth => editFeature({ ...feature, depth }, "Depth · " + depth + " mm"),
                       0.05, Number.MAX_SAFE_INTEGER, !!bindings?.some(v => v.target?.label === "Depth"),
                     )}
+                    {feature.kind === "cut" && <PocketFields value={feature.pocket}
+                      onChange={(pocket, label) => editFeature({ ...feature, pocket }, label)} />}
                     <div className="feature-actions">
                       {pending&&<button className="secondary" onClick={() => setFeature(null)}>Cancel</button>}
                       {editing && !usesSketch(items,feature.id) && (

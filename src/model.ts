@@ -3,7 +3,7 @@ export { rad, segmentAt, isStandalone, canFormProfile, isProfile, hasSketchProfi
 import type { ShapeMesh } from "replicad";
 import type {
   BottomRecess, EdgeRef, Entity, FaceRef, GridformProject as Project, LabelFont,
-  LabelLettering, Params, Partition, Pt, Relation, Sketch, Step, Vec,
+  LabelLettering, Params, Partition, PocketSettings, Pt, Relation, Sketch, Step, Vec,
 } from "./gridform-model";
 export type * from "./gridform-model";
 export type { GridformProject as Project } from "./gridform-model";
@@ -171,6 +171,19 @@ export const cross = (a: Vec, b: Vec): Vec => [
   a[0] * b[1] - a[1] * b[0],
 ];
 export const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export function angledPocket(pocket?: PocketSettings) {
+  return (pocket?.cutAngle ?? 90) !== 90 || !!pocket?.floorAngle;
+}
+
+// Travel in world coordinates per mm of depth normal to the sketch.
+export function pocketTravel(normal: Vec, pocket?: PocketSettings): Vec {
+  const u = planeX(normal), v = cross(normal, u);
+  const direction = rad(pocket?.cutDirection ?? 0);
+  const offset = Math.tan(rad(90 - (pocket?.cutAngle ?? 90)));
+  return normal.map((n, i) =>
+    offset * (u[i] * Math.cos(direction) + v[i] * Math.sin(direction)) - n,
+  ) as Vec;
+}
 export const stackingLipHeight = 3.8;
 export const stepName = (kind: Step["kind"]) =>
   ({

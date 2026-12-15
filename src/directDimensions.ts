@@ -22,6 +22,7 @@ import {
   maxSurfaceOffset,
   round,
   dot,
+  pocketTravel,
   stepsFor,
   type Step,
   type ModelMesh,
@@ -215,7 +216,7 @@ export function directDimensions(
       const source = stepsFor(doc).find((s) => s.id === step.sketch);
       if (source?.kind !== "sketch" || source.suppressed) return result;
       const face = mesh?.resolvedSketches?.[step.sketch]?.face ?? source.face;
-      const axis = scale(face.normal, step.kind === "cut" ? -1 : 1);
+      const axis = step.kind === "cut" ? pocketTravel(face.normal, step.pocket) : face.normal;
       const lines = mesh?.features?.profiles[step.sketch] ?? [];
       const anchor: Vec = [...face.origin];
       if (lines.length) {

@@ -1,5 +1,6 @@
 import { buildModel } from "../geometry";
 import {
+  angledPocket,
   boxSettings,
   dot,
   stepsFor,
@@ -97,6 +98,8 @@ export async function exportSolidCraft(project: Project) {
       );
     } else if ("sketch" in step) {
       const cut = step.kind === "cut";
+      if (cut && angledPocket(step.pocket))
+        throw Error("Angled pockets cannot be exported as native SolidCraft extrusions. Use STEP for the solid or JSON for the editable project.");
       const depth = params.bindings.get(step.id)?.has("Depth")
         ? field("Depth", step.depth)
         : design.parameter(cut ? "PocketDepth" : "ExtrusionHeight", step.depth);

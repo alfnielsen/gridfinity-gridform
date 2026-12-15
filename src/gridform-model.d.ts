@@ -445,6 +445,17 @@ export type Sketch = {
   generators?: SketchGenerator[];
 };
 
+/** Angles in degrees. Directions run from sketch +X towards +Y. */
+export type PocketSettings = {
+  /** From the sketch plane, 90 for a perpendicular cut. */
+  cutAngle?: number;
+  cutDirection?: number;
+  /** Positive slopes descend in floorDirection about the displaced profile center. */
+  floorAngle?: number;
+  floorDirection?: number;
+  clearAbove?: boolean;
+};
+
 /** Solid operations refer to earlier steps by ID. */
 export type Operation = {
   name?: string;
@@ -453,6 +464,7 @@ export type Operation = {
   kind: "cut" | "extrude";
   sketch: string;
   depth: number;
+  pocket?: PocketSettings;
 };
 export type Finish = {
   name?: string;

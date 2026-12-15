@@ -34,6 +34,7 @@ import {
   type Entity,
   type Mode,
   type Params,
+  type PocketSettings,
   type SketchVariable,
   type SketchGenerator,
   type Boundary,
@@ -93,6 +94,7 @@ import { SketchParametersDialog } from "./SketchParametersDialog";
 import { circleLinePair, circularSize, smartDimension } from "./smartDimension";
 import { HistoryControls } from "./HistoryControls";
 import { numberField } from "./numberField";
+import { PocketFields } from "./PocketFields";
 import { FontField } from "./FontField";
 import {
   startHistory,
@@ -270,6 +272,7 @@ type SketchDraft = Pick<Sketch, "entities" | "mirrorAxis" | "referenceImage"> & 
   generators: SketchGenerator[];
   op: "cut" | "extrude" | "none";
   depth: number;
+  pocket?: PocketSettings;
   snap: boolean;
 };
 
@@ -295,6 +298,7 @@ export function SketchEditor({
     op: "cut" | "extrude" | "none",
     depth: number,
     revisions: Revision<Sketch>[],
+    pocket?: PocketSettings,
   ) => void;
   editing: boolean;
   requiresProfile: boolean;
@@ -2740,6 +2744,8 @@ export function SketchEditor({
                     0.05,
                     500,
                   )}
+                {op === "cut" && <PocketFields value={draft.pocket}
+                  onChange={(pocket, label) => change(label, { pocket })} />}
               </>
             )}
             <div className="sketch-actions">
@@ -2804,6 +2810,7 @@ export function SketchEditor({
                     op,
                     depth,
                     revisions,
+                    op === "cut" ? draft.pocket : undefined,
                   );
                 }}
               >
