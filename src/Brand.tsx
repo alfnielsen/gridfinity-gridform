@@ -11,12 +11,7 @@ type Props = {
 };
 
 function VersionSwitch({ canSwitchVersion }: Pick<Props, "canSwitchVersion">) {
-  if (!otherVersion) return (
-    <>
-      <div className="brand-divider" />
-      <span className="product">Gridfinity Designer</span>
-    </>
-  );
+  if (!otherVersion) return null;
 
   return (
     <nav className="version-switch" aria-label="Gridform version">
