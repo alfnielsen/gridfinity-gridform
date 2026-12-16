@@ -872,6 +872,20 @@ function createView(
       const m = preview ?? source;
       surface.geometry.dispose();
       surface.geometry = surfaceGeometry(m.frame ?? m);
+      const coloredLayout = source.layout?.some(part => part.color) ?? false;
+      if (plastic.vertexColors !== coloredLayout) {
+        plastic.vertexColors = coloredLayout;
+        plastic.needsUpdate = true;
+      }
+      plastic.color.set(coloredLayout ? "#ffffff" : m.color ?? bodyColor);
+      if (coloredLayout) {
+        const colors = new Float32Array(source.vertices.length);
+        for (const part of source.layout!) {
+          const color = new T.Color(part.color ?? bodyColor);
+          for (let i = part.start; i < part.end; i++) color.toArray(colors, 3 * source.triangles[i]);
+        }
+        surface.geometry.setAttribute("color", new T.BufferAttribute(colors, 3));
+      }
       for (const pane of panes.children) (pane as T.Mesh).geometry.dispose();
       panes.clear();
       for (const pane of m.panes ?? [])

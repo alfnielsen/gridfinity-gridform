@@ -38,7 +38,7 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run build
-      - name: Build the main preview
+      - name: Build the preview
         working-directory: preview
         env:
           VITE_GRIDFORM_CHANNEL: main
@@ -47,7 +47,17 @@ jobs:
           bun run build
       # Each Pages deployment replaces the entire site.
       - name: Assemble both versions
-        run: mv -T preview/dist stable/dist/main
+        run: |
+          mv -T preview/dist stable/dist/preview
+          # Older releases and bookmarks still point to /main/.
+          mkdir -p stable/dist/main
+          cat > stable/dist/main/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <meta http-equiv="refresh" content="0;url=../preview/">
+          <title>Gridform · Preview</title>
+          <a href="../preview/">Open Preview</a>
+          HTML
       - uses: actions/upload-pages-artifact@v5
         with:
           path: stable/dist

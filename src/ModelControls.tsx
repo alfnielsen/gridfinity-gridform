@@ -1,3 +1,4 @@
+import { importTypes, partFile } from "./importParts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Box, Check, ChevronDown, Plus, Save, SaveAll, Tags, Trash2, Upload, X } from "lucide-react";
@@ -32,6 +33,7 @@ type Props = {
   model: Model;
   history: Model["history"];
   onOpen: (model: Model) => void;
+  onImportPart: (file: File) => void;
   onStatus: (status: string) => void;
   onSwitching: (switching: boolean) => void;
   hidden: boolean;
@@ -39,7 +41,7 @@ type Props = {
 };
 
 export function ModelControls({
-  model, metadata, history, onOpen, onStatus, onSwitching, hidden, disabled,
+  model, metadata, history, onOpen, onImportPart, onStatus, onSwitching, hidden, disabled,
 }: Props) {
   const { id, timestamp } = model;
   const mode = history.entries[history.index].value.mode;
@@ -223,12 +225,13 @@ export function ModelControls({
           <SaveAll />Save As
         </button>
         <TagEditor tags={tags} onSave={setTags} disabled={disabled} />
-        <button disabled={disabled} aria-label="Import JSON" title="Import model from JSON"
+        <button disabled={disabled} title="Open a JSON model or add STEP, STL or 3MF parts"
           onClick={() => file.current?.click()}><Upload />Import</button>
-        <input ref={file} type="file" hidden accept=".json,application/json" onChange={e => {
+        <input ref={file} type="file" hidden accept={importTypes} onChange={e => {
           const selected = e.target.files?.[0];
           e.target.value = "";
-          if (selected) switchTo(() => importModel(selected));
+          if (selected && partFile(selected)) onImportPart(selected);
+          else if (selected) switchTo(() => importModel(selected));
         }} />
         <button disabled={disabled || blank} aria-label="Delete model" title="Delete model"
           onClick={remove}><Trash2 />Delete</button>

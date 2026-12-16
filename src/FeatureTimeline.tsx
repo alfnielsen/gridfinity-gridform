@@ -59,7 +59,7 @@ export function timelineItems(doc: Project, draft?: Step): TimelineItem[] {
       id: "base",
       title: p.baseName || (doc.stock ? stockNames[doc.stock.kind] : titles[mode]),
       icon: mode === "grid" && !doc.stock ? Grid2X2 : Box,
-      detail: doc.stock ? "Part dimensions" :
+      detail: doc.stock?.kind === "imported" ? "Placement" : doc.stock ? "Part dimensions" :
         p.cols +
         " × " +
         p.rows +

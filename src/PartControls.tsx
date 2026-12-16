@@ -1,6 +1,6 @@
 import { Field, type Topic } from "./help/Field";
 import { useRef, useState } from "react";
-import { Boxes, ChevronRight, Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { Boxes, ChevronRight, Copy, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { initialProject, round, type ModelMesh, type ModelPart, type PartStock, type Project, type OpeningPattern } from "./model";
 import { allBodies, newPart, stockBody } from "./modelParts";
 import { stockNames, stockError } from "./partStock";
@@ -27,14 +27,16 @@ type Props = {
   selected: string | null;
   select: (id: string | null) => void;
   disabled: boolean;
+  onImportPart: (file: File) => void;
   change: (parts: ModelPart[], label: string) => void;
 };
 
-export function PartControls({ project, selected, select, disabled, change }: Props) {
+export function PartControls({ project, selected, select, disabled, change, onImportPart }: Props) {
   const parts = project.parts ?? [];
   const bodies = allBodies(project);
   const index = bodies.findIndex(p => p.id === selected);
   const current = bodies[index];
+  const file = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -84,6 +86,18 @@ export function PartControls({ project, selected, select, disabled, change }: Pr
         else change(parts.map(p => p.id === selected ? { ...p, name: name.trim() } : p), "Rename part");
       }}>
         <header><h2 id="part-title">{adding ? "Add part" : current?.name}</h2></header>
+        {adding && <>
+          <button type="button" className="secondary import-part" onClick={() => file.current?.click()}>
+            <Upload size={15} />Import STEP, STL or 3MF
+          </button>
+          <input ref={file} type="file" hidden accept=".step,.stp,.stl,.3mf" onChange={e => {
+            const selected = e.target.files?.[0];
+            e.target.value = "";
+            if (!selected) return;
+            dialog.current!.close();
+            onImportPart(selected);
+          }} />
+        </>}
         {adding && <Field label="Starting shape" topic="startingShape" className="part-shape">
           <select value={choice} onChange={e => {
             const next = Number(e.target.value);
@@ -129,7 +143,7 @@ export function PartsOverview({ project, select, layout, disabled }: Pick<Props,
       <button key={id} disabled={disabled} onClick={() => select(id)}>
         <b>{index + 1}</b>
         <span>{name}<small>{layout?.[index] ? layout[index].size.map(round).join(" × ") + " mm" :
-          body.stock ? "Accessory" : typeNames[body.mode]}</small></span>
+          body.stock?.kind === "imported" ? body.stock.format.toUpperCase() : body.stock ? "Accessory" : typeNames[body.mode]}</small></span>
         <ChevronRight size={16} />
       </button>
     ))}

@@ -5,30 +5,30 @@ export function startHistory<T>(label: string, value: T): ChangeHistory<T> {
   return { entries: [{ label, value }], index: 0 };
 }
 
-// IndexedDB shares immutable image sources. For JSON, keep the first copy
+// IndexedDB shares immutable image and geometry sources. For JSON, keep the first copy
 // in the backup and use its index for repeats. Comparisons only need indices.
-function imageReferences(mode: "backup" | "compare") {
-  const images = new Map<string, number>();
+function sourceReferences(mode: "backup" | "compare") {
+  const sources = new Map<string, number>();
   return (key: string, value: unknown) => {
-    if (key !== "dataUrl" || typeof value !== "string") return value;
-    const index = images.get(value);
+    if ((key !== "dataUrl" && key !== "geometryData") || typeof value !== "string") return value;
+    const index = sources.get(value);
     if (index !== undefined) return index;
-    const next = images.size;
-    images.set(value, next);
+    const next = sources.size;
+    sources.set(value, next);
     return mode === "backup" ? value : next;
   };
 }
 
 export function serializeHistory<T>(history: ChangeHistory<T>) {
-  return JSON.stringify(history, imageReferences("backup"));
+  return JSON.stringify(history, sourceReferences("backup"));
 }
 
 export function parseHistory(json: string) {
-  const images: string[] = [];
+  const sources: string[] = [];
   return JSON.parse(json, (key, value) => {
-    if (key !== "dataUrl") return value;
-    if (typeof value === "number") return images[value];
-    if (typeof value === "string") images.push(value);
+    if (key !== "dataUrl" && key !== "geometryData") return value;
+    if (typeof value === "number") return sources[value];
+    if (typeof value === "string") sources.push(value);
     return value;
   });
 }
@@ -38,7 +38,7 @@ export function recordChanges<T>(
   changes: Revision<T>[],
 ): ChangeHistory<T> {
   let previous = history.entries[history.index].value;
-  const compare = imageReferences("compare");
+  const compare = sourceReferences("compare");
   const added = changes.filter(({ value }) => {
     if (
       previous === value ||

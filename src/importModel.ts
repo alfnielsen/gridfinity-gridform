@@ -1,3 +1,4 @@
+import { unpackMesh } from "./meshData";
 import { clearanceRange, insertAngleRange, insertHeightRange, minSlotWidth } from "./removableLabel";
 import { z } from "zod";
 import type { GridformModelFile } from "./gridform-model";
@@ -197,6 +198,13 @@ const opening = z.object({
   pitch: mm, rowPitch: mm, y: num, width: mm, depth: mm, radius: num.nonnegative(),
 });
 const stock = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("imported"), format: z.enum(["step", "stl", "3mf"]),
+    source: z.object({ geometryData: str.min(1) }), position: vec, rotation: vec,
+    scale: num.positive(), color: color.optional() }).refine(({ format, source }) => {
+    if (format === "step") return /^\s*CASCADE Topology V\d+,/.test(source.geometryData);
+    try { unpackMesh(source.geometryData); return true; }
+    catch { return false; }
+  }, "Invalid imported geometry"),
   z.object({ kind: z.enum(["plate", "tray"]), width: mm, depth: mm, height: mm,
     radius: num.nonnegative(), wall: mm.optional(), openings: opening.array() }),
   z.object({ kind: z.literal("cup"), diameter: mm, height: mm, wall: mm }),
@@ -209,7 +217,9 @@ const body = z.object({
   mode, presets: z.record(mode, preset), steps, stock: stock.optional(),
   moduleSteps: z.partialRecord(mode, steps).optional(),
   parameters: z.partialRecord(mode, parameter.array()).optional(),
-}).refine(value => !value.stock || value.mode === "grid", "Invalid stock timeline");
+}).refine(value => !value.stock || value.mode === "grid", "Invalid stock timeline")
+  .refine(({ stock, moduleSteps }) => stock?.kind !== "imported" || stock.format === "step" ||
+    !moduleSteps?.grid?.length, "Triangle meshes cannot contain CAD features");
 const part = z.object({ id, name: str.trim().min(1), body });
 const file = z.object({
   format: z.literal("gridform-model"), version: z.literal(1), name: str.trim().min(1),

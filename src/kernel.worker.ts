@@ -1,3 +1,10 @@
+import { readParts } from "./readParts";
+import type { PartTask } from "./importParts";
+import { combineMeshes, combineSolids } from "./combineParts";
+import { meshStock, displayMesh } from "./importedMesh";
+import { evaluateTable } from "./modelParameters";
+import manifold from "manifold-3d";
+import manifoldUrl from "manifold-3d/manifold.wasm?url";
 import { hasLabelText } from "./removableLabel";
 import init from "replicad-opencascadejs/src/replicad_with_exceptions.js";
 import wasmUrl from "replicad-opencascadejs/src/replicad_with_exceptions.wasm?url";
@@ -30,24 +37,43 @@ import {
   type ModelMesh,
 } from "./model";
 
-self.onmessage = async ({
-  data,
-}: MessageEvent<{ project: Project; insertOnly?: boolean; afterFinish?: Step[]; action: "inspect" | "measure" | "overview" | "zip" | ExportFormat; pair?: {kind:"face"|"edge";index:number}[] }>) => {
-  const { project, action } = data;
+type Request = PartTask | {
+  project: Project;
+  action: "inspect" | "measure" | "overview" | "zip" | ExportFormat;
+  insertOnly?: boolean;
+  afterFinish?: Step[];
+  pair?: { kind: "face" | "edge"; index: number }[];
+};
+
+async function initializeCAD() {
+  const initialize = init as (options: { locateFile: () => string }) => ReturnType<typeof init>;
+  setOC(await initialize({ locateFile: () => wasmUrl }));
+}
+
+self.onmessage = async ({ data }: MessageEvent<Request>) => {
   try {
-    const initialize = init as (options: {
-      locateFile: () => string;
-    }) => ReturnType<typeof init>;
-    setOC(await initialize({ locateFile: () => wasmUrl }));
+    if (data.action === "import") {
+      if (/\.ste?p$/i.test(data.file.name)) await initializeCAD();
+      self.postMessage({ parts: await readParts(data.file) });
+      return;
+    }
+    const { project } = data;
+    const stock = meshStock(project.stock);
+    if (stock && data.action === "inspect") {
+      self.postMessage({ mesh: displayMesh(stock) });
+      return;
+    }
+    await initializeCAD();
     const preset = project.presets[project.mode];
     const neededFonts = new Set<LabelFont>();
     const steps = stepsFor(project);
-    const bodies = action === "overview" || action === "zip" ? allBodies(project).map(p => p.body) : [project];
+    const bodies = data.action === "overview" || data.action === "zip" ? allBodies(project).map(p => p.body) : [project];
+    if ("main" in data) bodies.push(data.main);
     for (const body of bodies) {
       const params = body.presets[body.mode];
       if (body.mode !== "grid" && params.label && hasLabelText(params))
         neededFonts.add(params.lettering?.font ?? defaultFont);
-      for (const step of [...stepsFor(body), ...(data.afterFinish ?? [])]) {
+      for (const step of [...stepsFor(body), ...("afterFinish" in data ? data.afterFinish ?? [] : [])]) {
         if (step.kind !== "sketch" || step.suppressed) continue;
         for (const entity of step.entities)
           if (entity.kind === "text") neededFonts.add(entity.font ?? defaultFont);
@@ -56,6 +82,18 @@ self.onmessage = async ({
     await Promise.all(
       Array.from(neededFonts, (name) => loadFont(fontUrls[name], name)),
     );
+    if ("main" in data) {
+      const source = data.main;
+      const rows = source.parameters?.[source.mode];
+      const main = rows?.length ? evaluateTable(source, rows).doc : source;
+      if (stock || meshStock(main.stock)) {
+        const api = await manifold({ locateFile: () => manifoldUrl });
+        api.setup();
+        self.postMessage({ parts: [{ stock: combineMeshes(api, main, project, data.action) }] });
+      } else self.postMessage({ parts: [{ stock: combineSolids(main, project, data.action) }] });
+      return;
+    }
+    const { action } = data;
     if (action === "overview") {
       self.postMessage({ mesh: partsOverview(project) });
       return;

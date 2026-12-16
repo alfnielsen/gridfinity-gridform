@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import { Viewport, type Pick, type Selection } from "./Viewport";
 import { PartControls, PartsOverview, StockFields } from "./PartControls";
-import { recordBodyChanges } from "./modelParts";
+import { ImportedFields, useReference } from "./ImportedFields";
+import { processParts } from "./importParts";
+import { mainBody, recordBodyChanges } from "./modelParts";
 import { stockNames } from "./partStock";
 import { directDimensions, type DirectDimension, type EditableStep } from "./directDimensions";
 import { EdgePanel, FinishSizeField, ModelTools, tools, patternSources, newPattern, SolidFields, SectionPanel, MeasurePanel, ParameterPanel, type Panel, type Tool } from "./ModelTools";
@@ -35,7 +37,7 @@ import {
   deleteShortcut,
 } from "./history";
 import { newModel, type Model } from "./projectStorage";
-import { MainNavigation, type StartView } from "./Brand";
+import { MainNavigation, VersionSwitch, type StartView } from "./Brand";
 import { ModuleButtons } from "./ModuleButtons";
 import { ExportMenu, formatName, type ExportFormat } from "./ExportMenu";
 import { downloadModel } from "./modelFile";
@@ -374,7 +376,32 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
   }
   const [note, setNote] = useState(""),
     [saveStatus, setSaveStatus] = useState("");
+  const imported = doc.stock?.kind === "imported" ? doc.stock : undefined;
+  const meshOnly = !!imported && imported.format !== "step";
+  const [showMain, setShowMain] = useState(false);
+  const reference = useReference(project, showMain && !!imported && !overview, mesh);
   const [switching, setSwitching] = useState(false);
+  const [partStatus, setPartStatus] = useState("");
+  const [partError, setPartError] = useState("");
+  async function addParts(input: File | "subtract" | "join") {
+    setSwitching(true);
+    setPartError("");
+    setPartStatus(typeof input === "string" ? "Combining parts…" : "Importing " + input.name + "…");
+    try {
+      const additions = await processParts(typeof input === "string"
+        ? { action: input, main: mainBody(project), project: doc }
+        : { action: "import", file: input }, project.parts);
+      const label = typeof input === "string" ? additions[0].name : "Import " + input.name;
+      const parts = [...project.parts ?? [], ...additions];
+      setHistory(h => recordChanges(h, [{ label, value: { ...project, parts } }]));
+      selectPart(additions.length > 1 ? null : additions[0].id);
+    } catch (e) {
+      setPartError(e instanceof Error ? e.message : "Could not create parts.");
+    } finally {
+      setPartStatus("");
+      setSwitching(false);
+    }
+  }
   const previewWorker = useRef<Worker | null>(null);
   const exportWorker = useRef<Worker | null>(null);
   const generation = useRef(0);
@@ -555,8 +582,10 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     const target = history.entries[index]?.value;
     if (target && !overview) {
       // Follow edits across bodies so undo always reveals the affected solid.
-      const changed = target.parts?.find(p =>
-        JSON.stringify(p) !== JSON.stringify(project.parts?.find(old => old.id === p.id)));
+      const changed = target.parts?.find(p => {
+        const old = project.parts?.find(old => old.id === p.id);
+        return p !== old && JSON.stringify(p) !== JSON.stringify(old);
+      });
       if (changed) selectPart(changed.id);
       else if (target.parts?.length !== project.parts?.length || target.mode !== project.mode ||
           target.presets !== project.presets || target.steps !== project.steps) selectPart("");
@@ -601,7 +630,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
         if (previewWorker.current === worker) previewWorker.current = null;
       };
       const afterFinish = pickingFinish ? operations.slice(stepsFor(displayed).length + 1) : undefined;
-      worker.postMessage(exact ? { project: displayed, action: overview ? "overview" : "inspect", afterFinish } : { project: displayed, id });
+      const input = overview ? displayed : mainBody(displayed);
+      worker.postMessage(exact ? { project: input, action: overview ? "overview" : "inspect", afterFinish } : { project: input, id });
       return () => {
         worker.onmessage = worker.onerror = null;
         if (exact) worker.terminate();
@@ -697,7 +727,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
       finish();
       setNote(formatName(format) + " export failed · " + (e.message || "Unable to load the modeling kernel."));
     };
-    worker.postMessage({ project: format === "zip" ? project : doc, action: format, insertOnly });
+    worker.postMessage({ project: format === "zip" ? project : mainBody(doc), action: format, insertOnly });
   }
   function applyFinish() {
     if (!liveFinish || live.busy || live.error || !ready) return;
@@ -818,7 +848,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     overview || panel || sketch || pick || rolling || adding || modalOpen || (!ready && !direct && !error) ? [] :
       directDimensions(doc, active, mesh, typedFinish ?? feature).filter(d=>!bindings?.some(v=>v.target?.label===d.label)),
     [doc, active, mesh, feature, sketch, pick, rolling, adding, modalOpen, ready, direct, error,panel,liveFinish,sizeLocked,typedFinish]);
-  const canInspect = !overview && ready && !panel && !direct && !pick && !sketch && !pending && !rolling && !modalOpen;
+  const canInspect = !overview && !meshOnly && ready && !panel && !direct && !pick && !sketch && !pending && !rolling && !modalOpen;
   // Camera changes and isolation are local view state, outside project history.
   const viewId = view?.id === active && !sketch && !pick && !rolling ? view.id : undefined;
   const region = useMemo(() => viewId && mesh && built ? featureRegion(built, mesh, viewId) : null,
@@ -994,36 +1024,45 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     <HelpProvider>
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
       <header className="app-header" inert={modalOpen || !!direct}>
-        <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} canSwitchVersion={canLeaveEditor} />
+        <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} />
         {!overview && !doc.stock &&
           <ModuleButtons mode={mode} onSelect={switchMode} disabled={pending} inert={!!sketch} />}
-        <div className="header-actions" inert={!!sketch}>
-          {featureHistory && (!editing || featureHistory.entries.length > 1) ? (
-            <HistoryControls history={featureHistory} disabled={pickingFinish} onRestore={(i) =>
-              setFeatureHistory((h) => h && restoreRevision(h, i))
-            } />
-          ) : <HistoryControls history={history} onRestore={restore} disabled={rolling || pickingFinish} />}
-          <button
-            className="help"
-            aria-label="Help"
-            title="Gridform help"
-            onClick={() => setHelp(true)}
-          >
-            <CircleHelp size={18} />
-          </button>
-          <ExportMenu
-            exporting={exporting}
-            multipart={!!project.parts?.length}
-            labelCount={!overview && !doc.stock && mode !== "grid" ? boxInterior(preset, mode).insert?.slots.length : undefined}
-            overview={overview}
-            stock={!!doc.stock}
-            geometryDisabled={!ready || pickingFinish || !!exporting || pending || rolling || !!linked.error}
-            jsonDisabled={modelDisabled}
-            onExport={exportFile}
-            onExportJson={() => downloadModel(metadata.name, project, model.timestamp, metadata.tags)}
-          />
+        <div className="header-actions">
+          <div className="editor-controls" inert={!!sketch}>
+            {featureHistory && (!editing || featureHistory.entries.length > 1) ? (
+              <HistoryControls history={featureHistory} disabled={pickingFinish} onRestore={(i) =>
+                setFeatureHistory((h) => h && restoreRevision(h, i))
+              } />
+            ) : <HistoryControls history={history} onRestore={restore} disabled={rolling || pickingFinish} />}
+            <button
+              className="help"
+              aria-label="Help"
+              title="Gridform help"
+              onClick={() => setHelp(true)}
+            >
+              <CircleHelp size={18} />
+            </button>
+            <ExportMenu
+              exporting={exporting}
+              multipart={!!project.parts?.length}
+              labelCount={!overview && !doc.stock && mode !== "grid" ? boxInterior(preset, mode).insert?.slots.length : undefined}
+              overview={overview}
+              stock={!!doc.stock}
+              meshOnly={meshOnly}
+              geometryDisabled={!ready || pickingFinish || !!exporting || pending || rolling || !!linked.error}
+              jsonDisabled={modelDisabled}
+              onExport={exportFile}
+              onExportJson={() => downloadModel(metadata.name, project, model.timestamp, metadata.tags)}
+            />
+          </div>
+          <VersionSwitch canSwitchVersion={canLeaveEditor} />
         </div>
       </header>
+      {partStatus && <div className="export-notes" role="status">{partStatus}</div>}
+      {partError && <div className="export-notes" role="alert">
+        <div>{partError}</div>
+        <button aria-label="Dismiss import error" onClick={() => setPartError("")}><X size={16} /></button>
+      </div>}
       {exportNotes.length > 0 && (
         <div className="export-notes" role="status">
           <div><strong>SolidCraft export</strong> {exportNotes.join(" ")}</div>
@@ -1037,12 +1076,13 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             model={model}
             history={history}
             onOpen={onOpen}
+            onImportPart={addParts}
             onStatus={setSaveStatus}
             onSwitching={setSwitching}
             hidden={!!panel || !!sketch}
             disabled={modelDisabled}
           />
-          {!panel && !sketch && <PartControls project={project} selected={selectedPart}
+          {!panel && !sketch && <PartControls onImportPart={addParts} project={project} selected={selectedPart}
             select={selectPart} disabled={modelDisabled}
             change={(parts, label) => setHistory(h => recordChanges(h, [{ label, value: { ...project, parts } }]))} />}
           {overview ? <PartsOverview project={project} select={selectPart} disabled={modelDisabled} layout={ready ? mesh?.layout : undefined} /> : panel && ActiveIcon ? (
@@ -1088,7 +1128,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
               cursor={cursor}
               onRoll={rollTo}
               onAction={manageItem}
-              onAdd={!rolling ? toggleLibrary : undefined}
+              onAdd={!rolling && !meshOnly ? toggleLibrary : undefined}
               locked={!!sketch || pending}
               inert={modalOpen || !!direct}
             >
@@ -1110,7 +1150,12 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                     </button>
                   </div>
                 )}
-                {active === "base" && doc.stock && (
+                {active === "base" && imported && (
+                  <ImportedFields stock={imported} bounds={ready ? mesh?.bounds : undefined}
+                    change={(stock, label) => update({ ...doc, stock }, label)}
+                    reference={showMain} toggle={setShowMain} error={reference.error} combine={addParts} />
+                )}
+                {active === "base" && doc.stock && !imported && (
                   <StockFields stock={doc.stock} change={(stock, label) => update({ ...doc, stock }, label)} />
                 )}
                 {active === "base" && !doc.stock && (
@@ -1920,7 +1965,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
         </aside>
         <div className="workspace">
           <Viewport
-            tools={!overview && !sketch&&<ModelTools {...toolProps}/>}
+            tools={!overview && !meshOnly && !sketch&&<ModelTools {...toolProps}/>}
             probes={probes} section={section} measuring={panel==="measure"}
             dimensions={dimensions}
             onDimension={pickingFinish ? (_, n, commit) => {
@@ -1930,7 +1975,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             cancelDimension={() => pickingFinish ? setDragSize(null) : setDirect(null)}
             adjusting={!!direct}
             validating={!!direct?.commit}
-            mesh={mesh}
+            mesh={reference.view}
             thumbnailKey={ready && displayed === doc && !direct && !part && !linked.error
               ? metadata.thumbnailKey : undefined}
             onThumbnail={metadata.setImage}
@@ -1945,7 +1990,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             onPoint={setPointed}
             onFeature={selectGeometry}
             sketchPreview={sketchPreview}
-            featureId={overview ? pointed : ready && !pick && !sketch && !pending ? highlightId : null}
+            featureId={overview ? pointed : !meshOnly && ready && !pick && !sketch && !pending ? highlightId : null}
             pick={ready && exact ? pick : null}
             chain={pickingFinish ? chain : "off"}
             selectedEdges={selectedEdges}
@@ -1993,7 +2038,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
         <span>
           <i className={"light " + (busy || error || live.busy || live.error ? "pending" : "")} />
           {live.error ? "Build needs attention" : live.busy ? "Updating preview" : direct ? (direct.commit ? "Checking " : "Adjusting ") + direct.label : sketch ? "Editing sketch" : pending ? "Editing feature" : busy
-            ? (exact ? "Building editable faces" : "Updating preview")
+            ? (meshOnly ? "Building mesh" : exact ? "Building editable faces" : "Updating preview")
             : error
               ? "Build needs attention"
               : rolling ? "Rollback preview · " + (cursor+1) + " / " + items.length
@@ -2048,6 +2093,12 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
               Right-click a feature on the model or in the timeline. Focus feature
               centers it in the model. Isolate feature shows just its surfaces or
               sketch outline. Choose Show all or press Escape to return.
+            </p>
+            <h3>Import parts</h3>
+            <p>
+              Choose Import or Add part to bring STEP solids, STL meshes or 3MF objects into this model.
+              Select a part to change its placement. Turn on Show main body to check alignment.
+              Subtract and Join create a separate result and keep both originals.
             </p>
             <h3>Add features</h3>
             <p>

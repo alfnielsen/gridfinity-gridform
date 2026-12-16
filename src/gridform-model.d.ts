@@ -8,7 +8,7 @@ export interface GridformModelFile {
   tags?: string[];
   /** ISO 8601 creation time with time zone. Older v1 files may omit it. */
   timestamp?: string;
-  /** The current committed revision. Local history, view state and meshes are excluded. */
+  /** The current committed revision. Local history, view state and preview meshes are excluded. */
   project: GridformProject;
 }
 
@@ -30,8 +30,21 @@ export type OpeningPattern = {
   width: number; depth: number; radius: number;
 };
 
+/** File coordinates in mm. Scale and rotate XYZ about the origin, then translate. */
+export type ImportedStock = {
+  kind: "imported";
+  format: "step" | "stl" | "3mf";
+  /** OpenCascade BRep for STEP, or base64 indexed triangle data for meshes. */
+  source: { geometryData: string };
+  position: Vec;
+  rotation: Vec;
+  scale: number;
+  color?: string;
+};
+
 /** Independent stock in millimeters, before any face or sketch operations. */
 export type PartStock =
+  | ImportedStock
   | { kind: "plate" | "tray"; width: number; depth: number; height: number; radius: number;
       wall?: number; openings: OpeningPattern[] }
   | { kind: "cup"; diameter: number; height: number; wall: number }

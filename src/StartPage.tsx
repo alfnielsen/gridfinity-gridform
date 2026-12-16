@@ -1,9 +1,10 @@
+import { fileStem, importTypes, partFile, processParts } from "./importParts";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight, Box, Boxes, ChevronDown, Clock3, DraftingCompass, Download, Grid2X2,
   Copy, FolderOpen, LayoutGrid, ListFilter, Plus, Search, Tags, Upload, X,
 } from "lucide-react";
-import { MainNavigation, type StartView } from "./Brand";
+import { MainNavigation, VersionSwitch, type StartView } from "./Brand";
 import { otherVersion } from "./channel";
 import { initialProject, type Mode } from "./model";
 import { ModuleButtons, typeNames } from "./ModuleButtons";
@@ -243,17 +244,20 @@ export function StartPage({ initialView, onOpen }: {
         <MainNavigation current={view} onNavigate={navigate} />
         <ModuleButtons onSelect={mode => open(() => newModel(undefined, { ...initialProject(), mode }))} />
         <div className="header-actions">
-          <button className="library-import" onClick={() => file.current?.click()} aria-label="Import JSON">
-            <Upload size={16} /> Import<span> JSON</span>
+          <button className="library-import" onClick={() => file.current?.click()} title="Import JSON, STEP, STL or 3MF">
+            <Upload size={16} /> {busy ? "Opening…" : "Import"}
           </button>
-          <input ref={file} type="file" hidden accept=".json,application/json" onChange={e => {
+          <input ref={file} type="file" hidden accept={importTypes} onChange={e => {
             const selected = e.target.files?.[0];
             e.target.value = "";
-            if (selected) open(() => importModel(selected));
+            if (selected) open(async () => partFile(selected)
+              ? newModel(fileStem(selected), { ...initialProject(), parts: await processParts({ action: "import", file: selected }) })
+              : importModel(selected));
           }} />
           <button className="action" onClick={() => open(() => newModel())}>
             <Plus size={18} /> New model
           </button>
+          <VersionSwitch />
         </div>
       </header>
       <main>

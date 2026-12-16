@@ -7,10 +7,9 @@ type Props = {
   current?: StartView;
   onNavigate: (view: StartView) => void;
   onNew?: () => void;
-  canSwitchVersion?: () => boolean;
 };
 
-function VersionSwitch({ canSwitchVersion }: Pick<Props, "canSwitchVersion">) {
+export function VersionSwitch({ canSwitchVersion }: { canSwitchVersion?: () => boolean }) {
   if (!otherVersion) return null;
 
   return (
@@ -26,16 +25,13 @@ function VersionSwitch({ canSwitchVersion }: Pick<Props, "canSwitchVersion">) {
   );
 }
 
-export function MainNavigation({ current, onNavigate, onNew, canSwitchVersion }: Props) {
+export function MainNavigation({ current, onNavigate, onNew }: Props) {
   return (
     <>
-      <div className="brand-group">
-        <button className="brand" onClick={() => onNavigate("home")} aria-label="Gridform home" title="Home">
-          <img src="./gridform.svg" alt="" />
-          <span>Gridform</span>
-        </button>
-        <VersionSwitch canSwitchVersion={canSwitchVersion} />
-      </div>
+      <button className="brand" onClick={() => onNavigate("home")} aria-label="Gridform home" title="Home">
+        <img src="./gridform.svg" alt="" />
+        <span>Gridform</span>
+      </button>
       <nav className="main-nav" aria-label="Main">
         <button aria-current={current === "home" ? "page" : undefined} onClick={() => onNavigate("home")}>
           <House size={16} />Home

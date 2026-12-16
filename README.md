@@ -160,7 +160,7 @@ Choose **Library** in the header to browse all saved models and templates, inclu
 
 On the hosted site, choose **Stable** or **Preview** in the top bar to open that version’s Home page. Each version has its own saved models.
 
-To try a saved design in [Preview](https://alfnielsen.github.io/gridfinity-gridform/main/), open **Library → From Stable** in the same browser profile. To bring a design back, open **Library → From Preview** in [Stable](https://alfnielsen.github.io/gridfinity-gridform/). Selecting a model opens an independent copy of the current revision. Edits and undo history stay separate. New preview features may be missing or incompatible in an older release. To move a design between devices or different sites, use **Export → JSON** and **Import JSON**.
+To try a saved design in [Preview](https://alfnielsen.github.io/gridfinity-gridform/preview/), open **Library → From Stable** in the same browser profile. To bring a design back, open **Library → From Preview** in [Stable](https://alfnielsen.github.io/gridfinity-gridform/). Selecting a model opens an independent copy of the current revision. Edits and undo history stay separate. New preview features may be missing or incompatible in an older release. To move a design between devices or different sites, use **Export → JSON** and **Import**.
 
 Filter by columns or rows independently, or choose both for an exact grid size. Selecting **3 columns** and **2 rows** shows cards marked **3 × 2** at any height. Choose **All columns** or **All rows** to clear that dimension.
 
@@ -176,7 +176,7 @@ Search for `extra-parts` to find the 28 templates with removable components. The
 
 Once the 3D view is ready, Gridform saves a thumbnail in this browser for **Recent**, **Library** and the **Saved models** dropdown. Older models get a thumbnail when you reopen them. Zooming, rotating and selecting features leave the thumbnail unchanged.
 
-**Custom**, **Base grids**, **Boxes** and **Complex models** contain templates. Choosing a template opens a separate editable copy. Use the search field to filter by name or tag, **Import JSON** to open a file, or **New model** to start with the default base grid.
+**Custom**, **Base grids**, **Boxes** and **Complex models** contain templates. Choosing a template opens a separate editable copy. Use the search field to filter by name or tag, **Import** to open a file, or **New model** to start with the default base grid.
 
 Click the name above **Feature timeline** to rename the current model. Press **Enter** or click away to save the name. Press **Escape** to cancel. Each model keeps its own Base grid, Box and Cut-out presets and undo history.
 
@@ -196,7 +196,19 @@ Open a multipart project to see **All parts** side by side, with a size for each
 
 Choose **+ Add part** to create a plate, tray, cup, collar, axle, carousel, base grid, box or cut-out. Use the pencil beside the selected part to duplicate it, rename an extra part or remove it. The main body always stays in the project. Each part has its own dimensions and features. You can edit an accessory’s dimensions and openings or use **Add feature** to sketch and modify it. Check the fit after resizing because the mating part keeps its dimensions.
 
-Undo, autosave, **Save As** and **Export → JSON** cover the whole project. **Export → ZIP** builds a separate STL for every current part, including the main body. Select one part for STL, STEP or 3MF. SolidCraft export is available for base grids, boxes and cut-outs.
+Undo, autosave, **Save As** and **Export → JSON** cover the whole project. **Export → ZIP** builds a separate STL for every current part, including the main body. Select one part for STL or 3MF. Solids also support STEP. SolidCraft export is available for base grids, boxes and cut-outs.
+
+### Importing STEP, STL and 3MF
+
+In the editor, choose **Import** or **+ Add part → Import STEP, STL or 3MF**. The parts join the current project in one undoable edit. From the start page, **Import** creates a new project with the default base grid and the imported parts. JSON still opens a separate Gridform project.
+
+- **STEP** (.step or .stp) adds a part per solid. You can sketch on its faces and add features. The original CAD history and constraints are unavailable.
+- **STL** accepts binary and ASCII files in millimeters. Named solid sections in an ASCII file become separate parts.
+- **3MF** adds each mesh instance in the build, including nested components, with its placement, units and supported object colors. Slicer settings, textures and per-triangle paint are omitted.
+
+Select an imported part to adjust its placement. **Scale** and **Rotation** act around the file origin, followed by **Position** in millimeters. **Center on bed** centers the part in X and Y and places its lowest point at Z = 0. **Reset** restores the imported coordinates. The spaced **All parts** layout only affects the view.
+
+Turn on **Show main body** to align a part against a translucent copy of the main body. **Subtract** removes the overlapping volume from a copy of the main body. **Join** combines touching parts. Both create an independent result and preserve both originals. With a mesh, the result is a mesh and the operation requires closed, consistently oriented geometry. Select the result to export it separately.
 
 ## Editor reference
 
@@ -632,7 +644,7 @@ Choose **STL** for a single mesh. A flush inlay merges into the shelf in STL, wh
 
 ### Model JSON format
 
-A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-model.d.ts). The TypeScript definition is self-contained and has no package dependencies. **Export → JSON** downloads the committed revision, including suppressed features, sketches and embedded reference images. Review images before sharing a file. Local storage IDs, undo and redo entries, draft edits, camera settings and generated meshes stay out of the file.
+A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-model.d.ts). The TypeScript definition is self-contained and has no package dependencies. **Export → JSON** downloads the committed revision, including suppressed features, sketches, imported geometry and embedded reference images. Review these before sharing a file. Local storage IDs, undo and redo entries, draft edits, camera settings and generated meshes stay out of the file.
 
 | Field | Meaning |
 | --- | --- |
@@ -640,9 +652,9 @@ A `.json` file contains one UTF-8 encoded [`GridformModelFile`](src/gridform-mod
 | `name` | Non-empty display name, independent of the filename. |
 | `tags` | Optional array of strings, such as `["tool-holder", "handle", "Top drawer"]`. Gridform trims surrounding whitespace, ignores empty tags and keeps the first spelling of case-insensitive duplicates. |
 | `timestamp` | ISO 8601 creation time with a time zone. Older files may omit it. The library shows **New** for two calendar months from this time. Editing and reopening a model preserve its date. **Save As** gives the copy a new timestamp. |
-| `project.parts` | Optional list of additional solids. Each entry has a unique `id`, a display `name` and an independent `body` with its own presets, steps and parameters. The original project fields describe the main body. |
+| `project.parts` | Optional list of additional parts. Each entry has a unique `id`, a display `name` and an independent `body` with its own presets, steps and parameters. The original project fields describe the main body. |
 | `project.partNotes` | Optional fitting and printing instructions for the original design. |
-| `body.stock` | Optional standalone shape with millimeter dimensions. It replaces the grid base and uses `moduleSteps.grid` for operations. See [PartStock](src/gridform-model.d.ts). |
+| `body.stock` | Optional standalone shape or imported geometry with millimeter dimensions. It replaces the grid base and uses `moduleSteps.grid` for operations. See [PartStock](src/gridform-model.d.ts). |
 | `project.mode` | Selected preset, one of `"grid"`, `"box"` or `"custom"` (Cut-out). |
 | `project.presets` | All three [`Params`](src/gridform-model.d.ts) objects. Each includes cell counts, height units, offsets in millimeters, fill and feature settings. Optional `gridFeatures` and `boxFeatures` arrays preserve timeline order. |
 | `project.steps` | Required array of Cut-out sketch and solid operation steps, empty when unused. Preserve IDs and put source sketches before operations that reference them. |
@@ -714,7 +726,7 @@ The [Pages workflow](.github/workflows/pages.yml) publishes two builds in one de
 | Version | Source | When it changes |
 | --- | --- | --- |
 | [Stable](https://alfnielsen.github.io/gridfinity-gridform/) | `release` | Run **Actions → Promote main to release → Run workflow** on `main`. |
-| [Preview](https://alfnielsen.github.io/gridfinity-gridform/main/) | `main` | Every successful deployment after a push to `main`. |
+| [Preview](https://alfnielsen.github.io/gridfinity-gridform/preview/) | `main` | Every successful deployment after a push to `main`. |
 
 In **Settings → Pages**, choose **GitHub Actions** as the source. If the `github-pages` environment restricts deployments, allow `main` under **Settings → Environments → github-pages → Deployment branches and tags**. In a new fork, run the [manual promotion](.github/workflows/release.yml) once to create `release`.
 

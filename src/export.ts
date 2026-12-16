@@ -1,3 +1,4 @@
+import { meshStock, placedMesh } from "./importedMesh";
 import { defaultInsertAngle, hasLabelText } from "./removableLabel";
 import { getOC, makeCompound, type Shape3D } from "replicad";
 import { buildInsert, buildInserts, buildModel, meshOptions, printBodies, type BodyOperation } from "./geometry";
@@ -19,6 +20,13 @@ export function insertOnBed(solid: Shape3D, project: Project) {
 }
 
 export function exportModel(project: Project, format: Exclude<ExportFormat, "sc">, insertOnly = false) {
+  const stock = meshStock(project.stock);
+  if (stock) {
+    if (format === "step") throw Error("STEP export requires a CAD solid.");
+    const mesh = placedMesh(stock);
+    return format === "stl" ? binarySTL(mesh)
+      : threeMF("Imported part", [{ name: "Imported part", color: stock.color, ...mesh }]).buffer;
+  }
   const name = insertOnly ? "Label insert" : titles[project.mode];
   if (insertOnly && format !== "step") {
     const plates = buildInserts(project, format === "3mf");

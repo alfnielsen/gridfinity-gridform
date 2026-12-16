@@ -23,12 +23,13 @@ type Props = {
   labelCount?: number;
   overview?: boolean;
   stock?: boolean;
+  meshOnly?: boolean;
   jsonDisabled: boolean;
   onExport: (format: ExportFormat, insertOnly?: boolean) => void;
   onExportJson: () => void;
 };
 
-export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport, onExportJson, multipart, overview, stock, labelCount = 0 }: Props) {
+export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport, onExportJson, multipart, overview, stock, meshOnly, labelCount = 0 }: Props) {
   const [open, setOpen] = useState<"first" | "last" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -96,7 +97,7 @@ export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport
           {formats.filter(([format]) => {
             if (format === "zip") return multipart || labelInsert;
             if (format === "json") return true;
-            return !overview && !(stock && format === "sc");
+            return !overview && !(meshOnly && format === "step") && !(stock && format === "sc");
           }).map(([format, description]) => (
             <button key={format} role="menuitem" tabIndex={-1}
               disabled={format === "json" ? jsonDisabled : geometryDisabled}

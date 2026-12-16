@@ -84,11 +84,6 @@ input[type="checkbox"] {
   border-bottom: 1px solid #10170e;
   gap: 21px;
 }
-.brand-group {
-  display: flex;
-  align-items: center;
-  gap: inherit;
-}
 .brand {
   padding: 0;
   display: flex;
@@ -144,9 +139,13 @@ input[type="checkbox"] {
   box-shadow: inset 0 0 0 1px var(--orange);
   color: #ffb389;
 }
-.header-actions {
+.header-actions,
+.editor-controls {
   display: flex;
   align-items: center;
+  gap: inherit;
+}
+.header-actions {
   gap: 17px;
   margin-left: auto;
 }
@@ -1344,7 +1343,7 @@ h3 {
   gap: 8px;
 }
 .sketching .viewport { display: none; }
-.sketching .app-header :is(.header-actions, .module-list) { opacity: .6; }
+.sketching .app-header :is(.editor-controls, .module-list) { opacity: .6; }
 .sketch-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: 14px; }
 .sketch-check, .image-opacity { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .sketch-options input { margin: 0; }
@@ -1724,7 +1723,7 @@ h3 {
     padding-block: 9px;
     row-gap: 8px;
   }
-  .app-shell .brand-group { justify-self: start; }
+  .app-shell .brand { justify-self: start; }
   .app-shell .header-actions { grid-area: 1 / 2; }
   .app-shell .module-list { width: 100%; }
 }
@@ -1736,7 +1735,6 @@ h3 {
 @media (max-width: 450px) {
   .version-switch { font-size: 13px; gap: 0; }
   .version-switch > * { min-width: 0; padding-inline: 6px; }
-  .brand-group { gap: 6px; }
 }
 @media (max-width: 530px) {
   .app-shell .brand span { display: none; }
@@ -1807,7 +1805,8 @@ h3 {
     gap: 7px;
     position: relative;
   }
-  .header-actions .history-buttons {
+  .header-actions .history-buttons,
+  .header-actions .export-menu {
     position: static;
   }
   .history-buttons {

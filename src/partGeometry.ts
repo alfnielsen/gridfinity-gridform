@@ -1,4 +1,4 @@
-import { draw, drawRectangle, makeBox, makeCompound, makeCylinder, iterTopo, type Shape3D } from "replicad";
+import { deserializeShape, isShape3D, draw, drawRectangle, makeBox, makeCompound, makeCylinder, iterTopo, type Shape3D } from "replicad";
 import type { PartStock } from "./model";
 import { stockError } from "./partStock";
 
@@ -7,6 +7,16 @@ function plate(width: number, depth: number, radius: number, height: number, z =
 }
 
 export function buildStock(s: PartStock): Shape3D {
+  if (s.kind === "imported") {
+    if (s.format !== "step") throw Error("This part is a triangle mesh.");
+    let solid = deserializeShape(s.source.geometryData);
+    if (!isShape3D(solid)) throw Error("Could not read the imported solid.");
+    if (s.scale !== 1) solid = solid.scale(s.scale);
+    const axes = [[1,0,0], [0,1,0], [0,0,1]] as const;
+    for (const [i, angle] of s.rotation.entries())
+      if (angle) solid = solid.rotate(angle, [0,0,0], [...axes[i]]);
+    return solid.translate(s.position);
+  }
   const error = stockError(s);
   if (error) throw Error(error);
   if ("width" in s) {

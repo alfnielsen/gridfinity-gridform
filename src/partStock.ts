@@ -1,7 +1,7 @@
 import type { PartStock } from "./model";
 
 export const stockNames = {
-  plate: "Plate", tray: "Tray", cup: "Cup", collar: "Collar", axle: "Axle", carousel: "Carousel",
+  imported: "Imported part", plate: "Plate", tray: "Tray", cup: "Cup", collar: "Collar", axle: "Axle", carousel: "Carousel",
 };
 
 export function stockError(s: PartStock): string {

@@ -138,6 +138,7 @@ export type FeatureGeometry = {
   supports: Record<string,string | string[]>;
 };
 export type DisplayMesh = SurfaceMesh & {
+  color?: string;
   lines: number[];
   panes?: SurfaceMesh[];
   // Exact face picking uses the assembled solid even when the frame is rendered separately.
@@ -146,7 +147,7 @@ export type DisplayMesh = SurfaceMesh & {
 };
 export type ModelMesh = ShapeMesh & DisplayMesh & {
   // Contiguous triangle index ranges for picking in the spaced parts view.
-  layout?: { id: string; name: string; size: Vec; start: number; end: number }[];
+  layout?: { id: string; name: string; size: Vec; start: number; end: number; color?: string }[];
   features?: FeatureGeometry;
   edgeGroups: { start: number; count: number; edgeId: number }[];
   faces: Record<number, FaceRef>;

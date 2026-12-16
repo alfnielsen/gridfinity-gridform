@@ -1,3 +1,4 @@
+import { meshStock, displayMesh, placedMesh } from "./importedMesh";
 import { strToU8, zipSync } from "fflate";
 import { measureVolume } from "replicad";
 import { buildInserts, buildModel, meshOptions, withInsert } from "./geometry";
@@ -11,7 +12,8 @@ function buildParts(project: Project) {
     try {
       const rows = body.parameters?.[body.mode];
       const doc = rows?.length ? evaluateTable(body, rows).doc : body;
-      return { id, name, doc, shape: buildModel(doc) };
+      const stock = meshStock(doc.stock);
+      return stock ? { id, name, doc, stock } : { id, name, doc, shape: buildModel(doc) };
     } catch (e) {
       throw Error(name + " · " + (e instanceof Error ? e.message : "Could not build this part."));
     }
@@ -20,7 +22,13 @@ function buildParts(project: Project) {
 
 // Lay out one instance of each design for inspection. Keep the original origins for export.
 export function partsOverview(project: Project): ModelMesh {
-  const meshes = buildParts(project).map(({ id, name, doc, shape: box }) => {
+  const meshes = buildParts(project).map(({ id, name, doc, shape: box, stock }) => {
+    if (stock) {
+      const mesh = displayMesh(stock);
+      const [lo, hi] = mesh.bounds;
+      const size = hi.map((n, i) => n - lo[i]) as Vec;
+      return { id, name, lo, size, mesh, lines: mesh.lines, volume: mesh.volume, color: stock.color };
+    }
     const shape = withInsert(doc, box);
     const mesh = shape.mesh(meshOptions);
     const lo: Vec = [Infinity, Infinity, Infinity], hi: Vec = [-Infinity, -Infinity, -Infinity];
@@ -29,7 +37,7 @@ export function partsOverview(project: Project): ModelMesh {
       hi[i % 3] = Math.max(hi[i % 3], v);
     });
     const size = hi.map((v, i) => v - lo[i]) as Vec;
-    return { id, name, mesh, lo, size, lines: shape.meshEdges(meshOptions).lines, volume: measureVolume(shape) };
+    return { id, name, mesh, lo, size, lines: shape.meshEdges(meshOptions).lines, volume: measureVolume(shape), color: undefined };
   });
   const gap = 14;
   const width = meshes.reduce((w, m) => w + m.size[0] + gap, -gap);
@@ -40,7 +48,7 @@ export function partsOverview(project: Project): ModelMesh {
     bounds: [[-width / 2, -depth / 2, 0], [width / 2, depth / 2, height]], volume: 0,
   };
   let x = -width / 2;
-  result.layout = meshes.map(({ id, name, mesh, lo, size, lines, volume }) => {
+  result.layout = meshes.map(({ id, name, mesh, lo, size, lines, volume, color }) => {
     const start = result.triangles.length;
     const offset = result.vertices.length / 3;
     const shift = [x - lo[0], -size[1] / 2 - lo[1], -lo[2]];
@@ -50,17 +58,17 @@ export function partsOverview(project: Project): ModelMesh {
     mesh.triangles.forEach(t => result.triangles.push(t + offset));
     result.volume += volume;
     x += size[0] + gap;
-    return { id, name, size, start, end: result.triangles.length };
+    return { id, name, size, color, start, end: result.triangles.length };
   });
   return result;
 }
 
 export function exportParts(project: Project) {
   const files: Record<string, Uint8Array> = {};
-  buildParts(project).forEach(({ name, shape, doc }, i) => {
+  buildParts(project).forEach(({ name, shape, doc, stock }, i) => {
     const safeName = name.replace(/[^\p{L}\p{N} _.-]/gu, "_").slice(0, 100);
     const stem = (i + 1) + "-" + safeName;
-    files[stem + ".stl"] = new Uint8Array(binarySTL(shape.mesh(meshOptions)));
+    files[stem + ".stl"] = new Uint8Array(binarySTL(stock ? placedMesh(stock) : shape.mesh(meshOptions)));
     const inserts = buildInserts(doc);
     inserts.forEach(({ shape }, index) => {
       const suffix = inserts.length === 1 ? "" : "-" + (index + 1);
