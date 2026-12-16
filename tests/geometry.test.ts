@@ -526,6 +526,26 @@ describe("Gridfinity solids", () => {
     expect(xml).toContain('name="Recess ceiling" pid="5" pindex="1"');
   }, 30000);
 
+  test("a custom overlap changes only the transparent material boundary on a Cut-out", () => {
+    const doc = fixture("custom"), p = doc.presets.custom;
+    p.wallThickness = 1.6;
+    p.bottomRecess = { ...defaultBottomRecess, enabled: true, material: "transparent" };
+    const original = measureVolume(buildModel(doc));
+    for (const overlap of [0, 2.5]) {
+      p.bottomRecess.ceilingOverlap = overlap;
+      const ops: BodyOperation[] = [];
+      const shape = buildModel(doc, undefined, ops);
+      const parts = printBodies(shape, "Cut-out", ops);
+      const ceiling = parts.find(part => part.name === "Recess ceiling")!;
+      const area = (16 + 2 * overlap) ** 2 - (4 - Math.PI) * (2 + overlap) ** 2;
+      expect(ceiling.color).toBe(transparentColor);
+      expect(measureVolume(ceiling.shape)).toBeCloseTo(area * 1.6, 4);
+      expect(measureVolume(shape)).toBeCloseTo(original, 4);
+      expect(parts.reduce((v, part) => v + measureVolume(part.shape), 0)).toBeCloseTo(original, 4);
+      for (const part of parts) checkSTL(binarySTL(part.shape.mesh(meshOptions)));
+    }
+  }, 30000);
+
   test("each recess cross supports a continuous ceiling without changing the floor", () => {
     const doc = fixture("box"), p = doc.presets.box;
     p.cols = 2;

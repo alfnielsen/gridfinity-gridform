@@ -3,6 +3,7 @@ import { addPartition, boxId, editPartition } from "../src/boxFeatures";
 import { directDimensions, dimensionValue } from "../src/directDimensions";
 import { addGridFeature, newGridFeature } from "../src/gridFeatures";
 import {
+  defaultBottomRecess,
   initialProject,
   type ModelMesh,
   type Operation,
@@ -22,6 +23,24 @@ test("base handles use the grid pitch and whole cell and height limits", () => {
   const height = directDimensions(doc, "base", null)[2];
   expect(height.axis).toEqual([0, 0, 7]);
   expect(height.change(dimensionValue(height, 99))).toEqual({ units: 24 });
+});
+
+test("transparent overlap handle fits the foot and mounting holes without resizing the recess", () => {
+  const doc = initialProject();
+  doc.mode = "custom";
+  const p = doc.presets.custom;
+  p.bottomRecess = { ...defaultBottomRecess, enabled: true, material: "transparent" };
+  const handle = () => directDimensions(doc, "recess", null).find(d => d.label === "Body overlap");
+  expect(handle()!.value).toBe(1.25);
+  expect(handle()!.max).toBe(9.8);
+  Object.assign(p, handle()!.change(6));
+  p.magnets = true;
+  expect(handle()!.max).toBe(4.64);
+  expect(handle()!.value).toBe(4.64);
+  p.magnets = false;
+  expect(handle()!.value).toBe(6);
+  p.bottomRecess.material = "box";
+  expect(handle()).toBeUndefined();
 });
 
 test("open end radius handle follows a surviving wall and fits the available height", () => {

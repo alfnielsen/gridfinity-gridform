@@ -21,6 +21,8 @@ test("JSON preserves presets, suppressed features, sketch images and parameter b
   for (const kind of boxKinds("box"))
     Object.assign(box, boxFeatureChange(box, "box", kind, "add"));
   Object.assign(box, boxFeatureChange(box, "box", "label", "toggle"));
+  box.bottomRecess!.material = "transparent";
+  box.bottomRecess!.ceilingOverlap = 0.75;
   box.walls = {
     front: { kind: "cutout", width: 30, depth: 12, angle: 15, topRadius: 2, bottomRadius: 4 },
     left: { kind: "open", cornerRadius: 6 },
@@ -255,7 +257,9 @@ test("each bundled section has editable Gridform files", async () => {
 test("Library metadata omits the model and keeps the preview tied to the main body", () => {
   const project = initialProject();
   const info = templateInfo(modelFile("Drawer", project, undefined, ["desk"]));
-  expect(info).toMatchObject({ name: "Drawer", mode: "grid", size: "3 × 2 cells", tags: ["desk"], extraCount: 0 });
+  expect(info).toMatchObject({
+    name: "Drawer", mode: "grid", cols: 3, rows: 2, size: "3 × 2 cells", tags: ["desk"], extraCount: 0,
+  });
   expect(info).not.toHaveProperty("project");
   project.parts = [{ id: "tray", name: "Tray", body: initialProject() }];
   const updated = templateInfo(modelFile("Drawer", project));
@@ -274,25 +278,33 @@ test("the library lists every saved model by name and follows changes to the act
     expect(recentModels().some(m => m.id === first.id)).toBe(false);
     const all = await libraryModels();
     expect(all.map(m => m.name)).toEqual(Array.from({ length: 12 }, (_, i) => "Model " + (i + 1)));
-    expect(all[0].mode).toBe("grid");
+    expect(all[0]).toMatchObject({ mode: "grid", dimensions: { cols: 3, rows: 2 } });
     expect(all.filter(m => m.mode === "box")).toHaveLength(11);
     first.history = recordChanges(first.history, [{ label: "Switch", value: { ...initialProject(), mode: "custom" } }]);
     await saveModel(first);
-    expect((await libraryModels())[0].mode).toBe("custom");
+    expect((await libraryModels())[0]).toMatchObject({ mode: "custom", dimensions: { cols: 2, rows: 2 } });
     await deleteModel(first.id);
     expect((await libraryModels()).some(m => m.id === first.id)).toBe(false);
   }));
 
-test("type filtering works without a local snapshot, including legacy history-only entries", () =>
+test("type and size filters work without a local snapshot, including legacy history-only entries", () =>
   withStorage(async data => {
-    const model = newModel("Photo insert", { ...initialProject(), mode: "custom" });
+    const project = initialProject();
+    project.mode = "custom";
+    project.presets.custom.rows = 10;
+    const model = newModel("Photo insert", project);
     await saveModel(model);
     const key = "gridform.model.v1." + model.id;
-    data.set(key, JSON.stringify({ name: model.name }));
-    expect((await libraryModels())[0].mode).toBe("custom");
+    const dimensions = { cols: 2, rows: 10, size: "2 × 10 · 3U" };
+    for (const mode of [undefined, "custom"]) {
+      data.set(key, JSON.stringify({ name: model.name, mode }));
+      expect((await libraryModels())[0]).toMatchObject({ mode: "custom", dimensions });
+    }
     data.delete("gridform.history.pending.v1." + model.id);
-    data.set(key, JSON.stringify({ name: model.name, mode: "box" }));
-    expect((await libraryModels())[0].mode).toBe("box");
+    data.set(key, JSON.stringify({ name: model.name, mode: "custom", dimensions }));
+    expect((await libraryModels())[0].dimensions).toEqual(dimensions);
+    data.set(key, JSON.stringify({ name: model.name, mode: "box", dimensions: { rows: "unknown" } }));
+    expect((await libraryModels())[0]).toMatchObject({ mode: "box", dimensions: undefined });
   }));
 
 test("numbered templates match their catalogs, filters and previews", async () => {

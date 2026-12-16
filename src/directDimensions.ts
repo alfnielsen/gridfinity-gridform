@@ -926,7 +926,17 @@ export function directDimensions(
         [0, 0.5, 0],
         (n) => ({ bottomRecess: { ...r, length: n } }),
       );
-    if (r.material !== "transparent")
+    if (r.material === "transparent")
+      add(
+        "Body overlap",
+        interior.ceilingOverlap,
+        0,
+        interior.recessLayout.maxOverlap,
+        [x - width.size / 2 - interior.ceilingOverlap, y, interior.ceilingZ],
+        [-1, 0, 0],
+        (n) => ({ bottomRecess: { ...r, ceilingOverlap: n } }),
+      );
+    else
       add(
         "Depth",
         interior.depth,

@@ -154,7 +154,9 @@ For a single-color print, choose **Engraved** lettering and export **STL**. A fl
 
 Gridform opens on **Home**. Choose **Home** or **Library** directly from the editor’s top bar. The Gridform logo and title also take you home. Click any section heading to collapse or expand it. On Home or Library, choose **Base grid**, **Box** or **Cut-out** in the top bar to start a blank model of that type. In the editor, these buttons switch between the current model’s presets.
 
-Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Both groups are sorted by name. Search matches any part of a name or tag, ignoring case. Pick a tag from **All tags** or click a tag on a card to match that whole tag. Click the selected tag again or choose **All tags** to clear it. Combine search with the tag, collection and type filters. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
+Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Both groups are sorted by name. Search matches any part of a name or tag, ignoring case. Pick a tag from **All tags** or click a tag on a card to match that whole tag. Click the selected tag again or choose **All tags** to clear it. Combine search with the tag, collection, type and size filters. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
+
+Filter by columns or rows independently, or choose both for an exact grid size. Selecting **3 columns** and **2 rows** shows cards marked **3 × 2** at any height. Choose **All columns** or **All rows** to clear that dimension.
 
 Choose **All box designs** or **All base grid designs** for [50 boxes and 50 base grids](docs/boxes-and-grids.md). Each group has five collections of ten designs. The catalog lists overall dimensions, including spacers and handles. The four window boxes and the adjustable file guide bin include separate insert files. Supply any magnets, screws and feet your grid uses.
 
@@ -178,7 +180,7 @@ Click the name above **Feature timeline** to rename the current model. Press **E
 - **Export → JSON** in the top toolbar downloads the current model as editable [JSON](#model-json-format). **Import** opens a JSON file as a separate model with fresh undo history. If a name is taken, Gridform adds a number such as `Drawer tray (2)`.
 - **Delete** (the trash icon) asks for confirmation before removing the current model and its history. Export a copy first if you might need it again.
 
-The library belongs to this site in this browser profile. Gridform stores snapshots in `localStorage` and undo history in IndexedDB. If a model is too large for a snapshot, Gridform keeps its name and type in the list and loads its data from IndexedDB. Clearing site data removes local models. Use JSON files to back them up or move them to another device.
+The library belongs to this site in this browser profile. Gridform stores snapshots in `localStorage` and undo history in IndexedDB. If a model is too large for a snapshot, Gridform keeps its name, type and dimensions in the list and loads its data from IndexedDB. Clearing site data removes local models. Use JSON files to back them up or move them to another device.
 
 ## Working with multiple parts
 
@@ -293,7 +295,11 @@ On Box and Cut-out, choose **Add feature → Finger scoop** to round the inside 
 
 **Match Finger Scoop** trims the front row of openings where the scoop meets the flat floor. Each back edge stays fixed. Openings that already clear the scoop and all other rows keep their full length. You can combine this with **Match side cuts**. Disabling the scoop restores the full openings.
 
-Choose **Box color**, **Transparent** or **Custom color** for the recess ceiling. A transparent ceiling matches the standard wall thickness and extends one wall thickness beyond the opening on every side. This leaves a ledge under the clear panel, including around the rounded corners. With the default 1.25 mm wall, a 16 × 16 mm opening takes an 18.5 × 18.5 mm panel. Changing the wall thickness recalculates the overlap and cut depth. Other materials allow manual depth. **Bottom support** leaves box-colored ribs from the print bed to the underside of the ceiling. Choose **None**, **Cross**, **Vertical** (front to back) or **Horizontal** (left to right). Use 3MF to assign clear or colored filament to the separate **Recess ceiling** part.
+Choose **Box color**, **Transparent** or **Custom color** for the recess ceiling. A transparent ceiling matches the standard wall thickness. Other materials allow manual depth.
+
+For **Transparent**, set **Body overlap (mm)** to control how far the panel extends past each edge of the opening, including the rounded corners. A 16 × 16 mm opening with 2 mm of overlap takes a 20 × 20 mm panel. Enter 0 to remove the ledge. The maximum depends on the space inside the foot and around mounting holes. By default, overlap follows the wall thickness. After entering a value, choose **Match overlap to wall thickness** to restore that behavior.
+
+**Bottom support** leaves box-colored ribs from the print bed to the underside of the ceiling. Choose **None**, **Cross**, **Vertical** (front to back) or **Horizontal** (left to right). Use 3MF to assign clear or colored filament to the separate **Recess ceiling** part.
 
 ### Open ends, wall patterns, cut-outs and windows
 

@@ -9,7 +9,7 @@ import { ModuleButtons, typeNames } from "./ModuleButtons";
 import { validateModel } from "./importModel";
 import { isNewModel } from "./modelFile";
 import { matchesModel, normalizeTags } from "./modelTags";
-import { dimensions, previewKey, type TemplateInfo } from "./templateInfo";
+import { previewKey, type TemplateInfo } from "./templateInfo";
 import { importModel, libraryModels, newModel, openModel, recentModels, type LibraryEntry, type Model } from "./projectStorage";
 import { collectionGroups, matchesCollection, starterCollections } from "./templateCollections";
 import "./startPage.css";
@@ -45,6 +45,8 @@ type Card = {
   tags: string[];
   mode?: Mode;
   size: string;
+  cols?: number;
+  rows?: number;
   extraCount: number;
   timestamp?: string;
   preview?: string;
@@ -99,7 +101,8 @@ function savedCard(model: LibraryEntry): Card {
   const key = model.project && previewKey(model.project);
   const source = templates.find(card => card.timestamp === model.timestamp && card.previewKey === key);
   return {
-    ...model, section: "saved", preview: source?.preview, size: dimensions(model.project),
+    ...model, section: "saved", preview: source?.preview,
+    size: model.dimensions?.size ?? "Saved model", cols: model.dimensions?.cols, rows: model.dimensions?.rows,
     extraCount: model.project?.parts?.length ?? originalParts(model)?.extraCount ?? 0,
     load: () => openModel(model.id),
   };
@@ -123,6 +126,25 @@ function latestTemplates() {
     .map(card => ({ ...card, section: "recent" }));
 }
 
+function SizeFilter({ cards, axis, value, onChange }: {
+  cards: Card[];
+  axis: "cols" | "rows";
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const unit = axis === "cols" ? "column" : "row";
+  const counts = new Set(cards.map(card => card[axis]).filter(count => count !== undefined));
+  return (
+    <label className="size-filter">
+      <select aria-label={`Filter by ${unit}s`} value={value} onChange={e => onChange(e.target.value)}>
+        <option value="">All {unit}s</option>
+        {[...counts].sort((a, b) => a - b).map(count =>
+          <option key={count} value={count}>{count} {unit}{count === 1 ? "" : "s"}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export function StartPage({ initialView, onOpen }: {
   initialView: StartView;
   onOpen: (model: Model) => void;
@@ -134,12 +156,14 @@ export function StartPage({ initialView, onOpen }: {
   const [collection, setCollection] = useState("");
   const [tag, setTag] = useState("");
   const [type, setType] = useState("");
+  const [cols, setCols] = useState("");
+  const [rows, setRows] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
-  const filtering = !!(search.trim() || type || collection || tag);
+  const filtering = !!(search.trim() || type || collection || tag || cols || rows);
   const sections = inLibrary ? librarySections : filtering
     ? [...homeSections, { id: "collections", title: "Library templates", icon: LayoutGrid }]
     : homeSections;
@@ -151,6 +175,7 @@ export function StartPage({ initialView, onOpen }: {
     : [];
   const matches = cards.filter(card =>
     matchesCollection(collection, card.collection) &&
+    (!cols || card.cols === Number(cols)) && (!rows || card.rows === Number(rows)) &&
     (!type || card.mode === type) && matchesModel(card, search, tag));
 
   useEffect(() => {
@@ -167,6 +192,8 @@ export function StartPage({ initialView, onOpen }: {
   function clearFilters() {
     setSearch("");
     setType("");
+    setCols("");
+    setRows("");
     setCollection("");
     setTag("");
   }
@@ -251,13 +278,17 @@ export function StartPage({ initialView, onOpen }: {
                 </select>
               </label>
             )}
-            <label>
+            <label className="type-filter">
               <ListFilter size={17} />
               <select aria-label="Filter by type" value={type} onChange={e => setType(e.target.value)}>
                 <option value="">All types</option>
                 {Object.entries(typeNames).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
               </select>
             </label>
+            {inLibrary && <>
+              <SizeFilter cards={cards} axis="cols" value={cols} onChange={setCols} />
+              <SizeFilter cards={cards} axis="rows" value={rows} onChange={setRows} />
+            </>}
           </div>
         </div>
         {error && <p role="alert">{error}<button aria-label="Dismiss error" onClick={() => setError("")}><X size={16} /></button></p>}

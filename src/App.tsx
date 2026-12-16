@@ -1598,12 +1598,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               dimension === "width" ? boxTop.minWidth : boxTop.minLength, boxTop.maxRecessSize)}
                           </div>;
                         })}
-                        {recess.material === "transparent" ? (
-                          <p className="field-note">
-                            The transparent ceiling is {boxTop.wallThickness} mm thick and rests on a {boxTop.ceilingOverlap} mm
-                            ledge around the opening. Cut depth {round(boxTop.depth)} mm.
-                          </p>
-                        ) : (
+                        {recess.material !== "transparent" && (
                           <>
                             {numberField("recessDepth", "Cut depth (mm)", boxTop.depth,
                               (depth) => editRecess(
@@ -1648,6 +1643,28 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                             <option value="color">Custom color</option>
                           </select>
                         </Field>
+                        {recess.material === "transparent" && (
+                          <>
+                            {numberField("ceilingOverlap", "Body overlap (mm)", boxTop.ceilingOverlap,
+                              (n) => editRecess({ ceilingOverlap: round(n) }, `Body overlap · ${round(n)} mm`),
+                              0, boxTop.recessLayout.maxOverlap)}
+                            <p className="field-note">
+                              {recess.ceilingOverlap === undefined
+                                ? "Overlap follows wall thickness."
+                                : recess.ceilingOverlap > boxTop.recessLayout.maxOverlap
+                                  ? "Overlap reduced to fit the foot."
+                                  : "Overlap applies on every side."}
+                              {" "}Maximum {boxTop.recessLayout.maxOverlap} mm per side.
+                              {" "}Ceiling thickness {boxTop.wallThickness} mm. Cut depth {round(boxTop.depth)} mm.
+                            </p>
+                            {recess.ceilingOverlap !== undefined && (
+                              <button type="button" className="reuse"
+                                onClick={() => editRecess({ ceilingOverlap: undefined }, "Match overlap to wall thickness")}>
+                                Match overlap to wall thickness
+                              </button>
+                            )}
+                          </>
+                        )}
                         {recess.material === "color" && (
                           <Field topic="ceiling" label="Ceiling color">
                             <input type="color" value={recess.color}

@@ -3,6 +3,7 @@ import { initialProject, titles, uid, type Mode, type Project } from "./model";
 import { parseModel } from "./importModel";
 import { modelFile } from "./modelFile";
 import { normalizeTags } from "./modelTags";
+import { dimensions } from "./templateInfo";
 
 type History = ChangeHistory<Project>;
 export type Model = {
@@ -39,10 +40,16 @@ export type LibraryEntry = Pick<Model, "id" | "name" | "timestamp" | "tags"> & {
   lastUsed: number;
   project?: Project;
   mode?: Mode;
+  dimensions?: ReturnType<typeof dimensions>;
 };
 
 function storedTags(tags: unknown) {
   return Array.isArray(tags) ? normalizeTags(tags.filter(tag => typeof tag === "string")) : [];
+}
+
+function storedDimensions(value?: LibraryEntry["dimensions"]) {
+  if (value && Number.isInteger(value.cols) && Number.isInteger(value.rows) && typeof value.size === "string")
+    return value;
 }
 
 function libraryEntries() {
@@ -52,13 +59,14 @@ function libraryEntries() {
     const key = localStorage.key(i);
     if (!key?.startsWith(prefix)) continue;
     try {
-      const { name, tags, timestamp, lastUsed, project, mode } = JSON.parse(localStorage.getItem(key)!);
+      const { name, tags, timestamp, lastUsed, project, mode, dimensions: savedSize } = JSON.parse(localStorage.getItem(key)!);
       const id = key.slice(prefix.length);
       if (typeof name !== "string" || !name.trim()) continue;
       const snapshot = isProject(project) ? project : undefined;
       models.push({
         id, name, tags: storedTags(tags), timestamp, project: snapshot,
         mode: snapshot?.mode ?? (Object.hasOwn(titles, mode) ? mode : undefined),
+        dimensions: snapshot ? dimensions(snapshot) : storedDimensions(savedSize),
         lastUsed: lastUsed ?? (id === active ? 1 : 0),
       });
     } catch { /* An unreadable record should not hide the rest of the library. */ }
@@ -76,11 +84,15 @@ export function savedModels() {
 
 export async function libraryModels() {
   const entries = libraryEntries().sort(byName);
-  // Large models saved before type filtering may have only a name in localStorage.
+  // Older large models can lack a snapshot and filter metadata in localStorage.
   for (const entry of entries) {
-    if (entry.mode) continue;
+    if (entry.mode && entry.dimensions) continue;
     const history = await readHistory(entry.id);
-    if (history) entry.mode = history.entries[history.index].value.mode;
+    if (history) {
+      const project = history.entries[history.index].value;
+      entry.mode = project.mode;
+      entry.dimensions = dimensions(project);
+    }
   }
   return entries;
 }
@@ -243,7 +255,9 @@ export async function saveModel({ id, name, tags, history, autoName, timestamp }
     // Large embedded photos may exceed localStorage. Keep a small library
     // entry and use the full revision in IndexedDB for these models.
     if (!database) throw error;
-    localStorage.setItem(prefix + id, JSON.stringify({ name, tags, mode: project.mode, ...usage }));
+    localStorage.setItem(prefix + id, JSON.stringify({
+      name, tags, mode: project.mode, dimensions: dimensions(project), ...usage,
+    }));
   }
   localStorage.setItem(activeKey, id);
   await writeHistory(id, history);

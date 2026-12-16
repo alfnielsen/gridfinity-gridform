@@ -124,6 +124,8 @@ export type BottomRecess = {
   width: number;
   length: number;
   depth?: number;
+  /** Transparent ceiling overlap per side in mm. Omit to follow wall thickness. */
+  ceilingOverlap?: number;
   crossSupport?: boolean;
   support?: "none" | "cross" | "vertical" | "horizontal";
   matchSides?: boolean;

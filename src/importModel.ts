@@ -79,6 +79,7 @@ const settings = z.object({
     material: material.optional(), color: color.optional() }).optional(),
   partition: partition.optional(),
   bottomRecess: z.object({ enabled: bool, width: num, length: num, depth: num.optional(),
+    ceilingOverlap: num.nonnegative().optional(),
     crossSupport: bool.optional(), support: z.enum(["none", "cross", "vertical", "horizontal"]).optional(),
     matchSides: bool.optional(), matchScoop: bool.optional(), widthFrom: z.enum(["front", "back", "manual"]).optional(),
     lengthFrom: z.enum(["left", "right", "manual"]).optional(), material, color }).optional(),

@@ -10,17 +10,18 @@ export function previewKey(project: Project) {
   return json.length + "-" + (hash >>> 0);
 }
 
-export function dimensions(project?: Project) {
-  if (!project) return "Saved model";
+export function dimensions(project: Project) {
   const { cols, rows, units } = project.presets[project.mode];
   const cells = cols + " × " + rows;
-  if (project.mode === "grid") return cells + (cols * rows === 1 ? " cell" : " cells");
-  return cells + " · " + units + "U";
+  const size = project.mode === "grid"
+    ? cells + (cols * rows === 1 ? " cell" : " cells")
+    : cells + " · " + units + "U";
+  return { cols, rows, size };
 }
 
 export function templateInfo({ name, tags = [], timestamp, project }: GridformModelFile) {
   return {
-    name, tags, timestamp, mode: project.mode, size: dimensions(project),
+    name, tags, timestamp, mode: project.mode, ...dimensions(project),
     extraCount: project.parts?.length ?? 0, previewKey: previewKey(project),
   };
 }

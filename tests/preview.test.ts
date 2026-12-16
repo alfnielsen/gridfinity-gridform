@@ -85,7 +85,15 @@ test("transparent ceilings ignore saved cut depths and track every wall and supp
       const span = support === "vertical" ? 22 : support === "horizontal" ? 16 : 38 - wallThickness;
       expect(rib.volume - plain.volume).toBeCloseTo(depth * span * wallThickness, 4);
     }
-    const custom = preview({ ...p, bottomRecess: { ...recess, material: "color" } }, "box");
+    for (const ceilingOverlap of [0, 0.4, 3, 99]) {
+      const edited = preview({ ...p, bottomRecess: { ...recess, ceilingOverlap } }, "box");
+      const overlap = Math.min(ceilingOverlap, (35.6 - 22) / 2);
+      expect(panelSize(edited, 0)).toBeCloseTo(16 + 2 * overlap, 5);
+      expect(panelSize(edited, 1)).toBeCloseTo(22 + 2 * overlap, 5);
+      expect(panelSize(edited, 2)).toBeCloseTo(wallThickness, 5);
+      expect(edited.volume).toBeCloseTo(plain.volume, 5);
+    }
+    const custom = preview({ ...p, bottomRecess: { ...recess, material: "color", ceilingOverlap: 3 } }, "box");
     expect(panelSize(custom, 0)).toBeCloseTo(16, 5);
     expect(panelSize(custom, 1)).toBeCloseTo(22, 5);
     const heights = custom.coloredParts![0].vertices.filter((_, i) => i % 3 === 2);

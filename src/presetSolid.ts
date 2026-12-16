@@ -182,29 +182,17 @@ function cutBottomRecess<S>(
   const { depth, ceilingZ, recessLayout, wallThickness: wall, maxRecessSize,
     minWidth, minLength, vertical, horizontal } = interior;
   const { size: width, center: dx } = recessLayout.width;
-  const { length, frontLength } = recessLayout;
+  const { length, frontLength: front, rear, holeClearance } = recessLayout;
   const { material } = recess;
-  if (Math.min(width, frontLength.size) < 1 || Math.max(width, length.size) > maxRecessSize)
+  if (Math.min(width, front.size) < 1 || Math.max(width, length.size) > maxRecessSize)
     throw Error(`Bottom recess dimensions must be between 1 and ${maxRecessSize} mm.`);
-  if (width < minWidth || frontLength.size < minLength)
+  if (width < minWidth || front.size < minLength)
     throw Error(`This bottom support needs a recess at least ${minWidth} mm wide and ${minLength} mm long.`);
 
-  function opening({ size, center }: typeof frontLength) {
-    const radius = Math.min(2, width / 4, size / 4);
-    // Distance from the rounded rectangle to the hole centers at (±13, ±13).
-    const holeRadius = p.magnets ? 3.25 : p.screws ? 1.5 : 0;
-    const clearance = Math.hypot(
-      Math.max(0, 13 - Math.abs(dx) - width / 2 + radius),
-      Math.max(0, 13 - Math.abs(center) - size / 2 + radius),
-    ) - radius;
-    if (holeRadius && clearance < holeRadius + wall)
-      throw Error(`Reduce the bottom recess width or length to leave ${wall} mm around the mounting holes.`);
-    return { size, center, radius };
-  }
+  if (holeClearance < wall)
+    throw Error(`Reduce the bottom recess width or length to leave ${wall} mm around the mounting holes.`);
 
   const centers = cellCenters(p);
-  const front = opening(frontLength);
-  const rear = p.rows > 1 && frontLength.size !== length.size ? opening(length) : undefined;
   // Build each distinct tool once and repeat it across its rows.
   const pattern = (build: (layout: typeof front) => S) => {
     const first = { tool: build(front), dy: front.center };

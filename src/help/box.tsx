@@ -389,6 +389,17 @@ export const boxHelp = {
       {arrow(72, 74, 37, -90)}
     </Figure>,
   ],
+  ceilingOverlap: [
+    "Body overlap",
+    "Set how far the transparent layer extends onto the body on each side of the opening. Zero removes the ledge. The opening and layer thickness stay the same.",
+    <Figure>
+      {foot}
+      {mark("M24 27H120V37H24Z", mint)}
+      {guide("M24 38V54M120 38V54")}
+      {arrow(24, 49, 20)}
+      {arrow(100, 49, 20)}
+    </Figure>,
+  ],
   bottomSupport: [
     "Bottom support",
     "Add ribs under the ceiling. Vertical runs front to back, horizontal runs left to right, and Cross combines both.",

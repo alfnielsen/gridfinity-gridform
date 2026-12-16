@@ -4,6 +4,7 @@ import {
 import type { PresetKernel, SideArc } from "./presetSolid";
 
 export const defaultWallThickness = 1.25;
+const footWidth = gridPitch - 6.4;
 export const minWallThickness = 0.65;
 const crownThickness = 0.6;
 export const shoulderZ = 4.75;
@@ -94,7 +95,7 @@ function wallAttachments(p: Params, surfaceOffset: number) {
 export function boxInterior(p: Params, mode: "box" | "custom") {
   const settings = boxSettings(p, mode);
   const wallThickness = wallWidth(p);
-  const maxRecessSize = round(35.6 - 2 * wallThickness);
+  const maxRecessSize = round(footWidth - 2 * wallThickness);
   const support = p.bottomRecess?.support ?? (p.bottomRecess?.crossSupport ? "cross" : "none");
   const vertical = support === "cross" || support === "vertical";
   const horizontal = support === "cross" || support === "horizontal";
@@ -121,14 +122,17 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
   const ceilingZ = hasLabel ? Math.min(cavityFloor, textBottom) : surfaceZ;
   const maxDepth = ceilingZ - wallThickness;
   const transparent = p.bottomRecess?.material === "transparent";
-  const ceilingOverlap = transparent ? wallThickness : 0;
+  const recessLayout = bottomRecessLayout(p, mode, maxRecessSize, scoopEnd);
+  const ceilingOverlap = transparent
+    ? Math.min(recessLayout.maxOverlap, Math.max(0, p.bottomRecess?.ceilingOverlap ?? wallThickness))
+    : 0;
   const depth = transparent
     ? maxDepth
     : Math.min(maxDepth, Math.max(0.1, p.bottomRecess?.depth ?? maxDepth));
   return {
     ...settings, hasLabel, ledge, baseZ, lettering, textBottom, cavityFloor, partitionHeight, tabUnderside,
     ceilingZ, ceilingOverlap, maxDepth, depth, wallThickness, maxRecessSize, minWidth, minLength,
-    support, vertical, horizontal, scoop, recessLayout: bottomRecessLayout(p, mode, maxRecessSize, scoopEnd),
+    support, vertical, horizontal, scoop, recessLayout,
   };
 }
 export const scoopRadius = (surfaceOffset: number) => Math.min(14, surfaceOffset * 0.72);
@@ -355,7 +359,27 @@ function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: nu
   const frontLength = trim
     ? { size: length.size - trim, center: length.center + trim / 2 }
     : length;
-  return { width, length, frontLength };
+  // Use the tightest ledge across all feet, including off-center window matches.
+  const holeRadius = p.magnets ? 3.25 : p.screws ? 1.5 : 0;
+  function opening({ size, center }: typeof frontLength) {
+    const radius = Math.min(2, width.size / 4, size / 4);
+    // Distance from the rounded opening to the nearest mounting hole at (±13, ±13).
+    const clearance = holeRadius ? Math.hypot(
+      Math.max(0, 13 - Math.abs(width.center) - width.size / 2 + radius),
+      Math.max(0, 13 - Math.abs(center) - size / 2 + radius),
+    ) - radius - holeRadius : Infinity;
+    return { size, center, radius, clearance };
+  }
+  const front = opening(frontLength);
+  const rear = p.rows > 1 && frontLength.size !== length.size ? opening(length) : undefined;
+  const holeClearance = Math.min(front.clearance, rear?.clearance ?? Infinity);
+  const margin = Math.min(
+    footWidth / 2 - Math.abs(width.center) - width.size / 2,
+    footWidth / 2 - Math.abs(length.center) - length.size / 2,
+    holeClearance,
+  );
+  const maxOverlap = Math.max(0, Math.floor(margin * 100 + 1e-7) / 100);
+  return { width, length, frontLength: front, rear, holeClearance, maxOverlap };
 }
 
 // Find where a rectangular pane first enters the stacking socket. Its inner

@@ -246,6 +246,10 @@
 }
 
 .library-heading .collection-filter select { width: 178px; }
+@media (min-width: 1101px) {
+  .library-heading .size-filter select { width: 106px; }
+  .library-heading .size-filter:last-child select { width: 76px; }
+}
 #saved .card-details strong, #templates .card-details strong {
   white-space: normal;
   line-height: 1.15;
@@ -299,17 +303,28 @@
 }
 .card-parts button + a { border-left: 1px solid var(--line); }
 .card-parts :is(a, button):hover { background: #e2efea; }
-@media (max-width: 1030px) {
+@media (max-width: 1360px) {
+  .library-heading:has(.collection-filter) { gap: 20px; }
+  .library-filters:has(.collection-filter) { flex: 1; min-width: 0; }
+  .library-filters:has(.collection-filter) label:first-child { flex: 1; min-width: 0; }
+  .library-filters:has(.collection-filter) input { width: 100%; min-width: 0; }
+}
+@media (max-width: 1260px) {
   .library-heading:has(.collection-filter) { flex-direction: column; align-items: stretch; gap: 16px; }
-  .library-filters:has(.collection-filter) { flex-wrap: wrap; }
-  .library-filters:has(.collection-filter) label:first-child { flex: 1 1 100%; }
-  .library-heading .collection-filter, .library-heading .tag-filter { flex: 1; min-width: 0; }
-  .library-heading .tag-filter select, .library-filters:has(.collection-filter) input { width: 100%; min-width: 0; }
-  .library-heading .collection-filter select { width: 100%; min-width: 0; }
+}
+@media (max-width: 1100px) {
+  .library-filters:has(.collection-filter) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .library-filters:has(.collection-filter) label select { width: 100%; min-width: 0; }
+}
+@media (max-width: 690px) {
+  .library-filters:has(.collection-filter) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .library-filters:has(.collection-filter) label:first-child,
+  .library-filters:has(.collection-filter) .type-filter { grid-column: 1 / -1; }
 }
 @media (max-width: 470px) {
-  .library-filters:has(.collection-filter) label:first-child { flex-basis: 100%; }
-  .library-heading .collection-filter { flex-basis: 100%; order: 1; }
   .library-card .tag-list { padding: 0 9px 10px; }
   .card-parts :is(a, button) { padding: 4px; }
   .card-parts button svg { display: none; }
