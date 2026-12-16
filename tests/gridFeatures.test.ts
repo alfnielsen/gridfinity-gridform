@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "bun:test";
 import init from "manifold-3d";
-import { initialProject, type Params } from "../src/model";
+import { boxMagnetPocket, boxScrewHoles, initialProject, magnetPatternNames, type Params } from "../src/model";
 import {
   changeMountLayout,
   hardwareDefaults,
@@ -16,6 +16,8 @@ import { previewBuilder } from "../src/preview";
 import {
   addGridFeature,
   gridFeatureList,
+  gridJunctions,
+  gridOffset,
   noOffset,
   newGridFeature,
   copyGridFeature,
@@ -69,6 +71,81 @@ test("old grids, suppressed features and empty lists produce the same open socke
     newGridFeature("handle"),
   ].map((f) => ({ ...f, suppressed: true }));
   expect(preview(p, "grid").volume).toBeCloseTo(base.volume, 5);
+});
+
+test("minimal filament thins each rail, follows grid size and restores the original offset fill", () => {
+  const doc = initialProject(), p = doc.presets.grid;
+  const plain = preview(p, "grid");
+  const slim = newGridFeature("minimal-filament");
+  p.gridFeatures = [slim];
+  const mesh = preview(p, "grid");
+  expect(mesh.bounds).toEqual(plain.bounds);
+  expect(mesh.volume).toBeLessThan(plain.volume * 0.6);
+  expect(gridJunctions(p)).toHaveLength(8);
+  expect(featureHighlight(doc, mesh, slim.id).positions.length).toBeGreaterThan(0);
+  const pick = createFeaturePicker(doc, mesh);
+  const corner = 4 - 2.6 / Math.SQRT2;
+  expect(pick([21 + corner, corner, 1], 0)).toBe(slim.id);
+  expect(pick([21 + corner + 0.3, corner, 1], 0)).toBe("base");
+  expect(pick([0, 0.8, 1], 0)).toBe(slim.id);
+  expect(pick([0, 0, 4.65], 0)).toBe("base");
+  p.cols = 1;
+  expect(gridJunctions(p)).toEqual([[0, 1], [1, 1]]);
+  p.rows = 1;
+  expect(gridJunctions(p)).toEqual([]);
+  expect(preview(p, "grid").volume).toBeLessThan(plain.volume / 6);
+  p.offsets.left = 12;
+  expect(gridOffset(p).fill).toBe("edge");
+  const light = preview(p, "grid");
+  p.gridFeatures = [{ ...slim, suppressed: true }];
+  expect(gridOffset(p).fill).toBe("solid");
+  const restored = preview(p, "grid");
+  expect(restored.bounds).toEqual(light.bounds);
+  expect(restored.volume).toBeGreaterThan(light.volume);
+  p.gridFeatures = [];
+  expect(preview(p, "grid").volume).toBeCloseTo(restored.volume, 5);
+});
+
+test("rail thickness updates the socket pattern and survives save, suppression and reactivation", () => {
+  const doc = initialProject(), p = doc.presets.grid;
+  const slim = newGridFeature("minimal-filament");
+  if (slim.kind !== "minimal-filament") throw Error("Expected minimal filament");
+  expect(slim.thickness).toBe(0.8);
+  const volume = (thickness?: number) => {
+    p.gridFeatures = [{ ...slim, thickness }];
+    return preview(p, "grid").volume;
+  };
+  const legacy = volume();
+  expect(volume(0.4)).toBeLessThan(legacy);
+  expect(volume(0.8)).toBeCloseTo(legacy, 5);
+  expect(volume(1.6)).toBeGreaterThan(volume(1.2));
+  const selected = volume(1.2);
+  expect(selected).toBeGreaterThan(legacy);
+  const file = modelFile("Thin rails", doc);
+  const saved = parseModel(JSON.stringify(file)).project.presets.grid;
+  expect(saved.gridFeatures).toEqual([{ ...slim, thickness: 1.2 }]);
+  saved.gridFeatures![0].suppressed = true;
+  expect(preview(saved, "grid").volume).toBeGreaterThan(selected);
+  saved.gridFeatures![0].suppressed = false;
+  expect(preview(saved, "grid").volume).toBeCloseTo(selected, 5);
+  for (const thickness of [0, 1.8]) {
+    file.project.presets.grid.gridFeatures = [{ ...slim, thickness }];
+    expect(() => parseModel(JSON.stringify(file))).toThrow();
+  }
+});
+
+test("the floor keeps the diamond openings clear without losing the socket centers", () => {
+  function floorVolume(cols: number, slim: boolean) {
+    const p = grid(slim ? [newGridFeature("minimal-filament")] : []);
+    p.cols = cols;
+    const open = preview(p, "grid");
+    p.gridFeatures!.push(newGridFeature("floor"));
+    return preview(p, "grid").volume - open.volume;
+  }
+  // A 1×2 strip has two half openings. A 3×2 grid has two full and six half.
+  const one = floorVolume(1, false) - floorVolume(1, true);
+  expect(one).toBeGreaterThan(0);
+  expect(floorVolume(3, false) - floorVolume(3, true)).toBeCloseTo(5 * one, 4);
 });
 
 test("a floor follows asymmetric offsets, color, thickness and edge-only fill", () => {
@@ -698,6 +775,54 @@ test("corner tabs fit screw presets and reject heads that close the opening", ()
   }
   p.gridFeatures = addGridFeature(p, { ...tabs, head: 15 });
   expect(() => preview(p, "grid")).toThrow("center open");
+});
+
+test("all nine grid magnet patterns align with the feet and round-trip through JSON", () => {
+  const doc = initialProject(), p = doc.presets.grid;
+  p.cols = p.rows = 1;
+  const floor = { id: "floor", kind: "floor", thickness: 3.2, includeOffsets: true, chamfer: 0 } as const;
+  p.gridFeatures = [floor];
+  const plain = preview(p, "grid").volume;
+  let single = 0;
+  for (const [index, pattern] of magnetPatternNames.entries()) {
+    const count = index + 1;
+    const f = { id: "m", ...hardwareDefaults.magnets, pattern };
+    p.gridFeatures = [floor, f];
+    const [plan] = hardwareLayout(p);
+    expect(plan.error).toBeUndefined();
+    expect(plan.points).toHaveLength(count);
+    expect(plan.points).toEqual(boxMagnetPocket({ ...doc.presets.box, magnetCount: count }).points);
+    const removed = plain - preview(p, "grid").volume;
+    if (count === 1) single = removed;
+    expect(removed).toBeCloseTo(single * count, 5);
+    const labels = directDimensions(doc, f.id, null).map(d => d.label);
+    expect(labels.includes("Pitch")).toBe(count > 1);
+    const saved = parseModel(JSON.stringify(modelFile("Grid magnets", doc)));
+    expect(saved.project.presets.grid.gridFeatures).toEqual(p.gridFeatures);
+    const pitch = 21.75;
+    p.gridFeatures = [floor, { ...f, pitch }];
+    for (const mode of ["box", "custom"] as const) {
+      const foot = boxMagnetPocket({ ...doc.presets[mode], magnetCount: count, magnetPitch: pitch });
+      expect(hardwareLayout(p)[0].points).toEqual(foot.points);
+      expect(boxScrewHoles({ ...doc.presets[mode], screwCount: count, screwPitch: pitch }).points).toEqual(foot.points);
+    }
+  }
+});
+
+test("grid magnet pitch scales edge pockets, keeps centers fixed and skips open cells", () => {
+  const floor = { id: "f", kind: "floor", thickness: 3.2, includeOffsets: true, chamfer: 0, openCells: [[1, 0]] } satisfies GridFeature;
+  const f = { id: "m", ...hardwareDefaults.magnets, pattern: "nine", pitch: 22,
+    placement: "custom", cells: [[0, 0], [1, 0]] } satisfies GridFeature;
+  const p = grid([floor, f]);
+  const [plan] = hardwareLayout(p);
+  expect(plan.skipped).toBe(1);
+  expect(plan.points).toHaveLength(9);
+  for (const x of [-53, -42, -31])
+    for (const y of [-32, -21, -10]) expect(plan.points).toContainEqual([x, y]);
+  f.pitch = 12;
+  expect(hardwareLayout(p)[0].error).toContain("between magnet pockets");
+  p.gridFeatures = [floor, { ...f, pattern: "opposite", pitch: 26 }];
+  expect(hardwareLayout(p)[0].points).toEqual([[-55, -8], [-29, -34]]);
 });
 
 test("selected magnet locations follow the socket centers through resizes and asymmetric offsets", () => {

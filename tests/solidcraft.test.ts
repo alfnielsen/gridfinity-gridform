@@ -82,6 +82,37 @@ async function carryCaddy(): Promise<Project> {
   return sample.project;
 }
 
+test("minimal filament exports editable socket and junction arrays", async () => {
+  const project = initialProject();
+  const p = project.presets.grid;
+  p.gridFeatures = [newGridFeature("minimal-filament")];
+  const { doc, warnings, file } = await unpack(project);
+  expect(warnings).toEqual([]);
+  expect(doc.features.some((f) => f.name === "Slim rails")).toBe(true);
+  expect(doc.features.some((f) => f.name === "Junction diamonds")).toBe(true);
+  if (!cli) return;
+  const volume = evaluate(file).volume_mm3;
+  expect(volume).toBeCloseTo(measureVolume(buildModel(project)), 1);
+  p.cols = 2;
+  p.gridFeatures = [{ kind: "minimal-filament", id: "light", thickness: 1.2 }];
+  expect(evaluate(file, "Columns=2", "RailThickness=1.2").volume_mm3).toBeCloseTo(measureVolume(buildModel(project)), 1);
+}, 60000);
+
+test("minimal filament cuts through a chamfered floor and leaves offset attachments intact", async () => {
+  const project = initialProject();
+  const p = project.presets.grid;
+  p.cols = 1;
+  p.offsets.left = 9;
+  p.gridFeatures = [
+    { kind: "minimal-filament", id: "light", thickness: 0.4 },
+    { id: "f", kind: "floor", thickness: 1.6, includeOffsets: true, chamfer: 0.6 },
+  ];
+  const { doc, warnings, file } = await unpack(project);
+  expect(warnings).toEqual([]);
+  expect(doc.features.some((f) => f.name === "Floor diamonds")).toBe(true);
+  if (cli) expect(evaluate(file).volume_mm3).toBeCloseTo(measureVolume(buildModel(project)), 1);
+}, 60000);
+
 test("the 5×4 caddy exports a wall and two grips as editable profiles without STEP", async () => {
   const project = await carryCaddy();
   const [wall] = project.presets.grid.gridFeatures!;
@@ -103,6 +134,76 @@ test("the 5×4 caddy exports a wall and two grips as editable profiles without S
   expect(params).toMatchObject({ WallHeight: "Rim", RightWidth: "30", LeftWidth: "30" });
   expect(params.BackWidth).toBeUndefined();
 });
+
+test("grid magnet arrays keep middle rows and columns centered in SolidCraft", async () => {
+  const project = initialProject(), p = project.presets.grid;
+  p.cols = 2;
+  p.rows = 1;
+  const magnets = newGridFeature("magnets");
+  if (magnets.kind !== "magnets") throw Error();
+  magnets.pattern = "nine";
+  p.gridFeatures = [
+    { id: "base-floor", kind: "floor", thickness: 3.2, includeOffsets: true, chamfer: 0 },
+    magnets,
+  ];
+  const { doc, warnings, file } = await unpack(project);
+  expect(warnings).toEqual([]);
+  const { sketch } = doc.features.find(f => f.name === "Magnet pockets profile");
+  expect(sketch.curves).toHaveLength(9);
+  for (const axis of ["x", "y"])
+    expect(sketch.points.filter(pt => pt.exprs && !pt.exprs[axis].includes("MagnetPitch"))).toHaveLength(3);
+  if (!cli) return;
+  magnets.pitch = 22;
+  expect(evaluate(file, "MagnetPitch=22").volume_mm3).toBeCloseTo(measureVolume(buildModel(project)), 1);
+}, 30000);
+
+test("box magnet and bottom recess conflicts also block native export", async () => {
+  const project = initialProject();
+  project.mode = "custom";
+  Object.assign(project.presets.custom, {
+    magnets: true, magnetCount: 5, bottomRecess: { ...defaultBottomRecess, enabled: true },
+  });
+  await expect(exportSolidCraft(project)).rejects.toThrow("even pocket count");
+});
+
+test("box magnet dimensions stay editable in SolidCraft", async () => {
+  const project = initialProject();
+  project.mode = "box";
+  const p = project.presets.box;
+  Object.assign(p, { cols: 2, rows: 1, magnets: true, magnetCount: 7, magnetPitch: 23.5, magnetDiameter: 6.2, magnetDepth: 3.1 });
+  const { doc, warnings, file } = await unpack(project);
+  expect(warnings).toEqual([]);
+  const { sketch } = doc.features.find((f) => f.name === "Magnet pockets profile");
+  expect(sketch.curves).toHaveLength(7);
+  expect(sketch.points.filter(pt => pt.exprs?.x.includes("MagnetPitch"))).toHaveLength(6);
+  expect(sketch.points.filter(pt => pt.exprs?.y.includes("MagnetPitch"))).toHaveLength(4);
+  const params = Object.fromEntries(doc.params.map((p) => [p.name, p.expr]));
+  expect(params).toMatchObject({ MagnetPitch: "23.5", MagnetDiameter: "6.2", MagnetDepth: "3.1" });
+  if (!cli) return;
+  expect(evaluate(file).volume_mm3).toBeCloseTo(measureVolume(buildModel(project)), 1);
+  Object.assign(p, { magnetPitch: 22, magnetDiameter: 7, magnetDepth: 5 });
+  expect(evaluate(file, "MagnetPitch=22", "MagnetDiameter=7", "MagnetDepth=5").volume_mm3)
+    .toBeCloseTo(measureVolume(buildModel(project)), 1);
+}, 30000);
+
+test("Cut-out screw dimensions stay editable and independent in SolidCraft", async () => {
+  const project = initialProject();
+  project.mode = "custom";
+  const p = project.presets.custom;
+  Object.assign(p, { cols: 2, rows: 1, screws: true, screwCount: 9, screwPitch: 22, screwDiameter: 3.6, screwDepth: 5.2 });
+  const { doc, warnings, file } = await unpack(project);
+  expect(warnings).toEqual([]);
+  const params = Object.fromEntries(doc.params.map((p) => [p.name, p.expr]));
+  expect(params).toMatchObject({ ScrewPitch: "22", ScrewDiameter: "3.6", ScrewDepth: "5.2" });
+  const { sketch } = doc.features.find(f => f.name === "Screw holes profile");
+  expect(sketch.curves).toHaveLength(9);
+  for (const axis of ["x", "y"])
+    expect(sketch.points.filter(pt => pt.exprs?.[axis].includes("ScrewPitch"))).toHaveLength(6);
+  if (!cli) return;
+  Object.assign(p, { screwPitch: 20, screwDiameter: 4, screwDepth: 4.5 });
+  expect(evaluate(file, "ScrewPitch=20", "ScrewDiameter=4", "ScrewDepth=4.5").volume_mm3)
+    .toBeCloseTo(measureVolume(buildModel(project)), 1);
+}, 30000);
 
 test("native features reference their own sketch and keep model and sketch formulas", async () => {
   const { doc, warnings } = await unpack(fixture());
@@ -486,3 +587,27 @@ for (const kind of ["edge", "open cells", "mount tabs"]) {
     60000,
   );
 }
+
+test("removable label exports a native rail and slot with no fused lettering", async () => {
+  for (const mode of ["box", "custom"] as const) {
+    const p = initialProject();
+    p.mode = mode;
+    Object.assign(p.presets[mode], {
+      cols: 1, rows: 1, units: mode === "box" ? 3 : 2, label: true, labelStyle: "removable",
+      labelAngle: 30, labelHeight: 14,
+      tabWidth: mode === "box" ? "full" : "right", lettering: { ...defaultLettering, text: "M3" },
+    });
+    const doc = await verifyCustom(p, "Columns=2");
+    expect(doc.features.some(f => f.name === "Label slot")).toBe(true);
+    expect(doc.features.some(f => f.name === "Label lettering")).toBe(false);
+  }
+}, 30000);
+
+test("native label holder keeps separate fixed and automatic slot widths", async () => {
+  const p = initialProject();
+  p.mode = "box";
+  Object.assign(p.presets.box, { cols: 2, rows: 1, label: true, labelStyle: "removable", labelSlotWidth: 20,
+    additionalLabels: [{ text: "" }, { text: "", slotWidth: 23 }] });
+  const doc = await verifyCustom(p, "Columns=3");
+  expect(doc.features.filter(f => f.name.startsWith("Label slot"))).toHaveLength(3);
+}, 30000);

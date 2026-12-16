@@ -95,6 +95,31 @@ const offsetSide = (vertical: boolean) => (
 );
 
 export const gridHelp = {
+  minimalFilament: [
+    "Minimal filament",
+    "The curved diamonds follow the socket corners at each layer and continue through any floor. Outer offsets switch to edge-only fill until you turn this off.",
+    <Figure>
+      <rect x="32" y="4" width="80" height="80" rx="5" />
+      {[34, 74].map(x => [6, 46].map(y => (
+        <rect key={x + "-" + y} x={x} y={y} width="36" height="36" rx="10" fill="white" />
+      )))}
+      <path d="M72 32Q72 44 84 44Q72 44 72 56Q72 44 60 44Q72 44 72 32Z" fill="white" stroke={teal} />
+      {arrow(8, 44, 21, 0, true)}
+      {arrow(136, 44, 21, 180, true)}
+    </Figure>,
+  ],
+  railThickness: [
+    "Wall thickness",
+    "Set the thickness per cell side from 0.4 to 1.6 mm. The default is 0.8 mm. Two cells share a straight rail, so that rail is twice as thick.",
+    <Figure>
+      <rect x="8" y="12" width="128" height="64" rx="8" />
+      {[16, 80].map(x => <rect key={x} x={x} y="20" width="48" height="48" rx="10" fill="white" />)}
+      {mark("M64 28H72V60H64Z", mint)}
+      {guide("M72 4V84")}
+      {arrow(36, 44, 28, 0, true)}
+      {arrow(100, 44, 28, 180, true)}
+    </Figure>,
+  ],
   columns: [
     "Columns",
     "Count cells across the grid from left to right. Each column adds 42 mm of pitch.",
@@ -287,8 +312,8 @@ export const gridHelp = {
     </Figure>,
   ],
   magnetPattern: [
-    "Pattern",
-    "Fit all four corners of each selected socket or choose one of the two diagonals.",
+    "Pockets per cell",
+    "Choose the same count as the box feet. Odd counts include the center. For two pockets, the ↗ diagonal matches Box and Cut-out.",
     pair(
       "Four corners",
       <>
@@ -319,7 +344,7 @@ export const gridHelp = {
   ],
   pitch: [
     "Center pitch",
-    "Horizontal and vertical spacing between pocket centers. A 26 mm pitch matches box feet.",
+    "Distance between the outer pocket centers along either axis. Middle pockets sit halfway between them. Match the pitch on the grid and the box feet. Both default to 26 mm.",
     <Figure>
       {socket}
       {magnets}

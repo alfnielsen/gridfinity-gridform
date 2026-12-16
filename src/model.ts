@@ -9,6 +9,60 @@ export type * from "./gridform-model";
 export type { GridformProject as Project } from "./gridform-model";
 
 export const gridPitch = 42;
+export const defaultMagnetPocket = { diameter: 6.5, depth: 2.4 };
+// The 35.6 mm foot and 26 mm pitch leave 0.5 mm at each edge with Ø8.6.
+// The lowest standard floor is at 6.8 mm. Keep 0.8 mm above the pockets.
+export const footHoleDiameterRange = [1, 8.6] as const;
+export const footHoleDepthRange = [0.2, 6] as const;
+// The pitch spans the two outer rows and columns, even on a nine-pocket foot.
+export const defaultHolePitch = 26;
+export const holePitchRange = [2, 34] as const;
+const center: Pt = [0, 0];
+const diagonal: Pt[] = [[-13, -13], [13, 13]];
+const footCorners: Pt[] = [[-13, -13], [-13, 13], [13, -13], [13, 13]];
+const columns: Pt[] = [...footCorners, [-13, 0], [13, 0]];
+const perimeter: Pt[] = [...columns, [0, -13], [0, 13]];
+export const magnetPatternNames = [
+  "one", "diagonal", "three", "four", "five", "six", "seven", "eight", "nine",
+] as const;
+export const magnetPatterns: Record<typeof magnetPatternNames[number] | "opposite", Pt[]> = {
+  one: [center],
+  diagonal,
+  opposite: [[-13, 13], [13, -13]],
+  three: [...diagonal, center],
+  four: footCorners,
+  five: [...footCorners, center],
+  six: columns,
+  seven: [...columns, center],
+  eight: perimeter,
+  nine: [...perimeter, center],
+};
+export function holePoints(pattern: keyof typeof magnetPatterns, pitch: number): Pt[] {
+  const points = magnetPatterns[pattern];
+  if (pitch === defaultHolePitch || pattern === "one") return points;
+  return points.map(([x, y]) => [Math.sign(x) * pitch / 2, Math.sign(y) * pitch / 2]);
+}
+function footHoleLayout(count = 4, pitch = defaultHolePitch) {
+  const pattern = magnetPatternNames[count - 1];
+  return { pattern, pitch, points: holePoints(pattern, pitch) };
+}
+export function boxMagnetPocket(p: Params) {
+  return {
+    ...footHoleLayout(p.magnetCount, p.magnetPitch),
+    diameter: p.magnetDiameter ?? defaultMagnetPocket.diameter,
+    depth: p.magnetDepth ?? defaultMagnetPocket.depth,
+  };
+}
+export function boxScrewHoles(p: Params) {
+  return {
+    ...footHoleLayout(p.screwCount, p.screwPitch),
+    diameter: p.screwDiameter ?? 3,
+    depth: p.screwDepth ?? 6,
+  };
+}
+export const defaultRailThickness = 0.8;
+// At 1.71 mm the four offset arcs meet at the socket mouth.
+export const railThicknessRange = [0.4, 1.6] as const;
 export const wallPatterns = {
   hexagon: "Hexagons",
   diamond: "Diamonds",

@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight, Box, Boxes, ChevronDown, Clock3, DraftingCompass, Download, Grid2X2,
-  FolderOpen, LayoutGrid, ListFilter, Plus, Search, Tags, Upload, X,
+  Copy, FolderOpen, LayoutGrid, ListFilter, Plus, Search, Tags, Upload, X,
 } from "lucide-react";
 import { MainNavigation, type StartView } from "./Brand";
+import { otherVersion } from "./channel";
 import { initialProject, type Mode } from "./model";
 import { ModuleButtons, typeNames } from "./ModuleButtons";
+import { ModelThumbnail } from "./ModelThumbnail";
 import { validateModel } from "./importModel";
 import { isNewModel } from "./modelFile";
 import { matchesModel, normalizeTags } from "./modelTags";
 import { previewKey, type TemplateInfo } from "./templateInfo";
-import { importModel, libraryModels, newModel, openModel, recentModels, type LibraryEntry, type Model } from "./projectStorage";
+import {
+  importModel, libraryModels, newModel, openModel, otherVersionModels, recentModels,
+  tryOtherVersionModel, type LibraryEntry, type Model,
+} from "./projectStorage";
 import { collectionGroups, matchesCollection, starterCollections } from "./templateCollections";
 import "./startPage.css";
 
@@ -35,6 +40,7 @@ const collections = [
 
 const librarySections = [
   { id: "saved", title: "Saved models", icon: FolderOpen },
+  ...(otherVersion ? [{ id: "other", title: "From " + otherVersion.name, icon: Copy }] : []),
   { id: "templates", title: "Templates", icon: LayoutGrid },
 ];
 
@@ -50,6 +56,7 @@ type Card = {
   extraCount: number;
   timestamp?: string;
   preview?: string;
+  thumbnailKey?: string;
   parts?: string;
   collection?: string;
   load: () => Model | Promise<Model>;
@@ -96,21 +103,21 @@ export async function withOriginalParts(model: Model): Promise<Model> {
   return { ...model, history: { ...model.history, entries } };
 }
 
-function savedCard(model: LibraryEntry): Card {
+function savedCard(model: LibraryEntry, section = "saved"): Card {
   // Only reuse a template render while it still represents the saved design.
-  const key = model.project && previewKey(model.project);
+  const key = model.thumbnailKey ?? (model.project && previewKey(model.project));
   const source = templates.find(card => card.timestamp === model.timestamp && card.previewKey === key);
   return {
-    ...model, section: "saved", preview: source?.preview,
+    ...model, section, preview: source?.preview, thumbnailKey: section === "other" ? undefined : model.thumbnailKey,
     size: model.dimensions?.size ?? "Saved model", cols: model.dimensions?.cols, rows: model.dimensions?.rows,
     extraCount: model.project?.parts?.length ?? originalParts(model)?.extraCount ?? 0,
-    load: () => openModel(model.id),
+    load: () => section === "other" ? tryOtherVersionModel(model.id) : openModel(model.id),
   };
 }
 
 function recentCards(): Card[] {
   try {
-    return recentModels().map(model => ({ ...savedCard(model), section: "recent" }));
+    return recentModels().map(model => savedCard(model, "recent"));
   } catch {
     return [];
   }
@@ -169,7 +176,7 @@ export function StartPage({ initialView, onOpen }: {
     : homeSections;
   // Show recent additions until there is local history. Search each template once.
   const suggestions = !inLibrary && !recent.length && !filtering ? latestTemplates() : [];
-  const cards = inLibrary ? [...saved, ...libraryTemplates] : [...recent, ...suggestions, ...templates];
+  const cards: Card[] = inLibrary ? [...saved, ...libraryTemplates] : [...recent, ...suggestions, ...templates];
   const tags = inLibrary
     ? normalizeTags(cards.flatMap(card => card.tags)).sort((a, b) => a.localeCompare(b))
     : [];
@@ -181,12 +188,22 @@ export function StartPage({ initialView, onOpen }: {
   useEffect(() => {
     if (!inLibrary) return;
     let active = true;
-    libraryModels().then(entries => {
-      if (active) setSaved(entries.map(savedCard));
-    }).catch(() => {
-      if (active) setError("Saved models are unavailable in this browser.");
-    });
-    return () => { active = false; };
+    async function refresh() {
+      try {
+        const entries = await libraryModels();
+        if (!active) return;
+        const others = otherVersion ? otherVersionModels() : [];
+        setSaved([...entries.map(model => savedCard(model)), ...others.map(model => savedCard(model, "other"))]);
+      } catch {
+        if (active) setError("Saved models are unavailable in this browser.");
+      }
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
   }, [inLibrary]);
 
   function clearFilters() {
@@ -311,18 +328,28 @@ export function StartPage({ initialView, onOpen }: {
                   <ChevronDown size={18} />
                 </button>
               </h2>
-              <div id={id} className="library-grid" hidden={!expanded}>
-                {!items.length && <p>{id === "saved"
+              {expanded && id === "other" && otherVersion && (
+                <p className="version-copy">
+                  {items.length ? "Choose a model to try an editable copy here. The original stays unchanged."
+                    : "Models saved in the other version in this browser will appear here."}
+                  {" "}<a href={otherVersion.href} target="_blank" rel="noopener">Open {otherVersion.name} ↗</a>
+                </p>
+              )}
+              <div id={id} className="library-grid" hidden={!expanded || (id === "other" && !items.length)}>
+                {!items.length && id !== "other" && <p>{id === "saved"
                   ? "Models you save or import in this browser will appear here."
                   : "Your last 10 models will appear here when you open or save them."}</p>}
                 {items.map(card => {
                   const extras = card.extraCount;
                   const Shape = card.mode === "grid" ? Grid2X2 : card.mode === "custom" ? DraftingCompass : Box;
+                  const preview = card.preview ? <img src={card.preview} loading="lazy" alt="" /> : <Shape />;
                   const button = (
                     <button className="model-card" key={card.id} title={card.name}
                       onClick={() => open(card.load)}>
                       <span className="card-preview">
-                        {card.preview ? <img src={card.preview} loading="lazy" alt="" /> : <Shape />}
+                        {card.thumbnailKey
+                          ? <ModelThumbnail id={card.id} thumbnailKey={card.thumbnailKey} fallback={preview} />
+                          : preview}
                         {isNewModel(card.timestamp) && <span className="new-label">New</span>}
                       </span>
                       <span className="card-details">
@@ -331,7 +358,7 @@ export function StartPage({ initialView, onOpen }: {
                           {inLibrary && card.mode && <span>{typeNames[card.mode]} · </span>}
                           {card.size}
                         </small>
-                        <ArrowUpRight size={17} />
+                        {id === "other" ? <Copy size={17} aria-label="Try a copy" /> : <ArrowUpRight size={17} />}
                       </span>
                     </button>
                   );

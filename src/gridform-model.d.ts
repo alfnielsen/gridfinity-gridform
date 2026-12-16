@@ -112,6 +112,11 @@ export type LabelLettering = {
   material?: "box" | "transparent" | "color";
   color?: string;
 };
+export type RemovableLabel = {
+  text: string;
+  /** Opening width along the rail in mm. Omit to share the remaining space. */
+  slotWidth?: number;
+};
 export type Partition = {
   enabled: boolean;
   direction: "front-back" | "left-right";
@@ -149,8 +154,31 @@ export type Params = {
   fill: "solid" | "edge";
   linkedOffsets?: boolean;
   magnets: boolean;
+  /** Pockets per foot, from 1 to 9. Defaults to four corners. */
+  magnetCount?: number;
+  /** Center spacing across the outer rows and columns, in mm. Defaults to 26. */
+  magnetPitch?: number;
+  magnetDiameter?: number;
+  magnetDepth?: number;
   screws: boolean;
+  /** Screw holes per foot, from 1 to 9. Defaults to four corners. */
+  screwCount?: number;
+  screwDiameter?: number;
+  /** Measured from the underside, including any magnet pocket at the same center. */
+  screwDepth?: number;
+  screwPitch?: number;
   label: boolean;
+  labelStyle?: "fixed" | "removable";
+  /** The first insert uses lettering.text. All inserts share its typography. */
+  labelSlotWidth?: number;
+  additionalLabels?: RemovableLabel[];
+  /** Removable face angle above horizontal in degrees. Defaults to 45. */
+  labelAngle?: number;
+  /** Height along the removable face in mm. Defaults to 8. */
+  labelHeight?: number;
+  /** Clearance per side of the removable label tongue, in mm. */
+  labelClearance?: number;
+  hideLabelInsert?: boolean;
   tabWidth?: "full" | "left" | "right";
   centerRib?: boolean;
   sideRibs?: boolean;
@@ -193,7 +221,8 @@ export type Hardware = Placement &
   (
     | {
         kind: "magnets";
-        pattern: "four" | "diagonal" | "opposite";
+        /** Two pockets use "diagonal" (matching the box) or "opposite". */
+        pattern: "one" | "diagonal" | "opposite" | "three" | "four" | "five" | "six" | "seven" | "eight" | "nine";
         pitch: number;
         diameter: number;
         depth: number;
@@ -278,6 +307,7 @@ export type GridFeature = {
   suppressed?: boolean;
 } & (
   | ({ kind: "offset" } & Pick<Params, "offsets" | "fill" | "linkedOffsets">)
+  | { kind: "minimal-filament"; thickness?: number }
   | Floor
   | {
       kind: "stackable-bottom";

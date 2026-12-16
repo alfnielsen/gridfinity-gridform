@@ -9,9 +9,11 @@ import "@fontsource/ibm-plex-mono/latin-700.css";
 import { lazy, Suspense } from "react";
 import "./style.css";
 import type { StartView } from "./Brand";
+import { isPreview } from "./channel";
 import { StartPage, withOriginalParts } from "./StartPage";
 import { initializeLibrary, type Model } from "./projectStorage";
 
+if (isPreview) document.title = "Gridform · Preview";
 const root = createRoot(document.getElementById("root")!);
 const App = lazy(async () => ({ default: (await import("./App")).App }));
 

@@ -1,6 +1,7 @@
 import { Field, Help } from "./help/Field";
 import {
   Magnet,
+  Feather,
   CircleDot,
   Footprints,
   Frame,
@@ -13,7 +14,7 @@ import {
   Layers2,
   RectangleHorizontal,
 } from "lucide-react";
-import { round, type Params, type Side } from "./model";
+import { defaultRailThickness, railThicknessRange, round, type Params, type Side } from "./model";
 import { SideFields } from "./SideFields";
 import { FeatureChoice, FeaturePanel } from "./FeatureControls";
 import { numberField } from "./numberField";
@@ -23,6 +24,7 @@ import {
   gridBounds,
   gridCorner,
   gridOffset,
+  minimalFilament,
   gridFeatureNames,
   gridFeatureList,
   gridSides,
@@ -34,6 +36,7 @@ import {
   setGridFeature,
   type GridFeature,
   type GridKind,
+  type MinimalFilament,
 } from "./gridFeatures";
 
 import {
@@ -54,6 +57,7 @@ import {
 function libraryCaption(params: Params, kind: GridKind) {
   if (
     kind === "offset" ||
+    kind === "minimal-filament" ||
     kind === "floor" ||
     kind === "wall" ||
     kind === "stackable-bottom" ||
@@ -73,6 +77,7 @@ function libraryCaption(params: Params, kind: GridKind) {
 
 const library = {
   offset: { icon: Frame, caption: "Extend the grid to fit your drawer" },
+  "minimal-filament": { icon: Feather, caption: "Thin the rails and cut diamond openings" },
   floor: { icon: Layers3, caption: "Close the underside of the sockets" },
   wall: { icon: Fence, caption: "Raise a rim with optional corner holders" },
   "stackable-bottom": { icon: Layers2, caption: "Fit the grid onto boxes or corner holders" },
@@ -80,7 +85,7 @@ const library = {
     icon: RectangleHorizontal,
     caption: "Add a grip, pull, stem handle or finger opening",
   },
-  magnets: { icon: Magnet, caption: "Seat magnets below the bins" },
+  magnets: { icon: Magnet, caption: "Seat 1–9 magnets per cell" },
   mounts: { icon: CircleDot, caption: "Single hole or open corner tabs" },
   feet: { icon: Footprints, caption: "Recesses or printed pads" },
 };
@@ -135,8 +140,9 @@ const handleIcons = {
 };
 function detail(p: Params, f: GridFeature) {
   if (f.suppressed) return "Suppressed";
+  if (f.kind === "minimal-filament") return (f.thickness ?? defaultRailThickness) + " mm per cell side";
   if (f.kind === "offset")
-    return f.fill === "solid" ? "Solid fill" : "Edge only";
+    return gridOffset(p).fill === "solid" ? "Solid fill" : "Edge only";
   if (isHardware(f)) {
     if (!activeFloor(p)) return "Needs floor";
     const plan = hardwareLayout(p).find((item) => item.feature.id === f.id);
@@ -183,6 +189,39 @@ export function gridTimelineItems(params: Params) {
   }));
 }
 
+function railThicknessField(f: MinimalFilament, edit: (next: MinimalFilament, label: string) => void) {
+  return numberField(
+    "railThickness",
+    "Wall thickness (mm)",
+    f.thickness ?? defaultRailThickness,
+    n => edit({ ...f, thickness: round(n) }, "Wall thickness · " + round(n) + " mm"),
+    ...railThicknessRange,
+  );
+}
+
+export function MinimalFilamentToggle({ params, change }: Pick<Props, "params" | "change">) {
+  const active = minimalFilament(params);
+  const features = gridFeatureList(params);
+  return (<>
+    <Field topic="minimalFilament" label="Minimal filament" className="grid-check">
+      <input
+        type="checkbox"
+        checked={!!active}
+        onChange={() => {
+          const feature = active ?? features.find(f => f.kind === "minimal-filament");
+          change(
+            feature
+              ? setGridFeature(features, { ...feature, suppressed: !!active })
+              : addGridFeature(params, newGridFeature("minimal-filament")),
+            active ? "Disable minimal filament" : "Enable minimal filament",
+          );
+        }}
+      />
+    </Field>
+    {active && railThicknessField(active, (next, label) => change(setGridFeature(features, next), label))}
+  </>);
+}
+
 function Fields({
   params,
   feature: f,
@@ -194,6 +233,17 @@ function Fields({
   edit: (next: GridFeature, label?: string) => void;
   fitFloor: (min: number) => void;
 }) {
+  if (f.kind === "minimal-filament")
+    return (
+      <>
+        {railThicknessField(f, edit)}
+        <p className="field-note">
+          The curved diamonds follow the socket corners. Shared straight rails are
+          twice the wall thickness. Outer offsets use edge-only fill.
+          <Help topic="minimalFilament" />
+        </p>
+      </>
+    );
   if (f.kind === "offset") {
     const p = f;
     const linked = !!p.linkedOffsets;
@@ -253,7 +303,9 @@ function Fields({
           }}
         />
         <h4>Offset fill <Help topic="fill" /></h4>
-        <div className="segmented">
+        {minimalFilament(params) ? (
+          <p className="field-note">Minimal filament keeps only the outer edge. Suppress it to choose a fill.</p>
+        ) : <div className="segmented">
           {(["solid", "edge"] as const).map((f) => (
             <button
               key={f}
@@ -269,7 +321,7 @@ function Fields({
               {f === "solid" ? "Solid" : "Edge only"}
             </button>
           ))}
-        </div>
+        </div>}
       </>
     );
   }

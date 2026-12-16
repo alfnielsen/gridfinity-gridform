@@ -14,6 +14,7 @@ import { cutoutFit, maxPaneWidth, patternLayout, scoopRadius, wallArea } from ".
 import { createFeaturePicker, featureHighlight } from "../src/featureHighlight";
 import { boxFeatureChange } from "../src/boxFeatures";
 import { newGridFeature } from "../src/gridFeatures";
+import { labelLayout, removableLabelIssue } from "../src/removableLabel";
 import { previewBuilder } from "../src/preview";
 
 let preview: ReturnType<typeof previewBuilder>;
@@ -45,6 +46,124 @@ test("box preview reuses patterns across height edits and updates changed holes 
       "box",
     ).volume,
   ).toBeGreaterThan(plain.volume);
+});
+
+test("each magnet and screw count cuts the selected number of holes per foot in both presets", () => {
+  for (const mode of ["box", "custom"] as const) {
+    for (const [feature, field] of [["magnets", "magnetCount"], ["screws", "screwCount"]] as const) {
+      const p = initialProject().presets[mode];
+      const plain = preview(p, mode).volume;
+      p[feature] = true;
+      const perHole = (plain - preview(p, mode).volume) / 4;
+      for (let count = 1; count <= 9; count++) {
+        p[field] = count;
+        expect(plain - preview(p, mode).volume).toBeCloseTo(count * perHole, 5);
+      }
+    }
+  }
+});
+
+test("magnet layout keeps screw-only corners selectable and checks the bottom recess", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const p = doc.presets.box;
+  Object.assign(p, { cols: 1, rows: 1, magnets: true, screws: true, magnetCount: 2 });
+  const pick = createFeaturePicker(doc, preview(p, "box"));
+  expect(pick([-13, -13, 1], 0)).toBe("magnets");
+  expect(pick([-13, 13, 1], 0)).toBe("screws");
+  expect(pick([-13, -13, 5], 0)).toBe("screws");
+  p.bottomRecess = { ...defaultBottomRecess, enabled: true };
+  expect(() => preview(p, "box")).not.toThrow();
+  p.magnetCount = 1;
+  expect(() => preview(p, "box")).toThrow("even pocket count");
+  p.screwCount = 1;
+  p.magnetCount = 8;
+  expect(() => preview(p, "box")).toThrow("even screw hole count");
+  p.screwCount = 2;
+  p.bottomRecess.width = 18;
+  expect(() => preview(p, "box")).toThrow("mounting holes");
+});
+
+test("foot magnet pitch moves preview cuts and respects the foot, screws and other pockets", () => {
+  for (const mode of ["box", "custom"] as const) {
+    const doc = initialProject();
+    doc.mode = mode;
+    const p = doc.presets[mode];
+    Object.assign(p, { cols: 1, rows: 1, magnets: true, magnetCount: 9 });
+    const extent = () => {
+      const mesh = preview(p, mode);
+      return Math.max(...featureHighlight(doc, mesh, "magnets").positions.filter((_, i) => i % 3 === 0));
+    };
+    expect(extent()).toBeCloseTo(16.25);
+    p.magnetPitch = 21.5;
+    expect(extent()).toBeCloseTo(14);
+    p.magnetPitch = 13;
+    expect(extent).toThrow("between pockets");
+    p.magnetPitch = 29;
+    expect(extent).toThrow("foot edge");
+    p.magnetCount = 1;
+    expect(extent()).toBeCloseTo(3.25);
+    Object.assign(p, { magnetCount: 4, magnetPitch: 22, screws: true });
+    expect(extent).toThrow("screw holes");
+    p.magnetPitch = 18;
+    expect(extent()).toBeCloseTo(12.25);
+    p.bottomRecess = { ...defaultBottomRecess, enabled: true };
+    expect(extent).toThrow("mounting holes");
+  }
+});
+
+test("screw edits refresh the preview, picking and clearance checks independently", () => {
+  const doc = initialProject();
+  doc.mode = "custom";
+  const p = doc.presets.custom;
+  Object.assign(p, { cols: 1, rows: 1 });
+  const mesh = () => preview(p, "custom");
+  const plain = mesh().volume;
+  p.screws = true;
+  const removed = plain - mesh().volume;
+  p.screwDiameter = 4;
+  expect(plain - mesh().volume).toBeCloseTo(removed * (4 / 3) ** 2, 5);
+  p.screwDepth = 3;
+  expect(plain - mesh().volume).toBeCloseTo(removed * (4 / 3) ** 2 / 2, 5);
+  p.screwPitch = 18;
+  const moved = mesh();
+  const points = featureHighlight(doc, moved, "screws").positions;
+  expect(Math.max(...points.filter((_, i) => i % 3 === 0))).toBeCloseTo(11);
+  expect(Math.max(...points.filter((_, i) => i % 3 === 2))).toBeCloseTo(3);
+  const pick = createFeaturePicker(doc, moved);
+  expect(pick([9, 9, 3], 0)).toBe("screws");
+  expect(pick([13, 13, 3], 0)).not.toBe("screws");
+  p.screwCount = 1;
+  const centered = createFeaturePicker(doc, mesh());
+  expect(centered([0, 0, 3], 0)).toBe("screws");
+  expect(centered([9, 9, 3], 0)).not.toBe("screws");
+  p.screwCount = 4;
+  p.screwPitch = 31;
+  expect(mesh).toThrow("foot edge");
+  p.screwPitch = 4;
+  expect(mesh).toThrow("between holes");
+  p.screwPitch = 18;
+  p.bottomRecess = { ...defaultBottomRecess, enabled: true };
+  expect(mesh).toThrow("mounting holes");
+  p.bottomRecess.enabled = false;
+  Object.assign(p, { magnets: true, magnetCount: 1, screwPitch: 6 });
+  expect(mesh).toThrow("screw holes");
+});
+
+test("magnet preview updates diameter and depth independently and highlights the pocket", () => {
+  const doc = initialProject();
+  doc.mode = "custom";
+  const p = doc.presets.custom;
+  const plain = preview(p, "custom").volume;
+  p.magnets = true;
+  const removed = plain - preview(p, "custom").volume;
+  p.magnetDiameter = 5;
+  expect(plain - preview(p, "custom").volume).toBeCloseTo(removed * (5 / 6.5) ** 2, 5);
+  p.magnetDepth = 5.2;
+  const mesh = preview(p, "custom");
+  expect(plain - mesh.volume).toBeCloseTo(removed * (5 / 6.5) ** 2 * 5.2 / 2.4, 5);
+  const points = featureHighlight(doc, mesh, "magnets").positions;
+  expect(Math.max(...points.filter((_, i) => i % 3 === 2))).toBeCloseTo(5.2);
 });
 
 test("recess dimensions update across edits and the ceiling follows the inside floor", () => {
@@ -661,4 +780,86 @@ test("the T profile selects the stem and bar without taking the grid beside the 
   expect(at([10, -45, 15], 0)).toBe(handle.id);
   expect(at([35, -45, 24], 0)).toBe(handle.id);
   expect(at([35, -42, 3], 0)).toBe("base");
+});
+
+test("removable labels preview the tilted lettering, empty rail and incompatible walls", async () => {
+  const file = new URL(import.meta.resolve("@fontsource/barlow/files/barlow-latin-400-normal.woff"));
+  const font = parse(await Bun.file(file).arrayBuffer());
+  const p = initialProject().presets.box;
+  Object.assign(p, { label: true, labelStyle: "removable", cols: 1, rows: 1,
+    lettering: { ...defaultLettering, text: "BT2.5x10", style: "colored" } });
+  const fitted = preview(p, "box", font);
+  expect(fitted.coloredParts!.map(part => part.name)).toEqual(["Colored lettering", "Label insert"]);
+  const glyphs = fitted.coloredParts![0].vertices;
+  const offsets = glyphs.flatMap((v, i) => i % 3 === 2 ? [(v - glyphs[i - 1]) / Math.SQRT2] : []);
+  expect(Math.max(...offsets) - Math.min(...offsets)).toBeCloseTo(defaultLettering.height, 4);
+  const empty = preview({ ...p, hideLabelInsert: true }, "box");
+  expect(empty.volume).toBeLessThan(fitted.volume);
+  expect(empty.volume).toBeGreaterThan(preview({ ...p, label: false }, "box").volume);
+  expect(preview({ ...p, labelClearance: 0.5, hideLabelInsert: true }, "box").volume).not.toBeCloseTo(empty.volume);
+  expect(preview({ ...p, units: 1 }, "box").volume).toBeCloseTo(preview({ ...p, label: false, units: 1 }, "box").volume);
+  expect(preview({ ...p, walls: { back: { kind: "open" } } }, "box").coloredParts).toHaveLength(0);
+  expect(() => preview({ ...p, tabWidth: "left" }, "box", font)).toThrow("too large");
+});
+
+test("adjustable face angle rotates the text and face height sets its available space", async () => {
+  const file = new URL(import.meta.resolve("@fontsource/barlow/files/barlow-latin-400-normal.woff"));
+  const font = parse(await Bun.file(file).arrayBuffer());
+  const p = initialProject().presets.box;
+  Object.assign(p, { label: true, labelStyle: "removable", cols: 1, rows: 1,
+    lettering: { ...defaultLettering, text: "M3", fontSize: 9, style: "colored" } });
+  expect(() => preview(p, "box", font)).toThrow("too large");
+  p.labelHeight = 12;
+  for (const angle of [0, 30, 45, 59.5, 75]) {
+    const mesh = preview({ ...p, labelAngle: angle }, "box", font);
+    const glyphs = mesh.coloredParts!.find(part => part.name === "Colored lettering")!.vertices;
+    const r = angle * Math.PI / 180;
+    const offsets = glyphs.flatMap((v, i) => i % 3 === 2 ? [v * Math.cos(r) - glyphs[i - 1] * Math.sin(r)] : []);
+    expect(Math.max(...offsets) - Math.min(...offsets)).toBeCloseTo(defaultLettering.height, 4);
+    expect(mesh.bounds[1][2]).toBeCloseTo(24.8);
+  }
+});
+
+test("label width and slot layout stay independent of the holder width", () => {
+  const box = initialProject().presets.box;
+  Object.assign(box, { label: true, labelStyle: "removable", cols: 1, rows: 1 });
+  const original = labelLayout(box);
+  expect(original.slots[0]).toMatchObject({ width: 31.1, x: 0, slotWidth: 31.5 });
+  box.labelSlotWidth = 18;
+  expect(labelLayout(box).slots[0]).toMatchObject({ width: 17.6, x: 0, slotWidth: 18 });
+  box.additionalLabels = [{ text: "" }];
+  const mixed = labelLayout(box);
+  expect([mixed.left, mixed.right]).toEqual([original.left, original.right]);
+  expect(mixed.slots.map(slot => slot.slotWidth)).toEqual([18, 12.5]);
+  expect(mixed.slots[1].slotLeft - mixed.slots[0].slotRight).toBeCloseTo(1);
+  box.additionalLabels = [{ text: "", slotWidth: 18 }];
+  const small = labelLayout(box);
+  expect(small.limited).toBe(true);
+  expect(small.slots.map(slot => slot.slotWidth)).toEqual([15.25, 15.25]);
+  box.cols = 2;
+  const bigger = labelLayout(box);
+  expect(bigger.limited).toBe(false);
+  expect(bigger.slots.map(slot => slot.slotWidth)).toEqual([18, 18]);
+  expect(bigger.slots[0].x).toBe(-bigger.slots[1].x);
+  box.tabWidth = "right";
+  expect(labelLayout(box).slots.every(slot => slot.slotLeft > 0)).toBe(true);
+  box.cols = 1;
+  box.additionalLabels.push({ text: "" });
+  expect(removableLabelIssue(box)).toContain("Too many labels");
+});
+
+test("secondary labels preview even if the first is blank and identify oversized text", async () => {
+  const file = new URL(import.meta.resolve("@fontsource/barlow/files/barlow-latin-400-normal.woff"));
+  const font = parse(await Bun.file(file).arrayBuffer());
+  const box = initialProject().presets.box;
+  Object.assign(box, { label: true, labelStyle: "removable", cols: 2, rows: 1,
+    lettering: { ...defaultLettering, style: "colored" }, additionalLabels: [{ text: "M4" }] });
+  const parts = preview(box, "box", font).coloredParts!;
+  expect(parts.map(part => part.name)).toEqual(["Colored lettering 2", "Label insert 1", "Label insert 2"]);
+  const xs = parts.map(part => part.vertices.filter((_, i) => i % 3 === 0));
+  expect(Math.min(...xs[0])).toBeGreaterThan(0);
+  expect(Math.max(...xs[1])).toBeLessThan(0);
+  expect(Math.min(...xs[2])).toBeGreaterThan(0);
+  box.additionalLabels = [{ text: "M4x20", slotWidth: 6 }];
+  expect(() => preview(box, "box", font)).toThrow("Label 2");
 });

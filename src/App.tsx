@@ -46,16 +46,21 @@ import { WallEditor } from "./WallEditor";
 import { SideFields } from "./SideFields";
 import { noOffset } from "./gridFeatures";
 import { activeFloor } from "./gridHardware";
-import { BoxFeatureEditor } from "./BoxFeatureEditor";
+import { BoxFeatureEditor, FootHoleFields } from "./BoxFeatureEditor";
 import { boxFeatureList, boxEditorParams, boxId, editPartition, isWallSide, boxSettingsSnapshot, shareWallThickness } from "./boxFeatures";
 import { featureChange, type FeatureAction } from "./featureActions";
-import { GridFeatureEditor } from "./GridFeatureEditor";
+import { GridFeatureEditor, MinimalFilamentToggle } from "./GridFeatureEditor";
 import { FeatureMenu, type MenuAnchor } from "./FeatureMenu";
 import { featureRegion, sketchPreviewLines } from "./featureView";
 import { FeatureDetails } from "./FeatureDetails";
 import { inspectFeatures, previewThrough } from "./featureInspection";
 import { FeatureTimeline, timelineItems, type TimelineItem } from "./FeatureTimeline";
 import { boxInterior, minWallThickness, seatInset, wallWidth, nextPartitionPosition, partitionOverlap } from "./wallFeatures";
+import {
+  clearanceRange, defaultInsertAngle, defaultInsertColor, defaultInsertHeight,
+  insertAngleRange, insertClearance, insertHeightRange,
+} from "./removableLabel";
+import { LabelSlots } from "./LabelSlots";
 import { FontField } from "./FontField";
 import { moduleCenterInSketch } from "./sketchParameters";
 import {
@@ -204,8 +209,23 @@ const settingNames: Record<keyof Params, string> = {
   linkedOffsets: "Link offsets",
   fill: "Offset fill",
   magnets: "Magnet pockets",
+  magnetCount: "Magnet pockets per foot",
+  magnetPitch: "Magnet pocket pitch",
+  magnetDiameter: "Magnet pocket diameter",
+  magnetDepth: "Magnet pocket depth",
   screws: "Screw holes",
+  screwCount: "Screw holes per foot",
+  screwDiameter: "Screw hole diameter",
+  screwDepth: "Screw hole depth",
+  screwPitch: "Screw hole pitch",
   label: "Label tab",
+  labelStyle: "Label style",
+  labelSlotWidth: "Slot width",
+  additionalLabels: "Additional labels",
+  labelAngle: "Face angle",
+  labelHeight: "Face height",
+  labelClearance: "Slot clearance",
+  hideLabelInsert: "Insert visibility",
   tabWidth: "Tab width",
   centerRib: "Center rib",
   sideRibs: "Side wall ribs",
@@ -232,7 +252,7 @@ type AppProps = {
 export function App(props: AppProps) {
   const [history, setHistory] = useState(props.model.history);
   const project = history.entries[history.index].value;
-  const metadata = useModelMetadata(props.model, project.mode);
+  const metadata = useModelMetadata(props.model, project);
   // null shows the layout, the empty ID selects the original main body.
   const [selection, select] = useState<string | null>(project.parts?.length ? null : "");
   const selected = project.parts?.length && (selection === null || project.parts.some(p => p.id === selection))
@@ -396,6 +416,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
   };
   const boxTop = mode === "grid" ? null : boxInterior(p, mode);
   const lettering = p.lettering ?? defaultLettering;
+  const removable = p.labelStyle === "removable";
+  const colorTab = p.colorTab ?? removable;
   const partition = p.partition ?? defaultPartition;
   const overlap = boxFeature?.partition && partitionOverlap(preset, partition);
   const freePosition = overlap ? nextPartitionPosition(preset, partition.direction, partition) : undefined;
@@ -633,7 +655,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     setSelection("base");
     update({ ...doc, mode: m }, "Switch to " + titles[m]);
   };
-  function download(buffer: ArrayBuffer, format: ExportFormat) {
+  function download(buffer: ArrayBuffer, format: ExportFormat, insertOnly: boolean) {
     const url = URL.createObjectURL(
       new Blob([buffer], { type: format === "zip" ? "application/zip" : format === "sc" ? "application/octet-stream" : "model/" + format }),
     );
@@ -644,11 +666,12 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
       const suffix = format === "zip" ? "parts" : part?.name ?? "Main body";
       a.download = (metadata.name + " - " + suffix).replace(/[\\/:*?"<>|]/g, "_") + "." + format;
     }
+    if (insertOnly) a.download = a.download.slice(0, -format.length - 1) + "-label." + format;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     setNote(formatName(format) + " exported");
   }
-  function exportFile(format: ExportFormat) {
+  function exportFile(format: ExportFormat, insertOnly = false) {
     if (exportWorker.current || rolling || direct || linked.error) return;
     const worker = new Worker(new URL("./kernel.worker.ts", import.meta.url), { type: "module" });
     exportWorker.current = worker;
@@ -663,7 +686,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     worker.onmessage = ({ data }) => {
       finish();
       if (data.file) {
-        download(data.file, format);
+        download(data.file, format, insertOnly);
         setExportNotes(data.warnings ?? []);
       } else {
         setNote(formatName(format) + " export failed · " + data.error);
@@ -674,7 +697,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
       finish();
       setNote(formatName(format) + " export failed · " + (e.message || "Unable to load the modeling kernel."));
     };
-    worker.postMessage({ project: format === "zip" ? project : doc, action: format });
+    worker.postMessage({ project: format === "zip" ? project : doc, action: format, insertOnly });
   }
   function applyFinish() {
     if (!liveFinish || live.busy || live.error || !ready) return;
@@ -953,10 +976,14 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     }
     if(workbench.current)workbench.current.scrollTop=0;
   }
+  function canLeaveEditor() {
+    if (saveStatus === "Session only" && !confirm("This model could not be saved. Discard unsaved changes?")) return false;
+    if ((sketch || pending) && !confirm("Discard the current draft and leave this model?")) return false;
+    if (exporting && !confirm("Cancel the export and leave this model?")) return false;
+    return true;
+  }
   function leaveEditor(destination: StartView | "new") {
-    if (saveStatus === "Session only" && !confirm("This model could not be saved. Discard unsaved changes?")) return;
-    if ((sketch || pending) && !confirm("Discard the current draft and leave this model?")) return;
-    if (exporting && !confirm("Cancel the export and leave this model?")) return;
+    if (!canLeaveEditor()) return;
     if (destination === "new") onOpen(newModel(undefined, { ...initialProject(), mode }));
     else onNavigate(destination);
   }
@@ -967,7 +994,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     <HelpProvider>
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
       <header className="app-header" inert={modalOpen || !!direct}>
-        <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} />
+        <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} canSwitchVersion={canLeaveEditor} />
         {!overview && !doc.stock &&
           <ModuleButtons mode={mode} onSelect={switchMode} disabled={pending} inert={!!sketch} />}
         <div className="header-actions" inert={!!sketch}>
@@ -987,6 +1014,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
           <ExportMenu
             exporting={exporting}
             multipart={!!project.parts?.length}
+            labelCount={!overview && !doc.stock && mode !== "grid" ? boxInterior(preset, mode).insert?.slots.length : undefined}
             overview={overview}
             stock={!!doc.stock}
             geometryDisabled={!ready || pickingFinish || !!exporting || pending || rolling || !!linked.error}
@@ -1103,7 +1131,12 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                         onChange={(rows) => patch({ rows })}
                       />
                     </div>
-                    {mode !== "grid" && (
+                    {mode === "grid" ? (
+                      <MinimalFilamentToggle
+                        params={p}
+                        change={(gridFeatures, label) => patch({ ...noOffset, gridFeatures }, label)}
+                      />
+                    ) : (
                       <div className="height-row">
                         <Counter
                           label="Height units"
@@ -1239,7 +1272,17 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                     {panelKind === "label" && boxTop && (
                       <>
                         <div className="label-lettering">
-                          <Field topic="tabWidth" label="Tab width">
+                          <h4>Label style <Help topic="labelStyle" /></h4>
+                          <div className="segmented" role="group" aria-label="Label style">
+                            {(["fixed", "removable"] as const).map(style => (
+                              <button key={style} aria-pressed={(p.labelStyle ?? "fixed") === style}
+                                className={(p.labelStyle ?? "fixed") === style ? "selected" : ""}
+                                onClick={() => patch({ labelStyle: style }, "Label style · " + style)}>
+                                {style === "fixed" ? "Fixed shelf" : "Removable"}
+                              </button>
+                            ))}
+                          </div>
+                          <Field topic="tabWidth" label={removable ? "Holder width" : "Tab width"}>
                             <select value={p.tabWidth ?? "full"}
                               onChange={(e) => patch({ tabWidth: e.target.value as Params["tabWidth"] },
                                 "Tab width · " + e.target.selectedOptions[0].text)}>
@@ -1248,42 +1291,74 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               <option value="right">Right half</option>
                             </select>
                           </Field>
-                          <h4>Tab support <Help topic="tabSupport" /></h4>
-                          <div className="segmented" role="group" aria-label="Tab support">
-                            <button
-                              aria-pressed={!p.centerRib}
-                              className={!p.centerRib ? "selected" : ""}
-                              onClick={() => patch({ centerRib: false })}
-                            >
-                              Full width
-                            </button>
-                            <button
-                              aria-pressed={!!p.centerRib}
-                              className={p.centerRib ? "selected" : ""}
-                              onClick={() => patch({ centerRib: true })}
-                            >
-                              Center rib
-                            </button>
-                          </div>
-                          {p.centerRib && (
+                          {removable ? (
                             <>
-                              <Field topic="sideRibs" label="Side wall ribs" className="toggle-row">
-                                <input
-                                  type="checkbox"
-                                  checked={!!p.sideRibs}
-                                  onChange={(e) => patch({ sideRibs: e.target.checked })}
-                                />
+                              <LabelSlots params={p} change={patch} />
+                              <Field topic="labelStyle" label={p.additionalLabels?.length ? "Show inserts" : "Show insert"} className="toggle-row">
+                                <input type="checkbox" checked={!p.hideLabelInsert}
+                                  onChange={e => patch({ hideLabelInsert: !e.target.checked })} />
                               </Field>
+                              {numberField("labelAngle", "Face angle (°)", p.labelAngle ?? defaultInsertAngle,
+                                n => patch({ labelAngle: round(n) }, "Face angle · " + round(n) + "°"), ...insertAngleRange)}
+                              {numberField("labelHeight", "Face height (mm)", p.labelHeight ?? defaultInsertHeight,
+                                n => patch({ labelHeight: round(n) }, "Face height · " + round(n) + " mm"), ...insertHeightRange)}
+                              {numberField("labelClearance", "Clearance per side (mm)", p.labelClearance ?? insertClearance,
+                                n => patch({ labelClearance: round(n) }), ...clearanceRange)}
                               <p className="field-note">
-                                Check that the first tab layer bridges across the center rib in your slicer.
+                                {boxTop.insert
+                                  ? <>
+                                      {boxTop.insert.slots.length > 1
+                                        ? <>{boxTop.insert.slots.length} inserts · {round(boxTop.insert.height)} mm tall</>
+                                        : <>Insert · {round(boxTop.insert.width)} × {round(boxTop.insert.height)} mm</>} at {boxTop.insert.angle}°.{" "}
+                                      {boxTop.insert.height < (p.labelHeight ?? defaultInsertHeight)
+                                        ? "Height limited to clear the floor. Reduce the angle or increase the box height."
+                                        : boxTop.insert.slots.length > 1
+                                          ? "Export ZIP for individual STLs or 3MF for all inserts together."
+                                          : "Export the box and label separately, then slide the insert down into the slot."}
+                                    </>
+                                  : boxTop.labelIssue}
                               </p>
                             </>
+                          ) : (
+                            <>
+                              <h4>Tab support <Help topic="tabSupport" /></h4>
+                              <div className="segmented" role="group" aria-label="Tab support">
+                                <button
+                                  aria-pressed={!p.centerRib}
+                                  className={!p.centerRib ? "selected" : ""}
+                                  onClick={() => patch({ centerRib: false })}
+                                >
+                                  Full width
+                                </button>
+                                <button
+                                  aria-pressed={!!p.centerRib}
+                                  className={p.centerRib ? "selected" : ""}
+                                  onClick={() => patch({ centerRib: true })}
+                                >
+                                  Center rib
+                                </button>
+                              </div>
+                              {p.centerRib && (
+                                <>
+                                  <Field topic="sideRibs" label="Side wall ribs" className="toggle-row">
+                                    <input
+                                      type="checkbox"
+                                      checked={!!p.sideRibs}
+                                      onChange={(e) => patch({ sideRibs: e.target.checked })}
+                                    />
+                                  </Field>
+                                  <p className="field-note">
+                                    Check that the first tab layer bridges across the center rib in your slicer.
+                                  </p>
+                                </>
+                              )}
+                            </>
                           )}
-                          <Field topic="tabColor" label="Color tab top surface" className="toggle-row">
-                            <input type="checkbox" checked={!!p.colorTab}
+                          <Field topic="tabColor" label={removable ? "Color insert" : "Color tab top surface"} className="toggle-row">
+                            <input type="checkbox" checked={colorTab}
                               onChange={(e) => patch({ colorTab: e.target.checked })} />
                           </Field>
-                          {p.colorTab && (
+                          {colorTab && (
                             <>
                               <h4>Tab material <Help topic="tabMaterial" /></h4>
                               <div className="segmented" role="group" aria-label="Tab material">
@@ -1304,49 +1379,55 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                               </div>
                               {!p.transparentTab && (
                                 <Field topic="tabColor" label="Tab color">
-                                  <input type="color" value={p.tabColor ?? defaultTabColor}
+                                  <input type="color" value={p.tabColor ?? (removable ? defaultInsertColor : defaultTabColor)}
                                     onChange={(e) => patch({ tabColor: e.target.value }, "Change tab color")} />
                                 </Field>
                               )}
                             </>
                           )}
-                          <Field topic="supportColor" label="Support color">
-                            <select
-                              value={p.supportColor ?? "box"}
-                              onChange={(e) => patch(
-                                { supportColor: e.target.value as Params["supportColor"] },
-                                "Support color · " + e.target.selectedOptions[0].text,
+                          {!removable && (
+                            <>
+                              <Field topic="supportColor" label="Support color">
+                                <select
+                                  value={p.supportColor ?? "box"}
+                                  onChange={(e) => patch(
+                                    { supportColor: e.target.value as Params["supportColor"] },
+                                    "Support color · " + e.target.selectedOptions[0].text,
+                                  )}
+                                >
+                                  <option value="box">Box</option>
+                                  <option value="tab">Tab top</option>
+                                  <option value="edge">Top edge</option>
+                                </select>
+                              </Field>
+                              {p.supportColor === "tab" && !p.colorTab && (
+                                <p className="field-note">Enable Color tab top surface to choose a shared color.</p>
                               )}
-                            >
-                              <option value="box">Box</option>
-                              <option value="tab">Tab top</option>
-                              <option value="edge">Top edge</option>
-                            </select>
-                          </Field>
-                          {p.supportColor === "tab" && !p.colorTab && (
-                            <p className="field-note">Enable Color tab top surface to choose a shared color.</p>
+                              {p.supportColor === "edge" && !p.colorTopEdge && (
+                                <p className="field-note">Enable Color top edge to choose a shared color.</p>
+                              )}
+                            </>
                           )}
-                          {p.supportColor === "edge" && !p.colorTopEdge && (
-                            <p className="field-note">Enable Color top edge to choose a shared color.</p>
+                          {!removable && (
+                            <Field topic="labelText" label="Label text (optional)" className="number-field label-copy">
+                              <input
+                                type="text"
+                                key={mode + ":" + lettering.text}
+                                defaultValue={lettering.text}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") e.currentTarget.blur();
+                                }}
+                                onBlur={(e) => {
+                                  const text = e.currentTarget.value;
+                                  if (text !== lettering.text)
+                                    editLettering(
+                                      { text },
+                                      text ? "Edit label text" : "Clear label text",
+                                    );
+                                }}
+                              />
+                            </Field>
                           )}
-                          <Field topic="labelText" label="Label text (optional)" className="number-field label-copy">
-                            <input
-                              type="text"
-                              key={mode + ":" + lettering.text}
-                              defaultValue={lettering.text}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") e.currentTarget.blur();
-                              }}
-                              onBlur={(e) => {
-                                const text = e.currentTarget.value;
-                                if (text !== lettering.text)
-                                  editLettering(
-                                    { text },
-                                    text ? "Edit label text" : "Clear label text",
-                                  );
-                              }}
-                            />
-                          </Field>
                           <FontField
                             label="Label font"
                             value={lettering.font}
@@ -1367,7 +1448,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                           )}
                           {numberField(
                             lettering.style === "colored" ? "inlay" : "textHeight",
-                            lettering.style === "colored" ? "Inlay depth (mm)" : "Text height (Z, mm)",
+                            lettering.style === "colored" ? "Inlay depth (mm)" : removable ? "Text height (mm)" : "Text height (Z, mm)",
                             lettering.height,
                             (n) =>
                               editLettering(
@@ -1674,11 +1755,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                       </>
                     )}
                     {(panelKind === "magnets" || panelKind === "screws") && (
-                      <p className="field-note">
-                        {panelKind === "magnets" ? "Adds four 6.5 mm diameter pockets, 2.4 mm deep, to each foot."
-                          : "Adds four 3 mm diameter screw holes, 6 mm deep, to each foot."}
-                        {" "}Choose Bottom in the camera menu to see them. <Help topic={panelKind} />
-                      </p>
+                      <FootHoleFields params={p} kind={panelKind} change={patch}
+                        linked={label => !!bindings?.some(v => v.target?.label === label)} />
                     )}
                     {panelKind === "scoop" && (
                       <p className="field-note">Rounds the inside front of the box so small parts slide up the wall. <Help topic="scoop" /></p>
@@ -1853,6 +1931,9 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             adjusting={!!direct}
             validating={!!direct?.commit}
             mesh={mesh}
+            thumbnailKey={ready && displayed === doc && !direct && !part && !linked.error
+              ? metadata.thumbnailKey : undefined}
+            onThumbnail={metadata.setImage}
             finishPreview={live.mesh ?? (busy ? appliedPreview : undefined)}
             project={displayed}
             inspect={overview ? ready && !exporting : canInspect}

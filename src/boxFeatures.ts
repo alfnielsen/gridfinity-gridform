@@ -244,6 +244,13 @@ function defaults(kind: BoxKind, mode: BoxMode): Partial<Params> {
     case "label":
       return {
         label: false,
+        labelStyle: undefined,
+        labelSlotWidth: undefined,
+        additionalLabels: undefined,
+        labelAngle: undefined,
+        labelHeight: undefined,
+        labelClearance: undefined,
+        hideLabelInsert: undefined,
         tabWidth: undefined,
         centerRib: undefined,
         sideRibs: undefined,
@@ -257,6 +264,10 @@ function defaults(kind: BoxKind, mode: BoxMode): Partial<Params> {
       return { partition: undefined };
     case "recess":
       return { bottomRecess: undefined };
+    case "magnets":
+      return { magnets: false, magnetCount: undefined, magnetDiameter: undefined, magnetDepth: undefined, magnetPitch: undefined };
+    case "screws":
+      return { screws: false, screwCount: undefined, screwDiameter: undefined, screwDepth: undefined, screwPitch: undefined };
     default:
       return { [kind]: false };
   }

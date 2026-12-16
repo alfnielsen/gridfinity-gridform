@@ -130,13 +130,47 @@ export const boxHelp = {
   ],
   magnets: [
     "Magnet pockets",
-    "Bottom view of one foot. Four pockets hold magnets, each 6.5 mm across and 2.4 mm deep.",
+    "Choose a pattern for each foot. Odd counts include the center. Four pockets match the standard 26 mm square shown here.",
     footHoles(8),
+  ],
+  boxMagnetDepth: [
+    "Pocket depth",
+    "Measure up from the underside of the foot to the top of the magnet pocket.",
+    <Figure>
+      {foot}
+      {guide("M44 74H100")}
+      {arrow(72, 74, 37, -90)}
+    </Figure>,
   ],
   screws: [
     "Screw holes",
-    "Bottom view of one foot. Each of the four holes measures 3 mm across and 6 mm deep.",
+    "Choose 1–9 screw holes per foot. Odd counts include the center. Match the magnet pattern and pitch to align the holes.",
     footHoles(4),
+  ],
+  screwDiameter: [
+    "Hole diameter",
+    "Measure across the round screw hole through its center. This setting applies to every screw hole.",
+    <Figure>
+      {foot}
+      {arrow(44, 54, 56)}
+    </Figure>,
+  ],
+  screwDepth: [
+    "Hole depth",
+    "Measure from the underside of the foot to the end of the screw hole. A 6 mm hole extends 3.6 mm past a 2.4 mm magnet pocket.",
+    <Figure>
+      <path d="M7 10H137V52L124 74H100V55H83V23H61V55H44V74H20L7 52Z" />
+      {guide("M44 74H100")}
+      {arrow(72, 74, 51, -90)}
+    </Figure>,
+  ],
+  screwPitch: [
+    "Center pitch",
+    "Distance between the outer hole centers along each axis. At the default 26 mm pitch, a row of three holes has 13 mm between neighbors.",
+    plan(<>
+      {[35, 109].map(x => <g key={x}>{dot(x, 28, 4)}{dot(x, 60, 4)}</g>)}
+      {arrow(35, 28, 74)}
+    </>),
   ],
   partition: [
     "Partition direction",
@@ -201,9 +235,62 @@ export const boxHelp = {
       {arrow(89, 62, 37, -90)}
     </Figure>,
   ],
+  labelStyle: [
+    "Label style",
+    "Print the fixed shelf with the box, or slide a separate angled label into the rear slot. Turn off Show insert to inspect the slot. Export ZIP for both STLs or choose a separate label export.",
+    pair(
+      "Fixed shelf",
+      <><path d="M108 8H122V80H108Z" />{mark("M108 16H43V24L98 79H108Z", mint)}</>,
+      "Removable",
+      <>
+        <path d="M108 8H122V80H100L78 58V44L86 36V57H108Z" />
+        {mark("M96 8L52 52L59 59L91 27V53H101V13Z", mint)}
+      </>,
+    ),
+  ],
+  labelSlots: [
+    "Label and slot widths",
+    "Each row makes a separate insert and opening. Edit either width in millimeters. The slot includes clearance on both ends. Clear a width to share the remaining space, or choose Auto widths to divide the holder evenly.",
+    <Figure>
+      <rect x="7" y="12" width="130" height="23" rx="3" />
+      {mark("M12 18H83V29H12Z M89 18H132V29H89Z", mint)}
+      {arrow(12, 43, 71)}{arrow(89, 43, 43)}
+      {mark("M14 54H81V76H14Z M91 54H130V76H91Z", mint)}
+      {text(47, 69, "M3×12", 12)}{text(110, 69, "M4", 12)}
+    </Figure>,
+  ],
+  labelAngle: [
+    "Face angle",
+    "Measure up from horizontal. At 0° the label faces straight up. Increase the angle up to 75° to read it from the front. The tongue stays vertical.",
+    <Figure>
+      {guide("M14 16H111")}
+      {mark("M101 16L48 69L55 76L96 35V61H107V22Z", mint)}
+      {mark("M65 16A36 36 0 0 0 76 41")}
+      {text(45, 37, "45°", 12)}
+    </Figure>,
+  ],
+  labelHeight: [
+    "Face height",
+    "Measure along the sloped face from the top edge to the lower edge. Choose 4–18 mm. Gridform shortens the face if needed to keep it above the floor.",
+    <Figure>
+      {mark("M101 16L48 69L55 76L96 35V61H107V22Z", mint)}
+      {arrow(38, 59, 75, -45)}
+      {guide("M34 55L48 69M87 2L101 16")}
+      {text(38, 25, "8 mm", 12)}
+    </Figure>,
+  ],
+  labelClearance: [
+    "Clearance per side",
+    "The slot leaves this much space on each side of the 1.2 mm tongue. Start at 0.2 mm. Increase the gap if the fit is tight, or reduce it if the insert rocks.",
+    <Figure>
+      <path d="M32 17H50V58H94V17H112V76H32Z" />
+      {mark("M62 7H82V54H62Z", mint)}
+      {arrow(50, 34, 12)}{arrow(82, 34, 12)}
+    </Figure>,
+  ],
   tabWidth: [
     "Tab width",
-    "Run the shelf along the full back wall or keep just the left or right half.",
+    "Run the shelf or holder along the full back wall or keep just the left or right half. The removable holder stays this size when you adjust its slots.",
     pair(
       "Full width",
       <>
@@ -244,7 +331,7 @@ export const boxHelp = {
   ],
   tabColor: [
     "Tab color",
-    "Give the top surface of the label shelf its own material. Choose the support color separately.",
+    "Give the removable insert or the top of a fixed shelf its own material.",
     tabColor,
   ],
   tabMaterial: [

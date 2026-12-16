@@ -20,18 +20,21 @@ type Props = {
   exporting: ExportFormat | null;
   geometryDisabled: boolean;
   multipart?: boolean;
+  labelCount?: number;
   overview?: boolean;
   stock?: boolean;
   jsonDisabled: boolean;
-  onExport: (format: ExportFormat) => void;
+  onExport: (format: ExportFormat, insertOnly?: boolean) => void;
   onExportJson: () => void;
 };
 
-export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport, onExportJson, multipart, overview, stock }: Props) {
+export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport, onExportJson, multipart, overview, stock, labelCount = 0 }: Props) {
   const [open, setOpen] = useState<"first" | "last" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const disabled = geometryDisabled && jsonDisabled;
+  const labelInsert = labelCount > 0;
+  const target = labelInsert ? (labelCount > 1 ? "Box with slots" : "Box with slot") : multipart ? "Selected part" : undefined;
 
   function items() {
     return Array.from(root.current!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:enabled'));
@@ -91,7 +94,7 @@ export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport
       {open && (
         <div className="export-options" role="menu" aria-label="Export format">
           {formats.filter(([format]) => {
-            if (format === "zip") return multipart;
+            if (format === "zip") return multipart || labelInsert;
             if (format === "json") return true;
             return !overview && !(stock && format === "sc");
           }).map(([format, description]) => (
@@ -105,7 +108,15 @@ export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport
                 else onExport(format);
               }}>
               <strong>{formatName(format)}</strong>
-              <span>{multipart && format !== "json" && format !== "zip" ? "Selected part" : description}</span>
+              <span>{format === "json" || format === "zip" ? description : target ?? description}</span>
+            </button>
+          ))}
+          {labelInsert && (["3mf", "stl", "step"] as const).map(format => (
+            <button key={"label-" + format} role="menuitem" tabIndex={-1}
+              disabled={geometryDisabled} aria-label={"Export label " + formatName(format)}
+              onClick={() => { dismiss(); onExport(format, true); }}>
+              <strong>{formatName(format)}</strong>
+              <span>{labelCount > 1 ? "All " + labelCount + " inserts" : "Label insert"}</span>
             </button>
           ))}
         </div>

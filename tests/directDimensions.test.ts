@@ -25,6 +25,17 @@ test("base handles use the grid pitch and whole cell and height limits", () => {
   expect(height.change(dimensionValue(height, 99))).toEqual({ units: 24 });
 });
 
+test("minimal filament thickness defaults on legacy grids and moves the inside edge", () => {
+  const doc = initialProject(), p = doc.presets.grid;
+  p.gridFeatures = [{ id: "slim", kind: "minimal-filament" }];
+  const [wall] = directDimensions(doc, "slim", null);
+  expect(wall).toMatchObject({ label: "Wall thickness", min: 0.4, value: 0.8, max: 1.6 });
+  Object.assign(p, wall.change(1.2));
+  const [edited] = directDimensions(doc, "slim", null);
+  expect(edited.value).toBe(1.2);
+  expect(edited.anchor[1] - wall.anchor[1]).toBeCloseTo(0.4);
+});
+
 test("transparent overlap handle fits the foot and mounting holes without resizing the recess", () => {
   const doc = initialProject();
   doc.mode = "custom";
@@ -37,6 +48,12 @@ test("transparent overlap handle fits the foot and mounting holes without resizi
   p.magnets = true;
   expect(handle()!.max).toBe(4.64);
   expect(handle()!.value).toBe(4.64);
+  const [diameter, depth] = directDimensions(doc, "magnets", null);
+  expect(diameter).toMatchObject({ label: "Diameter", value: 6.5 });
+  expect(depth).toMatchObject({ label: "Depth", value: 2.4 });
+  Object.assign(p, diameter.change(7.5), depth.change(3.2));
+  expect(handle()!.max).toBe(4.14);
+  expect(p.magnetDepth).toBe(3.2);
   p.magnets = false;
   expect(handle()!.value).toBe(6);
   p.bottomRecess.material = "box";
@@ -337,6 +354,38 @@ test("curved pull dimensions follow the tip in the side plane", () => {
   expect(find("Base thickness")).toBeUndefined();
 });
 
+test("screw handles change the diameter, depth and pitch independently of the magnets", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const p = doc.presets.box;
+  Object.assign(p, { cols: 1, rows: 1, magnets: true, magnetPitch: 22, screws: true });
+  const dimensions = () => directDimensions(doc, "screws", null);
+  const [diameter, depth, pitch] = dimensions();
+  expect(dimensions().map(d => [d.label, d.value])).toEqual([["Diameter", 3], ["Depth", 6], ["Pitch", 26]]);
+  Object.assign(p, diameter.change(4), depth.change(5), pitch.change(22));
+  expect(dimensions().map(d => d.anchor)).toEqual([[-9, -11, 0], [-11, -11, 5], [-11, -11, 0]]);
+  p.screwCount = 1;
+  expect(dimensions().map(d => d.anchor)).toEqual([[2, 0, 0], [0, 0, 5]]);
+  p.screwCount = 9;
+  expect(dimensions().map(d => d.value)).toEqual([4, 5, 22]);
+  expect(directDimensions(doc, "magnets", null).map(d => d.value)).toEqual([6.5, 2.4, 22]);
+});
+
+test("foot magnet pitch moves the outer centers and is dormant for a single pocket", () => {
+  const doc = initialProject();
+  doc.mode = "custom";
+  const p = doc.presets.custom;
+  Object.assign(p, { cols: 1, rows: 1, magnets: true });
+  const pitch = () => directDimensions(doc, "magnets", null).find(d => d.label === "Pitch");
+  expect(pitch()).toMatchObject({ value: 26, anchor: [-13, -13, 0], axis: [-0.5, -0.5, 0] });
+  Object.assign(p, pitch()!.change(21.5));
+  expect(pitch()!.anchor).toEqual([-10.75, -10.75, 0]);
+  p.magnetCount = 1;
+  expect(pitch()).toBeUndefined();
+  p.magnetCount = 9;
+  expect(pitch()!.value).toBe(21.5);
+});
+
 test("magnet pitch moves the witness point along the selected diagonal", () => {
   const doc = initialProject();
   const f = newGridFeature("magnets");
@@ -407,4 +456,24 @@ test("cut depth follows the resolved profile and the inward face normal", () => 
   expect(cut.depth).toBe(3);
   doc.steps[0].suppressed = true;
   expect(directDimensions(doc, cut.id, mesh, cut)).toHaveLength(0);
+});
+
+test("removable face controls follow the slope before lettering is added", () => {
+  const doc = initialProject();
+  doc.mode = "box";
+  const p = doc.presets.box;
+  Object.assign(p, { label: true, labelStyle: "removable" });
+  const controls = () => directDimensions(doc, "label", null);
+  const [angle, height] = controls();
+  expect(angle).toMatchObject({ label: "Face angle", value: 45, unit: "°" });
+  expect(height).toMatchObject({ label: "Face height", value: 8, unit: "mm" });
+  const predicted = angle.anchorAt!(60);
+  Object.assign(p, angle.change(60));
+  expect(controls()[0].anchor).toEqual(predicted);
+  expect(controls()[1].axis[1]).toBeCloseTo(-0.5);
+  expect(controls()[1].axis[2]).toBeCloseTo(-Math.sqrt(3) / 2);
+  Object.assign(p, height.change(10));
+  expect(controls()[1].value).toBe(10);
+  p.labelStyle = "fixed";
+  expect(controls()).toHaveLength(0);
 });

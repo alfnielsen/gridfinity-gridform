@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { collectionGroups, matchesCollection, templateChunk } from "../src/templateCollections";
-import { templateInfo } from "../src/templateInfo";
+import { previewKey, templateInfo } from "../src/templateInfo";
 import { initialProject, type Sketch } from "../src/model";
 import { newGridFeature, gridFeatureNames, type GridKind } from "../src/gridFeatures";
 import { boxFeatureChange, boxKinds } from "../src/boxFeatures";
@@ -10,7 +10,7 @@ import { parseModel } from "../src/importModel";
 import { recordChanges, restoreRevision } from "../src/history";
 import {
   copyModel, defaultModelName, deleteModel, importModel, libraryModels, loadWorkspace, newModel, openModel,
-  recentModels, savedModels, saveModel, uniqueName,
+  otherVersionModels, recentModels, savedModels, saveModel, tryOtherVersionModel, uniqueName,
 } from "../src/projectStorage";
 
 test("JSON preserves presets, suppressed features, sketch images and parameter bindings", () => {
@@ -20,7 +20,18 @@ test("JSON preserves presets, suppressed features, sketch images and parameter b
   const box = project.presets.box;
   for (const kind of boxKinds("box"))
     Object.assign(box, boxFeatureChange(box, "box", kind, "add"));
+  Object.assign(box, { labelStyle: "removable", labelAngle: 52.5, labelHeight: 10, labelClearance: 0.25, hideLabelInsert: true });
+  Object.assign(box, { labelSlotWidth: 18.5, additionalLabels: [{ text: "M4" }, { text: "M5", slotWidth: 17 }] });
   Object.assign(box, boxFeatureChange(box, "box", "label", "toggle"));
+  expect(box.labelSlotWidth).toBeUndefined();
+  expect(box.additionalLabels).toBeUndefined();
+  expect(box.labelStyle).toBeUndefined();
+  expect(box.labelAngle).toBeUndefined();
+  expect(box.labelHeight).toBeUndefined();
+  expect(box.boxFeatures?.find(f => f.kind === "label")?.saved).toMatchObject({
+    labelStyle: "removable", labelAngle: 52.5, labelHeight: 10, labelClearance: 0.25, hideLabelInsert: true,
+    labelSlotWidth: 18.5, additionalLabels: [{ text: "M4" }, { text: "M5", slotWidth: 17 }],
+  });
   box.bottomRecess!.material = "transparent";
   box.bottomRecess!.ceilingOverlap = 0.75;
   box.walls = {
@@ -49,6 +60,50 @@ test("JSON preserves presets, suppressed features, sketch images and parameter b
   project.parameters = { grid: [{ name: "width", expression: "3", target: { id: "base", label: "Columns" } }] };
   const json = JSON.stringify(modelFile("Værktøj", project));
   expect(parseModel(json)).toEqual(JSON.parse(json));
+});
+
+test("magnet sizes survive suppression and JSON independently for Box and Cut-out", () => {
+  const project = initialProject();
+  const { box, custom } = project.presets;
+  Object.assign(box, { magnets: true, magnetCount: 3, magnetPitch: 23.5, magnetDiameter: 6.2, magnetDepth: 3.1 });
+  Object.assign(custom, { magnets: true, magnetCount: 7, magnetPitch: 20, magnetDiameter: 5, magnetDepth: 2 });
+  Object.assign(box, boxFeatureChange(box, "box", "magnets", "toggle"));
+  expect(box.magnetDiameter).toBeUndefined();
+  expect(box.magnetCount).toBeUndefined();
+  expect(box.magnetPitch).toBeUndefined();
+  const saved = parseModel(JSON.stringify(modelFile("Magnets", project))).project.presets;
+  expect(saved.custom).toMatchObject({ magnetCount: 7, magnetPitch: 20, magnetDiameter: 5, magnetDepth: 2 });
+  Object.assign(saved.box, boxFeatureChange(saved.box, "box", "magnets", "toggle"));
+  expect(saved.box).toMatchObject({ magnets: true, magnetCount: 3, magnetPitch: 23.5, magnetDiameter: 6.2, magnetDepth: 3.1 });
+  for (const count of [0, 2.5, 10]) {
+    custom.magnetCount = count;
+    expect(() => parseModel(JSON.stringify(modelFile("Invalid", project)))).toThrow();
+  }
+});
+
+test("screw settings survive JSON and suppression and reset on delete", () => {
+  const project = initialProject();
+  const { box, custom } = project.presets;
+  const sizes = { screws: true, screwCount: 7, screwDiameter: 3.8, screwDepth: 5.2, screwPitch: 24 };
+  Object.assign(box, sizes);
+  Object.assign(custom, { ...sizes, screwCount: 2, screwPitch: 18 });
+  Object.assign(box, boxFeatureChange(box, "box", "screws", "toggle"));
+  const saved = parseModel(JSON.stringify(modelFile("Screws", project))).project.presets;
+  expect(saved.custom).toMatchObject({ ...sizes, screwCount: 2, screwPitch: 18 });
+  expect(saved.box.screwCount).toBeUndefined();
+  expect(saved.box.screwDiameter).toBeUndefined();
+  Object.assign(saved.box, boxFeatureChange(saved.box, "box", "screws", "toggle"));
+  expect(saved.box).toMatchObject(sizes);
+  Object.assign(saved.box, boxFeatureChange(saved.box, "box", "screws", "delete"));
+  expect(saved.box.screwCount).toBeUndefined();
+  expect([saved.box.screwDiameter, saved.box.screwDepth, saved.box.screwPitch]).toEqual([undefined, undefined, undefined]);
+  for (const invalid of [
+    { screwCount: 0 }, { screwCount: 2.5 }, { screwCount: 10 },
+    { screwDiameter: -1 }, { screwDepth: 6.1 }, { screwPitch: 35 },
+  ]) {
+    Object.assign(custom, sizes, invalid);
+    expect(() => parseModel(JSON.stringify(modelFile("Invalid", project)))).toThrow();
+  }
 });
 
 test("rejects malformed, unsupported and invalid nested files before opening", () => {
@@ -105,10 +160,49 @@ test("model library migrates a single project, isolates undo, and deletes only t
     expect((await loadWorkspace()).name).toBe("Renamed");
     await deleteModel(a.id);
     expect((await loadWorkspace()).id).toBe(b.id);
-    expect(savedModels()).toEqual([{ name: b.name, id: b.id }]);
+    expect(savedModels()).toEqual([{ name: b.name, id: b.id, thumbnailKey: previewKey(b.history.entries[0].value) }]);
     await deleteModel(b.id);
     expect(savedModels()).toEqual([]);
     expect((await loadWorkspace()).blank).toBe(true);
+  }));
+
+test("trying a preview model creates an independent copy without changing either original", () =>
+  withStorage(async data => {
+    const local = newModel("Rack");
+    await saveModel(local);
+    const key = "gridform.preview.model.v1." + local.id;
+    const file = modelFile("Rack", initialProject(), "2026-01-02T00:00:00Z", ["tools"]);
+    file.project.presets.grid.cols = 7;
+    const source = JSON.stringify(file);
+    data.set(key, source);
+    expect(savedModels()).toEqual([{ name: "Rack", id: local.id, thumbnailKey: previewKey(local.history.entries[0].value) }]);
+    expect(otherVersionModels()[0]).toMatchObject({ name: "Rack", dimensions: { cols: 7 } });
+    const copy = await tryOtherVersionModel(local.id);
+    expect(copy).toMatchObject({ name: "Rack (2)", tags: ["tools"], timestamp: file.timestamp });
+    expect(copy.id).not.toBe(local.id);
+    expect(copy.history.entries[0].value.presets.grid.cols).toBe(7);
+    copy.history.entries[0].value.presets.grid.cols = 8;
+    await saveModel(copy);
+    await deleteModel(copy.id);
+    expect(data.get(key)).toBe(source);
+    expect((await openModel(local.id)).history).toEqual(local.history);
+    data.set(key, JSON.stringify({ ...file, version: 2 }));
+    await expect(tryOtherVersionModel(local.id)).rejects.toThrow("original is unchanged");
+    expect(savedModels()).toHaveLength(1);
+  }));
+
+test("trying a history-only model imports the selected revision without the other version’s undo stack", () =>
+  withStorage(async data => {
+    const source = newModel("Photo");
+    const project = initialProject();
+    project.mode = "custom";
+    source.history = recordChanges(source.history, [{ label: "Switch", value: project }]);
+    data.set("gridform.preview.model.v1.photo", JSON.stringify({ name: source.name }));
+    data.set("gridform.preview.history.pending.v1.photo", JSON.stringify(source.history));
+    const copy = await tryOtherVersionModel("photo");
+    expect(copy.history.entries).toHaveLength(1);
+    expect(copy.history.entries[0].value.mode).toBe("custom");
+    expect(savedModels()).toHaveLength(0);
   }));
 
 test("numbered names are independent per type and skip names already in use", () =>
@@ -220,6 +314,28 @@ test("tags survive JSON, local storage, recent models and independent copies", (
     reopened.tags = [];
     await saveModel(reopened);
     expect((await openModel(source.id)).tags).toEqual([]);
+  }));
+
+test("saved thumbnail keys follow edits and undo across Recent, Library and the dropdown", () =>
+  withStorage(async () => {
+    const project = initialProject();
+    const model = newModel("Tray", project);
+    const check = async (expected: string) => {
+      await saveModel(model);
+      expect(savedModels()[0].thumbnailKey).toBe(expected);
+      expect(recentModels()[0].thumbnailKey).toBe(expected);
+      expect((await libraryModels())[0].thumbnailKey).toBe(expected);
+    };
+    const original = previewKey(project);
+    await check(original);
+    model.name = "Renamed";
+    await check(original);
+    const changed = { ...project, mode: "box" as const };
+    model.history = recordChanges(model.history, [{ label: "Box", value: changed }]);
+    expect(previewKey(changed)).not.toBe(original);
+    await check(previewKey(changed));
+    model.history = restoreRevision(model.history, 0);
+    await check(original);
   }));
 
 test("recent models follow last use, with ten distinct entries and stable creation times", () =>

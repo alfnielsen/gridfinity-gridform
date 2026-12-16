@@ -2,13 +2,18 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Box, Check, ChevronDown, Plus, Save, SaveAll, Tags, Trash2, Upload, X } from "lucide-react";
 import { normalizeTags } from "./modelTags";
-import { initialProject, type Mode } from "./model";
+import { initialProject, type Project } from "./model";
+import { ModelThumbnail } from "./ModelThumbnail";
+import { previewKey } from "./templateInfo";
 import {
-  copyModel, defaultModelName, deleteModel, importModel, newModel, openModel, savedModels, saveModel, uniqueName, type Model,
+  copyModel, defaultModelName, deleteModel, importModel, newModel, openModel, savedModels, saveModel, saveThumbnail, uniqueName, type Model,
 } from "./projectStorage";
 
-export function useModelMetadata(model: Model, mode: Mode) {
+export function useModelMetadata(model: Model, project: Project) {
   const { id } = model;
+  const { mode } = project;
+  const thumbnailKey = useMemo(() => previewKey(project), [project]);
+  const [image, setImage] = useState<{ key: string; src: string }>();
   const [tags, setTags] = useState(model.tags);
   const [customName, setCustomName] = useState(model.autoName ? null : model.name);
   const name = useMemo(() => {
@@ -16,7 +21,10 @@ export function useModelMetadata(model: Model, mode: Mode) {
     const originalMode = model.history.entries[model.history.index].value.mode;
     return mode === originalMode ? model.name : defaultModelName(mode, id);
   }, [customName, mode, model, id]);
-  return { name, customName, setCustomName, tags, setTags };
+  return {
+    name, customName, setCustomName, tags, setTags, thumbnailKey, setImage,
+    thumbnail: image?.key === thumbnailKey ? image.src : undefined,
+  };
 }
 
 type Props = {
@@ -36,6 +44,7 @@ export function ModelControls({
   const { id, timestamp } = model;
   const mode = history.entries[history.index].value.mode;
   const { name, customName, setCustomName, tags, setTags } = metadata;
+  const { thumbnailKey, thumbnail } = metadata;
   const dialog = useRef<HTMLDialogElement>(null);
   const copyName = useRef<HTMLInputElement>(null);
   const [copyError, setCopyError] = useState("");
@@ -59,7 +68,7 @@ export function ModelControls({
     let timer: number | undefined;
     setConfirmed(false);
     onStatus("Saving…");
-    saveModel({ id, name, tags, timestamp, history, autoName: customName === null }).then(
+    saveModel({ id, name, tags, timestamp, history, autoName: customName === null }, thumbnailKey).then(
       () => {
         if (!current) return;
         onStatus("Saved locally");
@@ -80,7 +89,11 @@ export function ModelControls({
       current = false;
       clearTimeout(timer);
     };
-  }, [blank, id, timestamp, name, tags, customName, history, saveCount, onStatus]);
+  }, [blank, id, timestamp, name, tags, customName, history, saveCount, onStatus, thumbnailKey]);
+
+  useEffect(() => {
+    if (!blank && thumbnail) saveThumbnail(id, thumbnailKey, thumbnail);
+  }, [blank, id, thumbnailKey, thumbnail]);
 
   useEffect(() => {
     if (!list) return;
@@ -187,6 +200,10 @@ export function ModelControls({
                     if (m.id === id) { setList(null); arrow.current?.focus(); }
                     else switchTo(() => openModel(m.id));
                   }}>
+                  <span className="model-thumbnail">
+                    <ModelThumbnail id={m.id} thumbnailKey={m.thumbnailKey} fallback={<Box size={18} />}
+                      src={m.id === id ? thumbnail : undefined} />
+                  </span>
                   <span>{m.name}</span>
                   {m.id === id && <Check size={15} />}
                 </button>

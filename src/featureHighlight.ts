@@ -5,7 +5,9 @@ import {
   gridBounds,
   gridRise,
   gridFeatureList,
+  gridJunctions,
   handleFit,
+  railProfile,
   socketBase,
   socketHeight,
 } from "./gridFeatures";
@@ -110,6 +112,35 @@ function gridMask(p: Params, id: string): Region[] | Test {
   const top = deck + socketHeight;
   const width = p.cols * gridPitch,
     height = p.rows * gridPitch;
+  if (f.kind === "minimal-filament") {
+    const { junctionReach, railEnvelopeRadius, socketEnvelope, reliefWidth, reliefRadius } = railProfile(f);
+    const stride = p.cols + 1;
+    const holes = new Set(gridJunctions(p).map(([i, j]) => i + j * stride));
+    const straight = reliefWidth / 2 - reliefRadius;
+    const [, mid, shoulder] = socketEnvelope;
+    const center = (gridPitch - mid[0]) / 2 + mid[2];
+    return (x, y, z) => {
+      if (z < rise - tolerance || z > top + tolerance) return;
+      const u = x + width / 2, v = y + height / 2;
+      const i = Math.round(u / gridPitch), j = Math.round(v / gridPitch);
+      const key = i + stride * j;
+      if (holes.has(key)) {
+        const dx = Math.abs(u - i * gridPitch), dy = Math.abs(v - j * gridPitch);
+        const height = Math.max(0, z - deck);
+        const radius = mid[2] - Math.max(0, mid[3] - height) + Math.max(0, height - shoulder[3]);
+        const distance = (c: number) => Math.hypot(Math.max(0, c - dx), Math.max(0, c - dy));
+        if (Math.max(dx, dy) <= junctionReach + tolerance &&
+            distance(center) >= radius - 0.05 &&
+            distance(railEnvelopeRadius) >= railEnvelopeRadius - 0.1) return key;
+      }
+      if (z < deck - tolerance || u < 0 || u > width || v < 0 || v > height) return;
+      // Allow for the chord error of the rounded rails in the fast preview.
+      const inset = (a: number) => Math.max(0, Math.abs(a % gridPitch - gridPitch / 2) - straight);
+      const distance = Math.hypot(inset(u), inset(v));
+      if (distance <= reliefRadius + tolerance && distance >= reliefRadius - 0.1)
+        return -1 - Math.floor(u / gridPitch) - stride * Math.floor(v / gridPitch);
+    };
+  }
   if (f.kind === "floor")
     return [
       f.includeOffsets
@@ -282,11 +313,14 @@ function boxMask(
     tabUnderside,
     surfaceOffset,
     recessLayout,
+    magnet,
+    screw,
     depth,
     cavityFloor,
     ledge,
     lettering,
     hasLabel,
+    insert,
     scoop,
   } = boxInterior(p, mode);
   const edgeZ = topEdge === "stackable" ? top : top - t;
@@ -342,6 +376,11 @@ function boxMask(
     );
   }
   if (f.kind === "label" && !hasLabel) return [];
+  if (f.kind === "label" && insert)
+    return [[
+      [insert.left, insert.reliefFront, Math.min(insert.reliefBottom, Math.max(z, insert.holder.at(-1)![1]))],
+      [insert.right, h / 2 - t, top],
+    ]];
   if (f.kind === "label")
     return [
       [
@@ -370,6 +409,15 @@ function boxMask(
   }
   const { width } = recessLayout;
   const magnets = f.kind === "magnets";
+  const active = magnets ? magnet : screw;
+  const other = magnets ? screw : magnet;
+  const shared = p.magnets && p.screws && (other.diameter > active.diameter ||
+    (other.diameter === active.diameter && other.depth > active.depth));
+  const holes = active.points.map(([x, y]) => ({
+    x, y,
+    start: shared && other.points.some(([a, b]) => a === x && b === y) ? other.depth : 0,
+  }));
+  const radius = active.diameter / 2 + tolerance;
   return (x, y, z) => {
     const col = Math.floor(x / gridPitch + p.cols / 2),
       row = Math.floor(y / gridPitch + p.rows / 2);
@@ -384,13 +432,12 @@ function boxMask(
         Math.abs(v - length.center) <= length.size / 2 + tolerance
       )
         return cell;
-    } else if (
-      z <= (magnets ? 2.4 : 6) + tolerance &&
-      (magnets || !p.magnets || z >= 2.4 - tolerance) &&
-      Math.hypot(Math.abs(u) - 13, Math.abs(v) - 13) <=
-        (magnets ? 3.25 : 1.5) + tolerance
-    ) {
-      return 4 * cell + (u > 0 ? 1 : 0) + (v > 0 ? 2 : 0);
+    } else if (z <= active.depth + tolerance) {
+      for (let i = 0; i < holes.length; i++) {
+        const hole = holes[i];
+        if (z >= hole.start - tolerance && (u - hole.x) ** 2 + (v - hole.y) ** 2 <= radius ** 2)
+          return holes.length * cell + i;
+      }
     }
   };
 }

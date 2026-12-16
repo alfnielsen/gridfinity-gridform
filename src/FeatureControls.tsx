@@ -1,5 +1,42 @@
 import { Copy, Eye, EyeOff, Trash2, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Help } from "./help/Field";
+import { magnetPatternNames, magnetPatterns } from "./model";
+
+export function HolePatternPicker({ topic, pattern, total, onChange }: {
+  topic: "magnets" | "screws" | "magnetPattern";
+  pattern: keyof typeof magnetPatterns;
+  total?: number;
+  onChange: (pattern: typeof magnetPatternNames[number]) => void;
+}) {
+  const unit = topic === "magnetPattern" ? "cell" : "foot";
+  const noun = topic === "screws" ? "hole" : "pocket";
+  const label = (topic === "screws" ? "Holes per " : "Pockets per ") + unit;
+  return (
+    <>
+      <div className="section-title magnet-count">
+        <span>{label} <Help topic={topic} /></span>
+        {total !== undefined && <span className="unit-chip" aria-live="polite">{total} total</span>}
+      </div>
+      <div className="magnet-patterns" role="group" aria-label={label}>
+        {magnetPatternNames.map(name => {
+          const selected = pattern === name || (name === "diagonal" && pattern === "opposite");
+          const points = magnetPatterns[selected ? pattern : name];
+          return (
+            <button key={name} type="button" aria-pressed={selected}
+              aria-label={`${points.length} ${noun}${points.length === 1 ? "" : "s"} per ${unit}`}
+              onClick={() => !selected && onChange(name)}>
+              <svg width="20" height="20" viewBox="-20 -20 40 40" aria-hidden="true">
+                {points.map(([x, y]) => <circle key={x + "," + y} cx={x} cy={-y} r="4.3" fill="currentColor" />)}
+              </svg>
+              {points.length}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
 
 export function FeatureChoice({
   title,

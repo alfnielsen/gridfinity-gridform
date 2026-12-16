@@ -7,11 +7,14 @@ import {
   iterTopo,
   loadFont,
   makeBox,
+  makeLine,
   measureArea,
+  measureLength,
   measureVolume,
   setOC,
 } from "replicad";
-import { buildModel, modelMesh, meshOptions, printBodies, type BodyOperation } from "../src/geometry";
+import { exportParts } from "../src/partsExport";
+import { type InsertPart, buildInsert, buildInserts, withInsert, buildModel, modelMesh, meshOptions, printBodies, type BodyOperation } from "../src/geometry";
 import { strFromU8, unzipSync } from "fflate";
 import { threeMF } from "../src/threeMF";
 import { projectEdge } from "../src/sketchGenerators";
@@ -19,7 +22,8 @@ import { edgePicker, applyEdgeEdit } from "../src/sketchEdgeEdit";
 import { smartDimension } from "../src/smartDimension";
 import { createFeaturePicker, featureHighlight } from "../src/featureHighlight";
 import { binarySTL, exportModel } from "../src/export";
-import { glassWindowFit, patternLayout, wallArea } from "../src/wallFeatures";
+import { labelLayout } from "../src/removableLabel";
+import { boxInterior, glassWindowFit, patternLayout, wallArea } from "../src/wallFeatures";
 import {
   bodyColor,
   transparentColor,
@@ -479,6 +483,32 @@ describe("Gridfinity solids", () => {
       const size = checkSTL(binarySTL(modelMesh(shape)));
       expect(size[0]).toBeCloseTo(83.5, 3);
       expect(size[2]).toBeCloseTo(7 * units + 3.8, 3);
+    }
+  }, 30000);
+  test("Box and Cut-out cut the specified magnet volume beyond the foot shoulder", () => {
+    for (const mode of ["box", "custom"] as const) {
+      const doc = fixture(mode), p = doc.presets[mode];
+      const original = measureVolume(buildModel(doc));
+      const count = mode === "box" ? 9 : 1;
+      Object.assign(p, { magnets: true, magnetCount: count, magnetDiameter: 8.6, magnetDepth: 6 });
+      const shape = buildModel(doc);
+      expect(original - measureVolume(shape)).toBeCloseTo(count * Math.PI * 4.3 ** 2 * 6, 4);
+      expect(solidCount(shape)).toBe(1);
+      checkSTL(binarySTL(modelMesh(shape)));
+    }
+  }, 30000);
+  test("adjustable screw holes share magnet centers and measure depth from the foot", () => {
+    for (const mode of ["box", "custom"] as const) {
+      const doc = fixture(mode), p = doc.presets[mode];
+      Object.assign(p, { magnets: true, magnetPitch: 22 });
+      const before = measureVolume(buildModel(doc));
+      const screwCount = mode === "box" ? 9 : 1;
+      Object.assign(p, { screws: true, screwCount, screwDiameter: 3.6, screwDepth: 5.2, screwPitch: 22 });
+      const shape = buildModel(doc);
+      const sharedCorners = screwCount === 9 ? 4 : 0;
+      expect(before - measureVolume(shape)).toBeCloseTo(Math.PI * 1.8 ** 2 * (screwCount * 5.2 - sharedCorners * 2.4), 4);
+      expect(solidCount(shape)).toBe(1);
+      checkSTL(binarySTL(modelMesh(shape)));
     }
   }, 30000);
   test("Cut-out keeps a sketched pocket when both mounting features share the foot", () => {
@@ -2001,6 +2031,60 @@ test("a projected face edge follows a wider deck and drives a cut without cuttin
 }, 30000);
 
 describe("grid features", () => {
+  test("adjusting minimal filament changes both the straight rails and curved diamond walls", () => {
+    const doc = fixture("grid"), p = doc.presets.grid;
+    p.cols = p.rows = 2;
+    p.gridFeatures = [{ kind: "minimal-filament", id: "light", thickness: 1.2 }];
+    const shape = buildModel(doc);
+    checkSTL(binarySTL(modelMesh(shape)));
+    expect(solidCount(shape)).toBe(1);
+    expect(measureLength(shape.intersect(makeLine([21, -3, 1], [21, 3, 1])))).toBeCloseTo(2.4, 4);
+    for (const z of [0.2, 1, 3.5, 4.6])
+      expect(measureLength(shape.intersect(makeLine([4, 4, z], [0, 0, z])))).toBeCloseTo(1.2, 4);
+  }, 60000);
+
+  for (const [cols, rows] of [[1, 1], [1, 2], [3, 2]]) {
+    test(`minimal filament keeps a watertight ${cols}×${rows} grid with seated corners`, () => {
+      const doc = fixture("grid"), p = doc.presets.grid;
+      Object.assign(p, { cols, rows });
+      const standard = measureVolume(buildModel(doc));
+      p.gridFeatures = [{ kind: "minimal-filament", id: "light" }];
+      const shape = buildModel(doc);
+      expect(solidCount(shape)).toBe(1);
+      // A single cell saves material only along the rails.
+      expect(measureVolume(shape)).toBeLessThan(standard * (cols * rows === 1 ? 0.6 : 0.56));
+      const size = checkSTL(binarySTL(modelMesh(shape)));
+      expect(size[0]).toBeCloseTo(cols * 42);
+      expect(size[1]).toBeCloseTo(rows * 42);
+      expect(size[2]).toBeCloseTo(4.65);
+      const probe = (x: number, y: number, low = -1, high = 6) => measureVolume(shape.intersect(
+        makeBox([x - 0.1, y - 0.1, low], [x + 0.1, y + 0.1, high]),
+      ));
+      expect(probe(-cols * 21 + 2, -rows * 21 + 21)).toBeCloseTo(0, 6);
+      expect(probe(-cols * 21 + 2, -rows * 21 + 2)).toBeGreaterThan(0.1);
+      if (rows > 1) expect(probe(-cols * 21 + 0.5, 0)).toBeCloseTo(0, 6);
+      if (cols === 3) {
+        expect(probe(-21, 0)).toBeCloseTo(0, 6);
+        expect(probe(21, 0)).toBeCloseTo(0, 6);
+        expect(probe(0, 0)).toBeGreaterThan(0.1);
+        // The diamond reaches along the rails, stays clear of the diagonal
+        // seat and narrows toward the top of the socket.
+        expect(probe(25, 0, 1, 2)).toBeCloseTo(0, 6);
+        expect(probe(23.5, 2.5, 1, 2)).toBeGreaterThan(0.03);
+        expect(probe(25, 0, 3.8, 4.2)).toBeGreaterThan(0.01);
+        // Measure the solid along radii of the socket corner on both
+        // chamfers and on the vertical section between them.
+        for (const [z, r] of [[0.2, 1.3], [1.5, 1.8], [3.5, 2.8], [4.6, 3.9]]) {
+          for (const angle of [35, 45, 55]) {
+            const a = angle * Math.PI / 180;
+            const ray = makeLine([25, 4, z], [25 - (r + 0.9) * Math.cos(a), 4 - (r + 0.9) * Math.sin(a), z]);
+            expect(measureLength(shape.intersect(ray))).toBeCloseTo(0.8, 4);
+          }
+        }
+      }
+    }, 60000);
+  }
+
   for (const style of ["flat", "box-fitting"] as const) {
     test(`corner holders seat a ${style} grid without interference`, () => {
       const doc = fixture("grid");
@@ -2441,3 +2525,176 @@ describe("grid hardware", () => {
     ).toBeCloseTo(measureVolume(raised), 4);
   }, 90000);
 });
+
+test("removable labels slide clear of the rim, dividers and shallow floors", () => {
+  for (const mode of ["box", "custom"] as const) {
+    const doc = fixture(mode);
+    const p = doc.presets[mode];
+    Object.assign(p, { label: true, labelStyle: "removable", units: mode === "box" ? 3 : 2,
+      partition: { ...defaultPartition, enabled: true } });
+    for (const tabWidth of ["full", "left", "right"] as const) {
+      p.tabWidth = tabWidth;
+      p.labelClearance = tabWidth === "full" ? 0.2 : 0.5;
+      p.wallThickness = tabWidth === "right" ? 2.6 : 0.65;
+      const box = buildModel(doc);
+      const plate = buildInsert(doc)!;
+      expect(solidCount(box)).toBe(1);
+      expect(solidCount(plate)).toBe(1);
+      for (const dz of [0, 1, 3, 6])
+        expect(measureVolume(box.intersect(plate.clone().translate([0, 0, dz])))).toBeCloseTo(0, 5);
+      expect(measureVolume(box.intersect(plate.clone().translate([0, 0, -0.15])))).toBeGreaterThan(0);
+      checkSTL(binarySTL(box.mesh(meshOptions)));
+      checkSTL(exportModel(doc, "stl", true));
+    }
+  }
+}, 30000);
+
+test("the separate label keeps lettering on its inclined face and exports printable parts", () => {
+  const doc = fixture("box");
+  const p = doc.presets.box;
+  Object.assign(p, { label: true, labelStyle: "removable", colorTab: true, tabColor: "#ffffff" });
+  const blank = measureVolume(buildInsert(doc)!);
+  const box = buildModel(doc);
+  for (const style of ["colored", "engraved", "raised"] as const) {
+    p.lettering = { ...defaultLettering, text: style === "colored" ? "BT2.5x10" : "M4", style };
+    const parts: InsertPart[] = [];
+    const plate = buildInsert(doc, parts)!;
+    expect(solidCount(plate)).toBe(1);
+    expect(measureVolume(box.intersect(plate))).toBeCloseTo(0, 5);
+    const volume = measureVolume(plate);
+    if (style === "colored") expect(volume).toBeCloseTo(blank, 4);
+    else expect(Math.sign(volume - blank)).toBe(style === "raised" ? 1 : -1);
+    expect(parts.reduce((v, part) => v + measureVolume(part.shape), 0)).toBeCloseTo(volume, 3);
+    const dims = checkSTL(exportModel(doc, "stl", true));
+    if (style === "raised") expect(dims[2]).toBeCloseTo(31.1);
+    else expect(dims[0]).toBeCloseTo(31.1);
+    const xml = strFromU8(unzipSync(new Uint8Array(exportModel(doc, "3mf", true)))["3D/3dmodel.model"]);
+    expect(xml).toContain('name="Label insert"');
+    if (style === "colored") expect(xml).toContain('name="Colored lettering"');
+  }
+  p.lettering = { ...defaultLettering, text: "M3", height: 1.2 };
+  expect(() => buildInsert(doc)).toThrow("below 1.2 mm");
+}, 90000);
+
+test("the assembled view keeps the editable box and both STL files available", () => {
+  const doc = fixture("box");
+  const p = doc.presets.box;
+  Object.assign(p, { label: true, labelStyle: "removable" });
+  const box = buildModel(doc);
+  const parts: InsertPart[] = [];
+  const assembly = withInsert(doc, box, parts);
+  expect(solidCount(assembly)).toBe(2);
+  expect(solidCount(box)).toBe(1);
+  expect(parts.map(part => part.name)).toEqual(["Label insert"]);
+  expect(measureVolume(assembly)).toBeCloseTo(measureVolume(box) + measureVolume(parts[0].shape), 3);
+  p.hideLabelInsert = true;
+  expect(withInsert(doc, box)).toBe(box);
+  const files = unzipSync(new Uint8Array(exportParts(doc)));
+  expect(Object.keys(files)).toEqual(["1-Main body.stl", "1-Main body-label.stl"]);
+  expect(checkSTL(files["1-Main body-label.stl"].buffer)[0]).toBeCloseTo(31.1);
+  expect(checkSTL(files["1-Main body.stl"].buffer)[0]).toBeCloseTo(41.5);
+}, 30000);
+
+test("adjustable label faces clear a fixed slot and print face down", () => {
+  const doc = fixture("box");
+  const p = doc.presets.box;
+  Object.assign(p, { label: true, labelStyle: "removable", units: 4 });
+  const box = buildModel(doc);
+  for (const [labelAngle, labelHeight] of [[0, 18], [25, 12], [45, 8], [60, 10], [75, 4], [75, 18]]) {
+    Object.assign(p, { labelAngle, labelHeight });
+    const plate = buildInsert(doc)!;
+    const fit = boxInterior(p, "box").insert!;
+    expect(fit.height).toBe(labelHeight);
+    expect(solidCount(plate)).toBe(1);
+    expect(measureVolume(box.intersect(plate))).toBeCloseTo(0, 5);
+    expect(measureVolume(box.intersect(plate.clone().translate([0, 0, 2])))).toBeCloseTo(0, 5);
+    expect(measureVolume(box.intersect(plate.clone().translate([0, 0, -0.15])))).toBeGreaterThan(0);
+    const stl = exportModel(doc, "stl", true);
+    checkSTL(stl);
+    const data = new DataView(stl);
+    const face: number[] = [];
+    for (let i = 0; i < data.getUint32(80, true); i++) {
+      for (let j = 0; j < 3; j++) {
+        const offset = 84 + 50 * i + 12 + 12 * j;
+        const z = data.getFloat32(offset + 8, true);
+        expect(z).toBeGreaterThan(-0.00001);
+        if (z < 0.00001) face.push(data.getFloat32(offset + 4, true));
+      }
+    }
+    expect(Math.max(...face) - Math.min(...face)).toBeCloseTo(labelHeight, 4);
+  }
+}, 30000);
+
+test("adjustable labels fit the available depth and leave room for raised lettering", () => {
+  for (const mode of ["box", "custom"] as const) {
+    const doc = fixture(mode);
+    const p = doc.presets[mode];
+    Object.assign(p, { units: 2, label: true, labelStyle: "removable", labelHeight: 18,
+      labelAngle: 70, partition: { ...defaultPartition, enabled: true } });
+    const face = boxInterior(p, mode).insert!;
+    expect(face.height).toBeLessThan(8);
+    expect(face.reliefBottom).toBeGreaterThanOrEqual(6.8);
+    expect(measureVolume(buildModel(doc).intersect(buildInsert(doc)!))).toBeCloseTo(0, 5);
+    p.labelAngle = 0;
+    p.lettering = { ...defaultLettering, style: "raised", text: "M", height: 1.2 };
+    const plate = buildInsert(doc)!;
+    expect(plate.boundingBox.bounds[1][2]).toBeLessThan(14);
+    expect(measureVolume(buildModel(doc).intersect(plate))).toBeCloseTo(0, 5);
+  }
+}, 30000);
+
+test("side-by-side inserts have independent slots and leave a continuous full-width holder", () => {
+  const doc = fixture("box");
+  const p = doc.presets.box;
+  Object.assign(p, { label: true, labelStyle: "removable", cols: 2, labelSlotWidth: 20,
+    additionalLabels: [{ text: "", slotWidth: 30 }, { text: "" }] });
+  const fit = boxInterior(p, "box").insert!;
+  expect(fit.right - fit.left).toBe(75.5);
+  expect(fit.slots.map(slot => slot.slotWidth)).toEqual([20, 30, 21.5]);
+  const box = buildModel(doc);
+  expect(solidCount(box)).toBe(1);
+  checkSTL(binarySTL(box.mesh(meshOptions)));
+  const plates = buildInserts(doc);
+  expect(plates).toHaveLength(3);
+  const midY = (fit.slotFront + fit.slotBack) / 2;
+  const probe = (x: number) => measureVolume(box.intersect(makeBox(
+    [x - 0.05, midY - 0.05, fit.slotFloor + 1], [x + 0.05, midY + 0.05, fit.slotFloor + 2],
+  )));
+  for (const [i, { shape }] of plates.entries()) {
+    const slot = fit.slots[i];
+    const [lo, hi] = shape.boundingBox.bounds;
+    expect(lo[0]).toBeCloseTo(slot.slotLeft + 0.2, 4);
+    expect(hi[0]).toBeCloseTo(slot.slotRight - 0.2, 4);
+    expect(measureVolume(box.intersect(shape))).toBeCloseTo(0, 5);
+    expect(measureVolume(box.intersect(shape.clone().translate([0, 0, 3])))).toBeCloseTo(0, 5);
+    expect(probe(slot.x)).toBeCloseTo(0, 6);
+    expect(probe(slot.slotLeft - 0.5)).toBeGreaterThan(0.009);
+    expect(probe(slot.slotRight + 0.5)).toBeGreaterThan(0.009);
+  }
+  expect(solidCount(withInsert(doc, box))).toBe(4);
+  expect(solidCount(buildInsert(doc)!)).toBe(3);
+  p.hideLabelInsert = true;
+  const files = unzipSync(new Uint8Array(exportParts(doc)));
+  expect(Object.keys(files)).toHaveLength(4);
+  fit.slots.forEach((slot, i) => {
+    expect(checkSTL(files["1-Main body-label-" + (i + 1) + ".stl"].buffer)[0]).toBeCloseTo(slot.width, 4);
+  });
+  const printed = checkSTL(exportModel(doc, "stl", true));
+  expect(printed[0]).toBeCloseTo(19.6 + 29.6 + 21.1 + 6, 4);
+}, 60000);
+
+test("multiple insert exports retain distinct text and lay raised labels on the bed separately", () => {
+  const doc = fixture("box");
+  const p = doc.presets.box;
+  Object.assign(p, { label: true, labelStyle: "removable", labelSlotWidth: 12, additionalLabels: [{ text: "B" }],
+    lettering: { ...defaultLettering, style: "colored", text: "A" } });
+  const xml = strFromU8(unzipSync(new Uint8Array(exportModel(doc, "3mf", true)))["3D/3dmodel.model"]);
+  for (const i of [1, 2]) {
+    expect(xml).toContain('name="Colored lettering ' + i + '"');
+    expect(xml).toContain('name="Label insert ' + i + '"');
+  }
+  p.lettering = { ...defaultLettering, style: "raised", text: "" };
+  const raised = checkSTL(exportModel(doc, "stl", true));
+  expect(raised[2]).toBeCloseTo(labelLayout(p).slots[1].width, 4);
+  expect(raised[0]).toBeGreaterThan(15);
+}, 60000);

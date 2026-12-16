@@ -2,7 +2,7 @@ name: Deploy Gridform to GitHub Pages
 
 on:
   push:
-    branches: [release]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,18 +14,43 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      # Resolve both branches after acquiring the Pages concurrency lock.
+      - name: Check out the manually promoted release
+        uses: actions/checkout@v6
         with:
+          ref: refs/heads/release
+          path: stable
+          persist-credentials: false
+      - name: Check out the latest main
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/main
+          path: preview
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: bun run build
+      - name: Build the release
+        working-directory: stable
+        env:
+          VITE_GRIDFORM_CHANNEL: release
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+      - name: Build the main preview
+        working-directory: preview
+        env:
+          VITE_GRIDFORM_CHANNEL: main
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+      # Each Pages deployment replaces the entire site.
+      - name: Assemble both versions
+        run: mv -T preview/dist stable/dist/main
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: stable/dist
 
   deploy:
     needs: build

@@ -1,5 +1,8 @@
+import { boxInterior } from "./wallFeatures";
+import { insertColor, labelInsert } from "./removableLabel";
 import type { Manifold, ManifoldToplevel } from "manifold-3d";
 import { hookArcs } from "./handleHook";
+import { minimalFilament } from "./gridFeatures";
 import type { Font } from "opentype.js";
 import {
   BufferGeometry,
@@ -9,6 +12,7 @@ import {
 } from "three";
 import {
   letteringColor,
+  defaultRailThickness,
   type Mode,
   type ModelMesh,
   type Params,
@@ -235,7 +239,15 @@ export function previewBuilder(api: ManifoldToplevel) {
         const key = [
           params.cols,
           params.rows,
-          part === "feet" && params.magnets,
+          part === "magnets" && params.magnetCount,
+          part === "magnets" && params.magnetPitch,
+          part === "magnets" && params.magnetDiameter,
+          part === "magnets" && params.magnetDepth,
+          part === "screws" && params.screwCount,
+          part === "screws" && params.screwPitch,
+          part === "screws" && params.screwDiameter,
+          part === "screws" && params.screwDepth,
+          part === "slim-sockets" && (minimalFilament(params)?.thickness ?? defaultRailThickness),
         ].join("/");
         const cached = patterns.get(part);
         if (cached?.key === key) return cached.shape;
@@ -292,20 +304,36 @@ export function previewBuilder(api: ManifoldToplevel) {
           M.extrude(glyphContours(font, text, label.fontSize), label.height),
         );
         const raised = label.style === "raised";
-        const tool = keep(
-          letters.translate(x, y, raised ? z : z - label.height),
-        );
+        const tool = keep(letters.translate(x, y, raised ? z : z - label.height));
         if (label.style === "colored") {
           regions.unshift({ name: "Colored lettering", shape: keep(body.intersect(tool)), color: letteringColor(label) });
           return body;
         }
-        if (raised && label.material)
+        if (raised && (label.material || p.labelStyle === "removable"))
           regions.unshift({ name: "Raised lettering", shape: this.cut(tool, body), color: letteringColor(label) });
         return raised ? this.fuse(body, tool) : this.cut(body, tool);
       },
     };
     try {
-      const shape = presetSolid(p, mode, kernel);
+      let shape = presetSolid(p, mode, kernel);
+      if (mode !== "grid" && p.labelStyle === "removable" && !p.hideLabelInsert) {
+        const { insert } = boxInterior(p, mode);
+        if (insert) {
+          const plates = insert.slots.map(slot => {
+            const place = (part: Manifold) => kernel.translate(kernel.rotateX(part, insert.angle), slot.x, insert.y, insert.z);
+            const count = regions.length;
+            const plate = place(labelInsert(p, insert, slot, kernel));
+            // Lettering is prepended so its material takes precedence.
+            for (const region of regions.slice(0, regions.length - count)) {
+              region.shape = place(region.shape);
+              region.name += slot.suffix;
+            }
+            kernel.region?.("Label insert" + slot.suffix, insertColor(p), () => plate);
+            return plate;
+          });
+          shape = kernel.group([shape, ...plates]);
+        }
+      }
       let frame = panes.reduce((frame, pane) => kernel.cut(frame, pane), shape);
       const mesh = surface(frame);
       const coloredParts = [];

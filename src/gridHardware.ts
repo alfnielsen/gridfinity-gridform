@@ -1,6 +1,6 @@
 import type { Hardware } from "./gridform-model";
 export type { Hardware } from "./gridform-model";
-import { gridPitch, type Params, type Pt } from "./model";
+import { defaultMagnetPocket, gridPitch, defaultHolePitch, holePoints, type Params, type Pt } from "./model";
 import type { PresetKernel } from "./presetSolid";
 import type { GridFeature } from "./gridFeatures";
 
@@ -19,9 +19,8 @@ export const hardwareDefaults = {
     kind: "magnets",
     placement: "all",
     pattern: "four",
-    pitch: 26,
-    diameter: 6.5,
-    depth: 2.4,
+    pitch: defaultHolePitch,
+    ...defaultMagnetPocket,
   },
   mounts: {
     kind: "mounts",
@@ -131,19 +130,10 @@ export function openHardwareCells(p: Params, f: Hardware): Pt[] {
 
 // Offsets from the socket center. A single row or column still gets two ends.
 function offsets(f: Hardware, p: Params, col: number, row: number): Pt[] {
-  if (f.kind === "mounts" && f.layout !== "tabs") return [[f.x, f.y]];
-  if (f.kind !== "feet") {
-    const d = f.kind === "mounts" ? cornerTabs(f).offset : f.pitch / 2;
-    if (f.kind === "magnets" && f.pattern === "diagonal")
-      return [
-        [-d, -d],
-        [d, d],
-      ];
-    if (f.kind === "magnets" && f.pattern === "opposite")
-      return [
-        [-d, d],
-        [d, -d],
-      ];
+  if (f.kind === "magnets") return holePoints(f.pattern, f.pitch);
+  if (f.kind === "mounts") {
+    if (f.layout !== "tabs") return [[f.x, f.y]];
+    const d = cornerTabs(f).offset;
     return [
       [-d, -d],
       [d, d],

@@ -1,3 +1,5 @@
+import { boxInterior } from "./wallFeatures";
+import { insertColor, labelInsert } from "./removableLabel";
 import { buildStock } from "./partGeometry";
 import { angledPocketTool } from "./pocket";
 import { findFinishEdge, finishEdges } from "./finishEdges";
@@ -79,6 +81,7 @@ export type BodyOperation =
   | { kind: "cut" | "intersect"; tool: Shape3D };
 
 function letterTab(
+  operations: BodyOperation[] | undefined,
   body: Shape3D,
   label: LabelLettering,
   textSpan: Pt,
@@ -86,7 +89,7 @@ function letterTab(
   shelfBack: number,
   z: number,
   cavityFloor: number,
-  operations?: BodyOperation[],
+  insert = false,
 ) {
   const fontFamily = label.font ?? defaultFont;
   const { text, x, y } = labelPosition(getFont(fontFamily), label, textSpan, shelfFront, shelfBack, z, cavityFloor);
@@ -101,7 +104,7 @@ function letterTab(
     operations?.push({
       kind: "material",
       name: "Colored lettering",
-      tool: body.intersect(tool) as Shape3D,
+      tool: insert ? tool : body.intersect(tool) as Shape3D,
       color: letteringColor(label),
     });
     return body;
@@ -186,8 +189,53 @@ const cad: Omit<PresetKernel<Shape3D>, "pane"> = {
     }
     return pen.close().sketchOnPlane("YZ", x).extrude(depth) as Shape3D;
   },
-  letter: letterTab,
+  letter: (...args) => letterTab(undefined, ...args),
 };
+
+// Keep the removable insert out of the box's feature history and Booleans.
+// Use its fitted coordinates for inspection and separate STEP exports.
+export type InsertPart = { name: string; shape: Shape3D; color?: string };
+export function buildInserts(doc: Project, materials = false, preview = false) {
+  const { mode } = doc;
+  if (mode === "grid" || doc.stock) return [];
+  const p = doc.presets[mode];
+  const { insert } = boxInterior(p, mode);
+  if (!insert || (preview && p.hideLabelInsert)) return [];
+  return insert.slots.map(slot => {
+    const place = (part: Shape3D) => part.clone().rotate(insert.angle, [0, 0, 0], [1, 0, 0])
+      .translate([slot.x, insert.y, insert.z]);
+    const ops: BodyOperation[] = [];
+    const plate = labelInsert(p, insert, slot, {
+      sidePrism: cad.sidePrism,
+      letter: (...args) => letterTab(materials ? ops : undefined, ...args, true),
+    }).simplify();
+    const parts: InsertPart[] = [];
+    if (materials) {
+      // Only an inlay needs a cut. Raised letters sit above the blank.
+      const letters = ops[0];
+      let base = plate;
+      if (letters?.kind === "material" || letters?.kind === "add") {
+        base = letters.kind === "material" ? plate.cut(letters.tool) : letters.previous;
+        parts.push({ name: letters.name + slot.suffix, color: letters.color, shape: place(letters.tool) });
+      }
+      parts.push({ name: "Label insert" + slot.suffix, color: insertColor(p), shape: place(base) });
+    }
+    return { shape: place(plate), parts };
+  });
+}
+
+export function buildInsert(doc: Project, parts?: InsertPart[], preview = false) {
+  const plates = buildInserts(doc, !!parts, preview);
+  for (const plate of plates) parts?.push(...plate.parts);
+  return plates.length > 1 ? cad.group(plates.map(plate => plate.shape)) : plates[0]?.shape;
+}
+
+export function withInsert(doc: Project, box: Shape3D, parts?: InsertPart[]) {
+  const plate = buildInsert(doc, parts, true);
+  // makeCompound consumes its inputs. Keep the original box for picking
+  // finishes and rendering its own material regions.
+  return plate ? cad.group([box.clone(), plate]) : box;
+}
 
 function drawOutline(edges: OutlineEdge[]): Drawing {
   const pen = draw(edges[0].a);
@@ -580,7 +628,7 @@ export function buildModel(
       if (includeUncoloredRegions || color)
         regions.push({ kind: "region", name, color, tool: mask() });
     }),
-    letter: (...args) => letterTab(...args, operations),
+    letter: (...args) => letterTab(operations, ...args),
     pane(body, tool, side) {
       operations?.push({ kind: "material", name: `Transparent window (${side})`, tool: body.intersect(tool) as Shape3D, pane: true, color: paneColor });
       return body;

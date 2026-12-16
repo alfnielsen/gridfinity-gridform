@@ -1,3 +1,4 @@
+import { hasLabelText } from "./removableLabel";
 import init from "manifold-3d";
 import wasmUrl from "manifold-3d/manifold.wasm?url";
 import { parse, type Font } from "opentype.js";
@@ -24,9 +25,9 @@ self.onmessage = async ({
     if (
       project.mode !== "grid" &&
       params.label &&
-      params.lettering?.text.trim()
+      hasLabelText(params)
     ) {
-      const name = params.lettering.font ?? defaultFont;
+      const name = params.lettering?.font ?? defaultFont;
       font = fonts.get(name);
       if (!font) {
         const response = await fetch(fontUrls[name]);

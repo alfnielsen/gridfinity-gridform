@@ -69,6 +69,8 @@ Gridfinity is a modular storage system. A base grid holds your boxes and inserts
 
 Choose **Base grid** and set **Columns** and **Rows**. Each cell measures 42 × 42 mm. The grids and boxes below use the same scale.
 
+Turn on **Minimal filament** under **Grid dimensions** to thin the rails and cut curved diamond openings between cells. Adjust **Wall thickness** below the checkbox or in the **Minimal filament** timeline entry. The default 0.8 mm setting reduces the solid volume of the standard 3 × 2 open grid by about 57%. Actual filament savings depend on your slicer settings.
+
 | 1 × 1 grid | 2 × 1 grid | 3 × 2 grid |
 | :---: | :---: | :---: |
 | ![Open base grid with one square cell](docs/images/base-grid-1x1.png) | ![Open base grid with two cells side by side](docs/images/base-grid-2x1.png) | ![Open base grid with three columns and two rows](docs/images/base-grid.png) |
@@ -154,7 +156,11 @@ For a single-color print, choose **Engraved** lettering and export **STL**. A fl
 
 Gridform opens on **Home**. Choose **Home** or **Library** directly from the editor’s top bar. The Gridform logo and title also take you home. Click any section heading to collapse or expand it. On Home or Library, choose **Base grid**, **Box** or **Cut-out** in the top bar to start a blank model of that type. In the editor, these buttons switch between the current model’s presets.
 
-Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Both groups are sorted by name. Search matches any part of a name or tag, ignoring case. Pick a tag from **All tags** or click a tag on a card to match that whole tag. Click the selected tag again or choose **All tags** to clear it. Combine search with the tag, collection, type and size filters. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
+Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Each group is sorted by name. Search matches any part of a name or tag, ignoring case. Pick a tag from **All tags** or click a tag on a card to match that whole tag. Click the selected tag again or choose **All tags** to clear it. Combine search with the tag, collection, type and size filters. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
+
+On the hosted site, choose **Stable** or **Preview** in the top bar to open that version’s Home page. Each version has its own saved models.
+
+To try a saved design in [Preview](https://alfnielsen.github.io/gridfinity-gridform/main/), open **Library → From Stable** in the same browser profile. To bring a design back, open **Library → From Preview** in [Stable](https://alfnielsen.github.io/gridfinity-gridform/). Selecting a model opens an independent copy of the current revision. Edits and undo history stay separate. New preview features may be missing or incompatible in an older release. To move a design between devices or different sites, use **Export → JSON** and **Import JSON**.
 
 Filter by columns or rows independently, or choose both for an exact grid size. Selecting **3 columns** and **2 rows** shows cards marked **3 × 2** at any height. Choose **All columns** or **All rows** to clear that dimension.
 
@@ -167,6 +173,8 @@ Use **All collections** to explore [100 practical templates](docs/gridfinity-mod
 Search for `extra-parts` to find the 28 templates with removable components. The part count opens the editable project. The download icon beside it still downloads the original accessory STLs and fitting instructions.
 
 **Recent** shows the last 10 distinct models opened or saved in this browser, most recent first. Until you have local models, it suggests the latest additions to the library. Reopening a saved model restores its undo history.
+
+Once the 3D view is ready, Gridform saves a thumbnail in this browser for **Recent**, **Library** and the **Saved models** dropdown. Older models get a thumbnail when you reopen them. Zooming, rotating and selecting features leave the thumbnail unchanged.
 
 **Custom**, **Base grids**, **Boxes** and **Complex models** contain templates. Choosing a template opens a separate editable copy. Use the search field to filter by name or tag, **Import JSON** to open a file, or **New model** to start with the default base grid.
 
@@ -209,7 +217,13 @@ On Base grid, choose **Add feature → Outer offset** for drawer clearance. On B
 - **Box** has a 0.5 mm footprint clearance, one tapered foot per cell, and a 7 mm height increment. It starts with a stackable rim and a floor 6.8 mm above the print bed.
 - **Cut-out** starts with a flat, solid insert on the same feet.
 
-On Box and Cut-out, choose **Add feature → Magnet pockets** (6.5 mm diameter, 2.4 mm deep), **Screw holes** (3 mm diameter, 6 mm deep), or both. They share four positions on a 26 mm square in each foot. Choose **Bottom** in the camera menu to see them.
+On Box and Cut-out, choose **Add feature → Magnet pockets** and pick **1–9 pockets per foot**. The same pattern repeats on every foot. Odd counts include the center, so choose an even count for a centered bottom recess. The default four corners match the standard 26 mm square. Select **Bottom** in the camera menu to see the layout.
+
+Set **Diameter** (1–8.6 mm) and **Pocket depth** (0.2–6 mm). The defaults are 6.5 mm across and 2.4 mm deep. With two or more pockets, **Center pitch** sets the distance between outer centers along each axis. Match this value to the base grid. For example, nine pockets at 26 mm pitch are 13 mm apart within each row. A single pocket stays centered.
+
+Choose **Add feature → Screw holes** and pick **1–9 holes per foot** using the same patterns as magnet pockets. The count, **Diameter**, **Hole depth** and **Center pitch** are independent of the magnet settings. The default is four corner holes, 3 mm across and 6 mm deep on a 26 mm square. A single hole stays centered and hides the pitch control. Depth starts at the underside of the foot. A 6 mm screw hole extends 3.6 mm past a 2.4 mm magnet pocket at the same center.
+
+Use the same pattern and pitch for both features to align all their centers. For a centered bottom recess, choose even counts for both. Leave at least 0.5 mm between separate holes and around the edge of each foot.
 
 </details>
 
@@ -219,6 +233,7 @@ On Box and Cut-out, choose **Add feature → Magnet pockets** (6.5 mm diameter, 
 Choose **Base grid**, then **Add feature** in the timeline. Select a timeline entry to edit, suppress, enable, duplicate or delete it. Changes are saved with the grid and support Undo and Redo.
 
 - **Outer offset** extends the grid on one or more sides. Choose **Linked** to use the left offset for all four sides.
+- **Minimal filament** accepts a **Wall thickness** of 0.4–1.6 mm per cell side. Shared straight rails are twice that thick. Each curved diamond follows the four surrounding socket corners at the chosen thickness, measured horizontally at each layer. Exposed edge junctions get matching half diamonds. These cuts go through any added floor. Outer offsets use edge-only fill while the feature is active. Suppress it to restore the previous fill and full rails.
 - **Floor** adds a solid layer below the sockets. Adjust thickness and bottom chamfer, include the outer offsets, or give the floor a separate 3MF color. Under **Cell coverage**, click individual cells to leave their sockets open. Selections stay relative to the front left as you resize the grid. Suppress the floor to restore the original open grid.
 - **Outer wall** raises a rim above the socket tops. Select any combination of sides and set the height, thickness and outside corner radius. The wall adds its thickness to the footprint on each selected side. Check **Model envelope** against the available drawer space.
   - Enable **Corner layer holder** to support another grid where two selected walls meet. Select all four sides for four supports. The holders follow the outer offsets. For a stackable grid with the same cell count, leave the lower grid’s offsets at zero.
@@ -248,7 +263,7 @@ Use **Duplicate** on a handle to place a second one on the opposite side, or ano
 
 Adding hardware to an open grid also adds an editable 3.2 mm floor. If the current floor is too thin, the feature library shows the thickness it will use. Undo reverses both changes together. Suppressing or deleting the floor pauses its hardware. Removing hardware leaves the floor in place.
 
-- **Magnet pockets** cut into the top of the floor. The defaults match the Box pattern with four 6.5 mm diameter pockets per cell, 2.4 mm deep on a 26 mm pitch. Choose either diagonal for two magnets per cell.
+- **Magnet pockets** cut into the top of the floor. Choose **1–9 pockets per cell** to match the count per foot on Box or Cut-out. One pocket sits at the center. For two pockets, choose ↗ to match the box or ↘ for the opposite diagonal. Set **Center pitch** to the same value as the box feet. The default is four corner pockets on a 26 mm square, 6.5 mm across and 2.4 mm deep.
 - Under **Mounting holes**, choose **Single hole** to position one hole using X and Y offsets from each cell center. Choose **Corner tabs** to open the center and keep four rounded supports. Both layouts accept M3, M4 and M5 presets, custom dimensions and a choice of straight holes, 90° countersinks or cylindrical counterbores.
 - **Rubber feet** makes recesses for adhesive pads or adds printed feet. Choose **Bottom** in the camera menu to see the underside. Four-corner placement measures the inset from the grid edges before outer offsets. Other placements use one foot per selected cell with editable X and Y offsets. Printed feet export as a separate 3MF part for material assignment. Check the raised underside for support in your slicer.
 
@@ -269,9 +284,21 @@ Both box presets offer **Flat** and **Stackable** top edges. Set **Surface offse
 
 ### Label tabs and lettering
 
-Add **Label tab** for a rear shelf below the stacking seat. On flush or shallow inserts, a small relief exposes the shelf. **Tab width** can cover the whole box, the left half or the right half. The text and its padding stay inside the selected area.
+Add **Label tab** and choose **Fixed shelf** for a rear shelf below the stacking seat. On flush or shallow inserts, a small relief exposes the shelf. **Tab width** can cover the whole box, the left half or the right half. The text and its padding stay inside the selected area.
 
 **Tab support** defaults to **Full width**, a wedge under the selected area. Choose **Center rib** for a single rib beneath the shelf. A half tab covers the entire center rib. Enable **Side wall ribs** to support the shelf along the side walls it touches. A rear cut-out, glass slot or through pattern extends the center rib to the floor. Check the bridge paths across the rib in your slicer before printing.
+
+Choose **Removable** for a separate label with a vertical tongue that slides into a slot inside the back wall. Use a box at least 2 units high with a continuous back wall. **Holder width** defaults to **Full width**. A narrower slot stays centered in the holder.
+
+Use **Add label** to place several inserts side by side. Each row sets the text and width for one insert and its own slot, ordered from left to right. The inserts share the same angle, height and lettering style. Turn off **Show inserts** to inspect the empty slots.
+
+Enter either the label width or the slot width in millimeters. The difference is the clearance on both ends. With the default 0.2 mm per side, a 20 mm slot takes a 19.6 mm label. Clear a width to share the remaining space automatically, or choose **Auto widths** to divide the space evenly. Slots are at least 5 mm wide with at least 1 mm of material between them.
+
+Set **Face angle** from 0° (facing up) to 75° (facing forward) and **Face height** from 4 to 18 mm along the slope. The defaults are 45° and 8 mm. The slot stays the same size. Gridform limits the face height to clear the floor and shows the fitted dimensions. Check clearance around partitions and shallow inserts before fitting a larger label to an existing print.
+
+Start with **Clearance per side** at 0.2 mm. This leaves a 1.6 mm slot for the 1.2 mm tongue. Test the fit on a small print before printing a batch. Keep engraving and inlay depth below 1.2 mm. Raised lettering can extend up to 1.2 mm from the face.
+
+Use **Export → ZIP** for the box STL and one STL per label. For replacement labels, choose **Label insert** or **All … inserts** in STL, 3MF or STEP. Choose **3MF** with **Colored** lettering for flush, contrasting text. Engraved and colored labels export face down for printing. Check the tongue for overhangs at steep angles. Raised labels stand on one end and may need a brim. STEP keeps each insert in its fitted position. The box exports, including SolidCraft, contain the empty slots.
 
 Leave **Label text** empty for a blank tab, or enter a line of text and press Enter. Choose Barlow or IBM Plex Mono in regular or bold under **Font**. Existing labels use Barlow. **Font size** sets the letter size in millimeters. **Text height** sets the Z depth for engraved lettering or the Z height for raised lettering.
 
@@ -569,7 +596,8 @@ Try the **AA battery holder** template. Open its sketch in the SolidCraft timeli
 
 - Standard grids, boxes and cut-outs use native profiles, extrusions and patterns. Change `Columns`, `Rows` or `HeightUnits` to resize the preset. Use whole numbers for cell counts. A parameter linked to a model dimension drives that dimension in SolidCraft. Sketch variables share one namespace, so duplicate names gain a suffix.
 - Grid walls, straight grips and finger openings have their own sketches in the timeline. The finished grid is one connected body. In the **Carry caddy** template, try changing `WallHeight`, `WallThickness` or `RightWidth` in **Parameters**. Keep the grips within the available side length.
-- For the **Magnetic grid**, edit `MagnetDiameter`, `MagnetPitch` and `MagnetDepth`. On the **Stacking grid**, use `SectionLength`, `HolderHeight` and `CornerReach` to adjust the rails and supports.
+- For magnet pockets on grids, boxes and cut-outs, edit `MagnetDiameter`, `MagnetPitch` and `MagnetDepth`. A single pocket has no pitch. On the **Stacking grid**, use `SectionLength`, `HolderHeight` and `CornerReach` to adjust the rails and supports.
+- For screw holes on boxes and cut-outs, edit `ScrewDiameter`, `ScrewDepth` and `ScrewPitch`.
 - The **Scoop bin** and **Easy-access bin** expose `ScoopRadius` and `LabelReach`. The latter also has a cut-out driven by `FrontWidth`, `FrontDepth` and `FrontAngle`. The **Honeycomb basket** keeps the exported cell count. Edit the cell radii and spacing to keep openings inside the walls when resizing.
 - Planar sketches support circles, rectangles, ellipses, polygons, lines and arcs. Pocket cuts and extrusions use those sketches. Radius, diameter, position and point-to-point dimensions can retain formulas. Gridform expressions use numbers in millimeters, degrees or counts. SolidCraft stores these variables as unitless numbers and applies units at the feature or dimension.
 - Custom configurations use the native feature timeline, including open floors, mounting tabs, window guides, bottom recesses, bent grips, hooks and top tabs. For example, try changing `FrontBendAngle` or `FrontBendRadius` for a front handle. The available parameters depend on the style you export.
@@ -681,15 +709,18 @@ After `bun install`, run `bun run build` in the project directory. Upload the en
 
 ### Deploy to GitHub Pages
 
-In **Settings → Pages**, choose **GitHub Actions** as the source. If the `github-pages` environment restricts deployments, open **Settings → Environments → github-pages** and allow the `release` branch under **Deployment branches and tags**.
+The [Pages workflow](.github/workflows/pages.yml) publishes two builds in one deployment. Both use relative asset URLs and share a browser origin so the Library can open copies between versions.
 
-To publish the current version of `main`, open **Actions → Promote main to release → Run workflow** and select `main`. The [release workflow](.github/workflows/release.yml) creates or fast-forwards `release` to that commit, then starts the [Pages workflow](.github/workflows/pages.yml) to build and publish `dist/`. If `release` contains commits missing from `main`, the push stops to preserve those commits.
+| Version | Source | When it changes |
+| --- | --- | --- |
+| [Stable](https://alfnielsen.github.io/gridfinity-gridform/) | `release` | Run **Actions → Promote main to release → Run workflow** on `main`. |
+| [Preview](https://alfnielsen.github.io/gridfinity-gridform/main/) | `main` | Every successful deployment after a push to `main`. |
 
-Direct pushes to `release` also publish the site. To redeploy the existing release, open **Actions → Deploy Gridform to GitHub Pages → Run workflow** and select `release`.
+In **Settings → Pages**, choose **GitHub Actions** as the source. If the `github-pages` environment restricts deployments, allow `main` under **Settings → Environments → github-pages → Deployment branches and tags**. In a new fork, run the [manual promotion](.github/workflows/release.yml) once to create `release`.
 
-The build uses relative URLs so it works under `/gridfinity-gridform/` or at a domain root.
+The promotion fast-forwards `release` to the selected commit and starts the Pages workflow on `main`. If `release` contains commits missing from `main`, the push stops to preserve them. Reserve `release` for this workflow. A direct edit there would be picked up by the next deployment.
 
-If the page is blank and the browser requests `/src/main.tsx`, Pages is serving the source HTML. Check both settings above, then rerun **Deploy Gridform to GitHub Pages** on `release`. The published HTML should load JavaScript from `./assets/`.
+To rebuild both versions without promoting, run **Actions → Deploy Gridform to GitHub Pages** on `main`. If either build fails, the previously published site stays online. If the browser requests `/src/main.tsx`, check the Pages source and rerun the deployment. The published HTML should load JavaScript from `./assets/`.
 
 ### How Gridform works
 

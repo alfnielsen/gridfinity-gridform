@@ -1,6 +1,7 @@
+import { clearanceRange, insertAngleRange, insertHeightRange, minSlotWidth } from "./removableLabel";
 import { z } from "zod";
 import type { GridformModelFile } from "./gridform-model";
-import { labelFonts, textAlignments } from "./model";
+import { footHoleDepthRange, footHoleDiameterRange, gridPitch, labelFonts, magnetPatternNames, holePitchRange, railThicknessRange, textAlignments } from "./model";
 import { normalizeTags } from "./modelTags";
 
 // Validate inactive presets too, before any
@@ -25,6 +26,8 @@ const hardware = {
 };
 const gridFeature = z.discriminatedUnion("kind", [
   z.object({ ...feature, kind: z.literal("offset"), offsets, fill, linkedOffsets: bool.optional() }),
+  z.object({ ...feature, kind: z.literal("minimal-filament"),
+    thickness: num.min(railThicknessRange[0]).max(railThicknessRange[1]).optional() }),
   z.object({ ...feature, kind: z.literal("floor"), thickness: num, includeOffsets: bool,
     chamfer: num, color: color.optional(), openCells: pt.array().optional() }),
   z.object({ ...feature, kind: z.literal("stackable-bottom"),
@@ -42,7 +45,7 @@ const gridFeature = z.discriminatedUnion("kind", [
     curveOut: bool.optional(), curveAngle: num.optional(), topTab: bool.optional(),
     tabLength: num.optional(), tabThickness: num.optional(), matchHandleThickness: bool.optional() }),
   z.object({ ...feature, ...hardware, kind: z.literal("magnets"),
-    pattern: z.enum(["four", "diagonal", "opposite"]), pitch: num }),
+    pattern: z.enum([...magnetPatternNames, "opposite"]), pitch: num }),
   z.object({ ...feature, ...hardware, kind: z.literal("mounts"),
     layout: z.enum(["single", "tabs"]).optional(),
     seat: z.enum(["plain", "countersink", "counterbore"]), head: num, x: num, y: num }),
@@ -65,11 +68,28 @@ const wall = z.union([
     fixedEdge: z.enum(["bottom", "top"]).optional(), verticalOffset: num.optional(),
     thickness: num.optional(), aboveScoop: bool.optional(), scoopGap: num.optional() }),
 ]);
-const cells = z.int().min(1).max(12);
+const maxCells = 12;
+const cells = z.int().min(1).max(maxCells);
+const slotWidth = num.min(minSlotWidth).max(maxCells * gridPitch).optional();
 const settings = z.object({
   cols: cells, rows: cells, units: z.int().min(1).max(24), offsets, fill,
   magnets: bool, screws: bool, label: bool, scoop: bool,
+  magnetCount: z.int().min(1).max(9).optional(),
+  magnetPitch: num.min(holePitchRange[0]).max(holePitchRange[1]).optional(),
+  magnetDiameter: num.min(footHoleDiameterRange[0]).max(footHoleDiameterRange[1]).optional(),
+  magnetDepth: num.min(footHoleDepthRange[0]).max(footHoleDepthRange[1]).optional(),
+  screwCount: z.int().min(1).max(9).optional(),
+  screwPitch: num.min(holePitchRange[0]).max(holePitchRange[1]).optional(),
+  screwDiameter: num.min(footHoleDiameterRange[0]).max(footHoleDiameterRange[1]).optional(),
+  screwDepth: num.min(footHoleDepthRange[0]).max(footHoleDepthRange[1]).optional(),
   baseName: str.optional(), wallThickness: num.optional(), linkedOffsets: bool.optional(),
+  labelStyle: z.enum(["fixed", "removable"]).optional(),
+  labelSlotWidth: slotWidth,
+  additionalLabels: z.array(z.object({ text: str, slotWidth })).optional(),
+  labelAngle: num.min(insertAngleRange[0]).max(insertAngleRange[1]).optional(),
+  labelHeight: num.min(insertHeightRange[0]).max(insertHeightRange[1]).optional(),
+  labelClearance: num.min(clearanceRange[0]).max(clearanceRange[1]).optional(),
+  hideLabelInsert: bool.optional(),
   tabWidth: z.enum(["full", "left", "right"]).optional(),
   centerRib: bool.optional(), sideRibs: bool.optional(), supportColor: z.enum(["box", "tab", "edge"]).optional(),
   colorTab: bool.optional(), transparentTab: bool.optional(), colorTopEdge: bool.optional(),

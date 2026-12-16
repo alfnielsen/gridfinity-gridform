@@ -10,15 +10,16 @@ import {
   requiredThickness,
   hardwareDefaults,
 } from "./gridHardware";
-import { gridPitch, round, uid, type Params, type Side } from "./model";
+import { defaultRailThickness, gridPitch, round, uid, type Params, type Side } from "./model";
 import { addHolders, bottomRails, stackableBottom } from "./gridStacking";
 import { shoulderZ } from "./wallFeatures";
-import type { PresetKernel } from "./presetSolid";
+import type { PresetKernel, Section } from "./presetSolid";
 import { hookProfile, pullProfile } from "./handleHook";
 
 export const gridSides: Side[] = ["front", "back", "left", "right"];
 export const gridFeatureNames = {
   offset: "Outer offset",
+  "minimal-filament": "Minimal filament",
   floor: "Floor",
   wall: "Outer wall",
   "stackable-bottom": "Stackable bottom",
@@ -61,12 +62,18 @@ export function gridFeatureList(p: Params): GridFeature[] {
 }
 
 export function gridOffset(p: Params) {
-  return (
+  const pad = (
     p.gridFeatures?.find(
       (f): f is Extract<GridFeature, { kind: "offset" }> =>
         f.kind === "offset" && !f.suppressed,
     ) ?? (p.gridFeatures?.some((f) => f.kind === "offset") ? noOffset : p)
   );
+  return minimalFilament(p) ? { ...pad, fill: "edge" as const } : pad;
+}
+
+export type MinimalFilament = Extract<GridFeature, { kind: "minimal-filament" }>;
+export function minimalFilament(p: Params) {
+  return p.gridFeatures?.find((f): f is MinimalFilament => f.kind === "minimal-filament" && !f.suppressed);
 }
 
 export function newGridFeature(kind: GridKind): GridFeature {
@@ -74,6 +81,8 @@ export function newGridFeature(kind: GridKind): GridFeature {
   switch (kind) {
     case "offset":
       return { id, kind, ...noOffset, offsets: { ...noOffset.offsets } };
+    case "minimal-filament":
+      return { id, kind, thickness: defaultRailThickness };
     case "magnets":
     case "mounts":
     case "feet":
@@ -170,6 +179,67 @@ export { gridPitch };
 export const gridCorner = 3.8,
   socketHeight = 4.65;
 export const socketBase = [36.2, 36.2, 1.1] as const;
+export const gridSocket: Section[] = [
+  [...socketBase, 0],
+  [37.6, 37.6, 1.8, 0.7],
+  [37.6, 37.6, 1.8, 2.5],
+  [41.9, 41.9, 3.95, socketHeight],
+];
+export function railProfile({ thickness = defaultRailThickness }: MinimalFilament) {
+  // Keep the transition between the two arcs on the straight part of the
+  // bottom socket at every thickness. Stop 2 mm short of the tangent tip.
+  const railEnvelopeRadius = 12 - 2 * thickness;
+  return {
+    reliefWidth: gridPitch - 2 * thickness,
+    reliefRadius: railEnvelopeRadius - thickness,
+    railEnvelopeRadius,
+    junctionReach: railEnvelopeRadius - 2,
+    // Offset every socket section in XY without moving its arc centers.
+    socketEnvelope: gridSocket.map(([w, h, r, z]): Section =>
+      [w + 2 * thickness, h + 2 * thickness, r + thickness, z]),
+  };
+}
+
+export function gridJunctions(p: Params) {
+  const { offsets } = gridOffset(p);
+  const points: [number, number][] = [];
+  for (let col = 0; col <= p.cols; col++)
+    for (let row = 0; row <= p.rows; row++) {
+      const xEdge = col === 0 || col === p.cols;
+      const yEdge = row === 0 || row === p.rows;
+      // Leave the four outside corners and offset attachments intact.
+      if (xEdge && yEdge) continue;
+      if (xEdge && offsets[col ? "right" : "left"]) continue;
+      if (yEdge && offsets[row ? "back" : "front"]) continue;
+      points.push([col, row]);
+    }
+  return points;
+}
+
+export function junctionTool<S>(p: Params, k: PresetKernel<S>, profile: ReturnType<typeof railProfile>, floorThickness = 0) {
+  const points = gridJunctions(p);
+  if (!points.length) return;
+  const { socketEnvelope, railEnvelopeRadius, junctionReach } = profile;
+  const [w, h, r] = socketEnvelope[0];
+  const [tw, th, tr] = socketEnvelope.at(-1)!;
+  const top = floorThickness || socketHeight;
+  const socket = floorThickness
+    ? k.prism(w, h, r, -0.2, top + 0.4)
+    : k.profile([[w, h, r, -0.2], ...socketEnvelope, [tw, th, tr, top + 0.2]]);
+  const rail = k.prism(gridPitch, gridPitch, railEnvelopeRadius, -0.3, top + 0.6);
+  let tool = k.block([-junctionReach, -junctionReach, -0.1], [junctionReach, junctionReach, top + 0.1]);
+  // Trim the same blank against all four neighbors once, then pattern it.
+  for (const x of [-gridPitch / 2, gridPitch / 2])
+    for (const y of [-gridPitch / 2, gridPitch / 2]) {
+      tool = k.cut(tool, k.copyAt(rail, [x, y, 0]));
+      tool = k.cut(tool, k.copyAt(socket, [x, y, 0]));
+    }
+  const cuts = points.map(([col, row]) => k.copyAt(tool, [
+    (col - p.cols / 2) * gridPitch, (row - p.rows / 2) * gridPitch, 0,
+  ]));
+  return cuts.length === 1 ? cuts[0] : k.group(cuts);
+}
+
 // Both printed pads and stacking rails start at the floor underside.
 export function gridRise(p: Params, plans = hardwareLayout(p)) {
   return Math.max(printedFeetRise(plans), stackableBottom(p) ? shoulderZ : 0);
@@ -429,6 +499,9 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
         0,
       );
     let panel = slab();
+    const slim = minimalFilament(p);
+    const diamonds = slim && junctionTool(p, k, railProfile(slim), lift);
+    if (diamonds) panel = k.cut(panel, diamonds);
     const openings = floor.openCells?.filter(
       ([x, y]) => x < p.cols && y < p.rows,
     );

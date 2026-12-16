@@ -15,7 +15,11 @@ import {
   Tag,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import { boxSettings, wallPatterns, type Params } from "./model";
+import {
+  boxMagnetPocket, boxScrewHoles, boxSettings, footHoleDepthRange, footHoleDiameterRange,
+  holePitchRange, magnetPatterns, round, wallPatterns, type Params,
+} from "./model";
+import { numberField } from "./numberField";
 import { wallWidth } from "./wallFeatures";
 import {
   boxFeatureChange,
@@ -29,7 +33,52 @@ import {
   type BoxKind,
   type BoxMode,
 } from "./boxFeatures";
-import { FeatureChoice, FeaturePanel } from "./FeatureControls";
+import { FeatureChoice, FeaturePanel, HolePatternPicker } from "./FeatureControls";
+
+export function FootHoleFields({ params: p, kind, change, linked }: {
+  params: Params;
+  kind: "magnets" | "screws";
+  change: (delta: Partial<Params>, label: string) => void;
+  linked: (label: string) => boolean;
+}) {
+  const magnet = boxMagnetPocket(p);
+  const screw = boxScrewHoles(p);
+  const screws = kind === "screws";
+  const holes = screws ? screw : magnet;
+  const name = screws ? "Screw hole" : "Magnet";
+  const aligned = p.magnets && p.screws && magnet.points.some(([x, y]) =>
+    screw.points.some(([u, v]) => x === u && y === v));
+  return (
+    <>
+      <HolePatternPicker topic={kind} pattern={holes.pattern}
+        total={holes.points.length * p.cols * p.rows}
+        onChange={pattern => {
+          const count = magnetPatterns[pattern].length;
+          change(screws ? { screwCount: count } : { magnetCount: count },
+            `${screws ? "Screw holes" : "Magnet pockets"} per foot · ${count}`);
+        }} />
+      {numberField(screws ? "screwDiameter" : "magnetDiameter", "Diameter (mm)", holes.diameter,
+        n => change(screws ? { screwDiameter: round(n) } : { magnetDiameter: round(n) }, `${name} diameter · ${round(n)} mm`),
+        ...footHoleDiameterRange, linked("Diameter"))}
+      {numberField(screws ? "screwDepth" : "boxMagnetDepth", screws ? "Hole depth (mm)" : "Pocket depth (mm)", holes.depth,
+        n => change(screws ? { screwDepth: round(n) } : { magnetDepth: round(n) }, `${name} depth · ${round(n)} mm`),
+        ...footHoleDepthRange, linked("Depth"))}
+      {holes.points.length > 1 && numberField(screws ? "screwPitch" : "pitch", "Center pitch (mm)", holes.pitch,
+        n => change(screws ? { screwPitch: round(n) } : { magnetPitch: round(n) }, `${name} pitch · ${round(n)} mm`),
+        ...holePitchRange, linked("Pitch"))}
+      {aligned && (screw.diameter >= magnet.diameter || screw.depth <= magnet.depth) && (
+        <p className="field-note grid-warning">
+          At shared centers, make the screw hole narrower and deeper than the magnet pocket.
+        </p>
+      )}
+      <p className="field-note">
+        {screws ? "Depth includes any magnet pocket at the same center. "
+          : holes.points.length > 1 && "Use the same pitch as the base grid. "}
+        Choose Bottom in the camera menu to see the pattern.
+      </p>
+    </>
+  );
+}
 
 const library = {
   edge: {
@@ -49,7 +98,7 @@ const library = {
   label: {
     title: "Label tab",
     icon: Tag,
-    caption: "Add a shelf with optional lettering",
+    caption: "Add a fixed shelf or removable label",
   },
   partition: {
     title: "Partition",
@@ -64,12 +113,12 @@ const library = {
   magnets: {
     title: "Magnet pockets",
     icon: Magnet,
-    caption: "Seat four magnets in each foot",
+    caption: "Seat 1–9 magnets in each foot",
   },
   screws: {
     title: "Screw holes",
     icon: CircleDot,
-    caption: "Add four screw holes per foot",
+    caption: "Add 1–9 screw holes per foot",
   },
   scoop: {
     title: "Finger scoop",
@@ -101,15 +150,19 @@ function detail(p: Params, mode: BoxMode, f: BoxFeature) {
         (partition?.direction === "front-back" ? "From left" : "From front")
       );
     case "label":
+      if (p.labelStyle === "removable") return p.additionalLabels?.length
+        ? (p.additionalLabels.length + 1) + " removable labels"
+        : "Removable · " + (p.tabWidth ?? "full");
       return p.tabWidth === "left"
         ? "Left half"
         : p.tabWidth === "right"
           ? "Right half"
           : "Full width";
     case "magnets":
-      return "4 × Ø6.5 mm";
-    case "screws":
-      return "4 × Ø3 mm";
+    case "screws": {
+      const { points, diameter, depth } = kind === "screws" ? boxScrewHoles(p) : boxMagnetPocket(p);
+      return `${points.length} per foot · Ø${diameter} × ${depth} mm`;
+    }
     default:
       return "Enabled";
   }

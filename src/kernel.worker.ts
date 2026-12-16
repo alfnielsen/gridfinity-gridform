@@ -1,13 +1,14 @@
+import { hasLabelText } from "./removableLabel";
 import init from "replicad-opencascadejs/src/replicad_with_exceptions.js";
 import wasmUrl from "replicad-opencascadejs/src/replicad_with_exceptions.wasm?url";
 import { setOC, loadFont, DistanceTool, type Shape3D } from "replicad";
 import {
-  buildModel,
+  buildModel, withInsert,
   finishShape,
   meshOptions,
   modelMesh,
   printBodies,
-  type BodyOperation,
+  type BodyOperation, type InsertPart,
 } from "./geometry";
 import { exportModel, type ExportFormat } from "./export";
 import { partsOverview, exportParts } from "./partsExport";
@@ -21,7 +22,7 @@ import {
   type Finish,
   type DisplayMesh,
   boxSettings,
-  defaultFont,
+  bodyColor, defaultFont,
   titles,
   type LabelFont,
   type Project,
@@ -31,7 +32,7 @@ import {
 
 self.onmessage = async ({
   data,
-}: MessageEvent<{ project: Project; afterFinish?: Step[]; action: "inspect" | "measure" | "overview" | "zip" | ExportFormat; pair?: {kind:"face"|"edge";index:number}[] }>) => {
+}: MessageEvent<{ project: Project; insertOnly?: boolean; afterFinish?: Step[]; action: "inspect" | "measure" | "overview" | "zip" | ExportFormat; pair?: {kind:"face"|"edge";index:number}[] }>) => {
   const { project, action } = data;
   try {
     const initialize = init as (options: {
@@ -44,8 +45,8 @@ self.onmessage = async ({
     const bodies = action === "overview" || action === "zip" ? allBodies(project).map(p => p.body) : [project];
     for (const body of bodies) {
       const params = body.presets[body.mode];
-      if (body.mode !== "grid" && params.label && params.lettering?.text.trim())
-        neededFonts.add(params.lettering.font ?? defaultFont);
+      if (body.mode !== "grid" && params.label && hasLabelText(params))
+        neededFonts.add(params.lettering?.font ?? defaultFont);
       for (const step of [...stepsFor(body), ...(data.afterFinish ?? [])]) {
         if (step.kind !== "sketch" || step.suppressed) continue;
         for (const entity of step.entities)
@@ -65,7 +66,7 @@ self.onmessage = async ({
       return;
     }
     if (action !== "inspect" && action !== "measure") {
-      const result = action === "sc" ? await exportSolidCraft(project) : { file: exportModel(project, action) };
+      const result = action === "sc" ? await exportSolidCraft(project) : { file: exportModel(project, action, data.insertOnly) };
       self.postMessage(result, { transfer: [result.file] });
       return;
     }
@@ -73,13 +74,15 @@ self.onmessage = async ({
     const operations: BodyOperation[] = [];
     const features = action === "inspect" && steps.length
       ? { owners: {}, profiles: {}, supports: {} } : undefined;
-    const solid = buildModel(
+    const box = buildModel(
       project,
       action === "inspect" ? resolved : undefined,
       operations,
       false,
       features,
     );
+    const insert: InsertPart[] = [];
+    const solid = withInsert(project, box, insert);
     const name = titles[project.mode];
     if (action==="measure" && data.pair) {
       const [a,b]=data.pair.map(ref=>ref.kind==="face"?solid.faces[ref.index]:solid.edges[ref.index]);
@@ -89,7 +92,7 @@ self.onmessage = async ({
     } else if (action === "inspect") {
       const surfaceZ = project.mode === "grid" ? undefined : boxSettings(preset, project.mode).surfaceZ;
       const mesh: ModelMesh = modelMesh(solid, surfaceZ);
-      addMaterials(mesh, solid, name, operations);
+      addMaterials(mesh, box, name, operations, insert);
       self.postMessage({ mesh: { ...mesh, features, resolvedSketches: resolved } });
 
       // The picker keeps this worker until Apply or Cancel. Each request
@@ -104,12 +107,12 @@ self.onmessage = async ({
             const next = withSteps(project, [...steps, finish, ...after]);
             result = buildModel(next, {}, parts, false);
           } else {
-            result = finishShape(solid, finish, surfaceZ ?? 0);
+            result = finishShape(box, finish, surfaceZ ?? 0);
             if (operations.length) parts.push(...operations, { kind: "intersect", tool: result });
           }
           // Picking uses the input mesh, so skip topology indexing here.
           const preview: DisplayMesh = { ...result.mesh(meshOptions), lines: result.meshEdges(meshOptions).lines };
-          addMaterials(preview, result, name, parts);
+          addMaterials(preview, result, name, parts, insert);
           self.postMessage({ preview });
         } catch (e) {
           self.postMessage({ error: e instanceof Error ? e.message : "Try a smaller size or change the selected edges." });
@@ -127,7 +130,7 @@ self.onmessage = async ({
 };
 
 
-function addMaterials(mesh: DisplayMesh, solid: Shape3D, name: string, operations: BodyOperation[]) {
+function addMaterials(mesh: DisplayMesh, solid: Shape3D, name: string, operations: BodyOperation[], insert: InsertPart[]) {
   if (operations.some((op) => op.kind === "material" || op.kind === "region" || (op.kind === "add" && op.color))) {
     const parts = printBodies(solid, name, operations);
     const colored = parts.filter(part => part.color);
@@ -139,5 +142,11 @@ function addMaterials(mesh: DisplayMesh, solid: Shape3D, name: string, operation
     mesh.coloredParts = colored.flatMap(part => part.color && !part.pane
       ? [{ ...part.shape.mesh(meshOptions), name: part.name, color: part.color }]
       : []);
+  }
+  if (insert.length) {
+    mesh.frame ??= solid.mesh(meshOptions);
+    mesh.coloredParts ??= [];
+    for (const { shape, name, color } of insert)
+      mesh.coloredParts.push({ ...shape.mesh(meshOptions), name, color: color ?? bodyColor });
   }
 }

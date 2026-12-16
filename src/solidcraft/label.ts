@@ -1,7 +1,8 @@
 import { getFont } from "replicad";
 import { defaultFont, type Pt } from "../model";
 import { labelPosition } from "../presetSolid";
-import { boxInterior, labelReach, seatInset, shelfTipThickness } from "../wallFeatures";
+import { type InsertFit } from "../removableLabel";
+import { activePartitions, boxInterior, labelReach, seatInset, shelfTipThickness } from "../wallFeatures";
 import { Profile, plane, horizontal } from "./design";
 import type { Parameters } from "./parameters";
 import { textLink } from "./text";
@@ -19,7 +20,8 @@ export function buildLabel(
     defaults: { binWidth: w, binDepth: d },
   } = params;
   const p = project.presets[mode];
-  const { wallThickness: t, ledge, cavityFloor, surfaceZ, topEdge, lettering } = boxInterior(p, mode);
+  const { wallThickness: t, ledge, cavityFloor, surfaceZ, topEdge, lettering, insert } = boxInterior(p, mode);
+  if (insert) return buildLabelSlot(params, mode, insert, top, wall, surfaceZ);
   const stack = topEdge === "stackable",
     raised = lettering?.style === "raised";
   const height = lettering
@@ -152,4 +154,61 @@ export function buildLabel(
       height,
       !raised,
     );
+}
+
+// SolidCraft exports the box. The loose insert has its own STEP export.
+function buildLabelSlot(
+  params: Parameters, mode: "box" | "custom", fit: InsertFit, top: string, wall: string, floor: number,
+) {
+  const { design, defaults: { binDepth } } = params;
+  const p = params.project.presets[mode];
+  const rear = binDepth / 2, nominal = p.units * 7;
+  const lo = p.tabWidth === "right" ? "0" : "-binWidth/2 + 4";
+  const hi = p.tabWidth === "left" ? "0" : "binWidth/2 - 4";
+  const span = design.parameter("LabelRailWidth", hi + " - (" + lo + ")");
+  const center = "(" + hi + " + (" + lo + "))/2";
+  const fromRear = (y: number) => "binDepth/2 - " + Number((rear - y).toFixed(8));
+  const belowTop = (z: number) => top + " - " + Number((nominal - z).toFixed(8));
+  function opening(name: string, length: string, front: number, bottom: number, x = center) {
+    design.feature("box", name, {
+      operation: "cut", centred: true, length, width: String(fit.slotBack - front),
+      height: String(nominal - bottom + 0.1),
+      corner: [x, fromRear((fit.slotBack + front) / 2), belowTop((nominal + 0.1 + bottom) / 2)],
+    });
+  }
+  if (floor > fit.reliefBottom || activePartitions(p).length)
+    opening("Label clearance", span, fit.reliefFront, fit.reliefBottom);
+
+  // A low box can end partway down the ramp. Stop at the floor so the
+  // joined profile never extends into the feet or a bottom recess.
+  const limit = Math.min(floor, fit.reliefBottom);
+  const section = fit.holder.slice(0, -2);
+  const [lip, start] = fit.holder.at(-2)!;
+  const [back, end] = fit.holder.at(-1)!;
+  section.push([lip, Math.max(start, limit)]);
+  if (end < limit && limit < start) section.push([lip + start - limit, limit]);
+  section.push([back, Math.max(end, limit)]);
+  const s = new Profile();
+  const points = section.map(([y, z]) => s.point([y, z], {
+    x: y === back ? "binDepth/2 - " + wall : fromRear(y),
+    y: belowTop(z),
+  }));
+  points.forEach((a, i) => s.curve("line", { a, b: points[(i + 1) % points.length] }));
+  const sketch = design.feature("sketch", "Label rail profile", {
+    plane: { type: "offset", base: plane([0, 0, 0], [1, 0, 0]), distance: lo }, sketch: s,
+  });
+  design.extrude("Label rail", sketch, "join", span);
+  const count = fit.slots.length;
+  const auto = fit.slots.filter(slot => slot.requested === undefined).length;
+  const widths = fit.slots.map((slot, i) => slot.requested === undefined ? undefined
+    : design.parameter("LabelSlotWidth" + (i + 1), slot.slotWidth));
+  const free = span + " - " + (count + 1) + widths.flatMap(w => w ? [" - " + w] : []).join("");
+  const share = design.parameter("LabelSlotShare", "(" + free + ")/" + (auto || count));
+  const extra = auto ? "0" : share;
+  let cursor = "(" + lo + ") + 1 + " + extra + "/2";
+  for (const [i, width] of widths.entries()) {
+    const length = width ?? share;
+    opening("Label slot", length, fit.slotFront, fit.slotFloor, cursor + " + " + length + "/2");
+    cursor += " + " + length + " + 1 + " + extra;
+  }
 }

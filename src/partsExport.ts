@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { measureVolume } from "replicad";
-import { buildModel, meshOptions } from "./geometry";
-import { binarySTL } from "./export";
+import { buildInserts, buildModel, meshOptions, withInsert } from "./geometry";
+import { binarySTL, insertOnBed } from "./export";
 import type { ModelMesh, Project, Vec } from "./model";
 import { allBodies } from "./modelParts";
 import { evaluateTable } from "./modelParameters";
@@ -11,7 +11,7 @@ function buildParts(project: Project) {
     try {
       const rows = body.parameters?.[body.mode];
       const doc = rows?.length ? evaluateTable(body, rows).doc : body;
-      return { id, name, shape: buildModel(doc) };
+      return { id, name, doc, shape: buildModel(doc) };
     } catch (e) {
       throw Error(name + " · " + (e instanceof Error ? e.message : "Could not build this part."));
     }
@@ -20,7 +20,8 @@ function buildParts(project: Project) {
 
 // Lay out one instance of each design for inspection. Keep the original origins for export.
 export function partsOverview(project: Project): ModelMesh {
-  const meshes = buildParts(project).map(({ id, name, shape }) => {
+  const meshes = buildParts(project).map(({ id, name, doc, shape: box }) => {
+    const shape = withInsert(doc, box);
     const mesh = shape.mesh(meshOptions);
     const lo: Vec = [Infinity, Infinity, Infinity], hi: Vec = [-Infinity, -Infinity, -Infinity];
     mesh.vertices.forEach((v, i) => {
@@ -56,9 +57,16 @@ export function partsOverview(project: Project): ModelMesh {
 
 export function exportParts(project: Project) {
   const files: Record<string, Uint8Array> = {};
-  buildParts(project).forEach(({ name, shape }, i) => {
+  buildParts(project).forEach(({ name, shape, doc }, i) => {
     const safeName = name.replace(/[^\p{L}\p{N} _.-]/gu, "_").slice(0, 100);
-    files[(i + 1) + "-" + safeName + ".stl"] = new Uint8Array(binarySTL(shape.mesh(meshOptions)));
+    const stem = (i + 1) + "-" + safeName;
+    files[stem + ".stl"] = new Uint8Array(binarySTL(shape.mesh(meshOptions)));
+    const inserts = buildInserts(doc);
+    inserts.forEach(({ shape }, index) => {
+      const suffix = inserts.length === 1 ? "" : "-" + (index + 1);
+      const plate = insertOnBed(shape, doc)(shape);
+      files[stem + "-label" + suffix + ".stl"] = new Uint8Array(binarySTL(plate.mesh(meshOptions)));
+    });
   });
   if (project.partNotes) files["Original fitting notes.txt"] = strToU8(project.partNotes);
   return zipSync(files, { level: 4 }).buffer;

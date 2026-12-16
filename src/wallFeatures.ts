@@ -1,6 +1,7 @@
 import {
-  boxSettings, defaultBottomRecess, gridPitch, type Partition, patternSizes, rad, round, stackingLipHeight, type Params, type Pt, type Side, type WallFeature,
+  boxMagnetPocket, boxScrewHoles, boxSettings, defaultBottomRecess, defaultLettering, gridPitch, type Partition, patternSizes, rad, round, stackingLipHeight, type Params, type Pt, type Side, type WallFeature,
 } from "./model";
+import { hasLabelText, insertFit, removableLabelIssue } from "./removableLabel";
 import type { PresetKernel, SideArc } from "./presetSolid";
 
 export const defaultWallThickness = 1.25;
@@ -88,7 +89,9 @@ export function dividerHeight(
 // Keep the saved scoop and tab settings while their supporting wall is open.
 function wallAttachments(p: Params, surfaceOffset: number) {
   const radius = p.scoop && p.walls?.front?.kind !== "open" ? scoopRadius(surfaceOffset) : 0;
-  return { scoop: radius > 0.1 ? radius : 0, hasLabel: p.label && p.walls?.back?.kind !== "open" };
+  const labelIssue = p.labelStyle === "removable" ? removableLabelIssue(p)
+    : p.walls?.back?.kind === "open" ? "The label tab is hidden while the back is open." : undefined;
+  return { scoop: radius > 0.1 ? radius : 0, hasLabel: p.label && !labelIssue, labelIssue };
 }
 
 // Both the editor and the two geometry kernels use the same vertical references.
@@ -103,26 +106,29 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
   const minWidth = vertical ? round(wallThickness + 2) : 1;
   const minLength = horizontal ? round(wallThickness + 2) : 1;
   const { surfaceOffset, surfaceZ, topEdge } = settings;
-  const { scoop, hasLabel } = wallAttachments(p, surfaceOffset);
+  const { scoop, hasLabel, labelIssue } = wallAttachments(p, surfaceOffset);
+  const insert = hasLabel && p.labelStyle === "removable" ? insertFit(p, seatInset, wallThickness) : undefined;
   const scoopEnd = scoop > 0 ? -(gridPitch - 0.5) / 2 + wallThickness + scoop : undefined;
   const top = 7 * p.units;
-  const lettering = hasLabel && p.lettering?.text.trim() ? p.lettering : undefined;
-  const shelfDrop = topEdge === "stackable" && lettering?.style === "raised" ? lettering.height : 0;
+  const lettering = hasLabel && hasLabelText(p) ? p.lettering ?? defaultLettering : undefined;
+  const shelfDrop = !insert && topEdge === "stackable" && lettering?.style === "raised" ? lettering.height : 0;
   const ledge = top - 0.1 - shelfDrop;
-  const baseZ = p.screws ? 6.1 : shoulderZ;
+  const magnet = boxMagnetPocket(p);
+  const screw = boxScrewHoles(p);
+  const baseZ = Math.max(shoulderZ, p.screws ? screw.depth + 0.1 : 0, p.magnets ? magnet.depth + 0.1 : 0);
   // The relief exposes the label even on a flush insert.
-  const cavityFloor = hasLabel
+  const cavityFloor = hasLabel && !insert
     ? Math.min(surfaceZ, Math.max(shelfDrop ? baseZ : 6.8, top - 2 - shelfDrop))
     : surfaceZ;
-  const textBottom = ledge - (lettering && lettering.style !== "raised" ? lettering.height : 0);
-  const underside = ledge - (p.centerRib ? wallThickness : shelfTipThickness);
+  const textBottom = insert?.reliefBottom ?? ledge - (lettering && lettering.style !== "raised" ? lettering.height : 0);
+  const underside = insert?.reliefBottom ?? ledge - (p.centerRib ? wallThickness : shelfTipThickness);
   const tabUnderside = hasLabel ? underside : undefined;
   const partitionHeight = dividerHeight(p.partition, surfaceOffset, surfaceZ, tabUnderside);
 
   const ceilingZ = hasLabel ? Math.min(cavityFloor, textBottom) : surfaceZ;
   const maxDepth = ceilingZ - wallThickness;
   const transparent = p.bottomRecess?.material === "transparent";
-  const recessLayout = bottomRecessLayout(p, mode, maxRecessSize, scoopEnd);
+  const recessLayout = bottomRecessLayout(p, mode, maxRecessSize, magnet, screw, scoopEnd);
   const ceilingOverlap = transparent
     ? Math.min(recessLayout.maxOverlap, Math.max(0, p.bottomRecess?.ceilingOverlap ?? wallThickness))
     : 0;
@@ -130,7 +136,7 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
     ? maxDepth
     : Math.min(maxDepth, Math.max(0.1, p.bottomRecess?.depth ?? maxDepth));
   return {
-    ...settings, hasLabel, ledge, baseZ, lettering, textBottom, cavityFloor, partitionHeight, tabUnderside,
+    ...settings, magnet, screw, hasLabel, labelIssue, insert, ledge, baseZ, lettering, textBottom, cavityFloor, partitionHeight, tabUnderside,
     ceilingZ, ceilingOverlap, maxDepth, depth, wallThickness, maxRecessSize, minWidth, minLength,
     support, vertical, horizontal, scoop, recessLayout,
   };
@@ -328,7 +334,10 @@ export function fittedPaneWidth(area: WallArea, pane: Pane) {
 
 // Project the visible window openings onto each foot. Right and back wall
 // coordinates run opposite to the model axes. Glass edges hide behind guides.
-function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: number, scoopEnd?: number) {
+function bottomRecessLayout(
+  p: Params, mode: "box" | "custom", maxRecessSize: number,
+  magnet: ReturnType<typeof boxMagnetPocket>, screw: ReturnType<typeof boxScrewHoles>, scoopEnd?: number,
+) {
   const recess = p.bottomRecess ?? defaultBottomRecess;
   function axis(sides: Side[], preferred: Side | "manual" | undefined, manual: number) {
     const options = [];
@@ -360,14 +369,16 @@ function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: nu
     ? { size: length.size - trim, center: length.center + trim / 2 }
     : length;
   // Use the tightest ledge across all feet, including off-center window matches.
-  const holeRadius = p.magnets ? 3.25 : p.screws ? 1.5 : 0;
   function opening({ size, center }: typeof frontLength) {
     const radius = Math.min(2, width.size / 4, size / 4);
-    // Distance from the rounded opening to the nearest mounting hole at (±13, ±13).
-    const clearance = holeRadius ? Math.hypot(
-      Math.max(0, 13 - Math.abs(width.center) - width.size / 2 + radius),
-      Math.max(0, 13 - Math.abs(center) - size / 2 + radius),
-    ) - radius - holeRadius : Infinity;
+    const distance = ([x, y]: Pt) => Math.hypot(
+      Math.max(0, Math.abs(x - width.center) - width.size / 2 + radius),
+      Math.max(0, Math.abs(y - center) - size / 2 + radius),
+    ) - radius;
+    const clearance = Math.min(
+      p.magnets ? Math.min(...magnet.points.map(distance)) - magnet.diameter / 2 : Infinity,
+      p.screws ? Math.min(...screw.points.map(distance)) - screw.diameter / 2 : Infinity,
+    );
     return { size, center, radius, clearance };
   }
   const front = opening(frontLength);
@@ -380,6 +391,44 @@ function bottomRecessLayout(p: Params, mode: "box" | "custom", maxRecessSize: nu
   );
   const maxOverlap = Math.max(0, Math.floor(margin * 100 + 1e-7) / 100);
   return { width, length, frontLength: front, rear, holeClearance, maxOverlap };
+}
+
+export function checkMountingClearance(p: Params, interior: ReturnType<typeof boxInterior>) {
+  const { recessLayout, wallThickness, magnet, screw } = interior;
+  for (const [enabled, name, holes, { points, diameter, pitch }] of [
+    [p.magnets, "magnet", "pockets", magnet],
+    [p.screws, "screw", "holes", screw],
+  ] as const) {
+    if (!enabled || points.length === 1) continue;
+    const maxPitch = round(footWidth - diameter - 1);
+    if (pitch > maxPitch)
+      throw Error(`Reduce ${name} pitch to ${maxPitch} mm or less to leave 0.5 mm at the foot edge.`);
+    for (const [i, [x, y]] of points.entries()) {
+      for (let j = 0; j < i; j++) {
+        const [u, v] = points[j];
+        if (Math.hypot(x - u, y - v) < diameter + 0.5 - 1e-8)
+          throw Error(`Increase ${name} pitch or reduce diameter to leave 0.5 mm between ${holes}.`);
+      }
+    }
+  }
+  if (p.magnets && p.screws) {
+    // A screw pilot can share the center of a pocket. Separate cuts need a wall.
+    const minDistance = (magnet.diameter + screw.diameter) / 2 + 0.5;
+    for (const [x, y] of magnet.points)
+      for (const [u, v] of screw.points) {
+        const distance = Math.hypot(x - u, y - v);
+        if (distance > 0 && distance < minDistance - 1e-8)
+          throw Error("Leave 0.5 mm between screw holes and magnet pockets, or match their patterns and pitch to align the centers.");
+      }
+  }
+  if (!p.bottomRecess?.enabled || recessLayout.holeClearance >= wallThickness) return;
+  const centerPocket = p.magnets && magnet.points.some(([x, y]) => x === 0 && y === 0);
+  const centerScrew = p.screws && screw.points.some(([x, y]) => x === 0 && y === 0);
+  if (centerPocket || centerScrew) {
+    const counts = [centerPocket && "an even pocket count", centerScrew && "an even screw hole count"];
+    throw Error(`The bottom recess overlaps the center. Try ${counts.filter(Boolean).join(" and ")} or disable the recess.`);
+  }
+  throw Error(`Reduce the bottom recess width or length to leave ${wallThickness} mm around the mounting holes.`);
 }
 
 // Find where a rectangular pane first enters the stacking socket. Its inner

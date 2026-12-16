@@ -1,9 +1,14 @@
 import { activeFloor, cornerTabs, hardwareLayout, seatDepth } from "../gridHardware";
-import { gridOffset, socketBase } from "../gridFeatures";
+import { gridOffset, socketBase, type railProfile } from "../gridFeatures";
 import { rounded } from "./rounded";
 import { gridPitch, type Side, type Pt } from "../model";
 import { horizontal, Profile } from "./design";
 import type { Parameters } from "./parameters";
+
+export function pocketCoordinate(center: string, delta: number, pitch: string) {
+  if (!delta) return center;
+  return center + (delta < 0 ? " - " : " + ") + pitch + "/2";
+}
 
 // Place holes on the floor, before any walls or rails are added. Pattern a
 // single socket for "all" so a change to Columns or Rows also adds pockets.
@@ -45,7 +50,7 @@ export function buildHardware(
     const diameter = dim("Diameter", f.diameter);
     const repeat = f.placement === "all" && !skipped;
     const tabs = f.kind === "mounts" && f.layout === "tabs" ? cornerTabs(f) : undefined;
-    const pitch = f.kind === "magnets" ? dim("Pitch", f.pitch) : tabs ? String(2 * tabs.offset) : "";
+    const pitch = f.kind === "magnets" && f.pattern !== "one" ? dim("Pitch", f.pitch) : tabs ? String(2 * tabs.offset) : "";
     if (tabs) {
       const windows = new Profile();
       for (const pos of tabCenters) {
@@ -70,7 +75,9 @@ export function buildHardware(
         const n = axis ? rows : cols;
         const indexExpr = f.placement === "corners" && index > 0 ? n + " - 1" : String(index);
         const center = `(${indexExpr} - (${n} - 1)/2)*gridPitch`;
-        const sign = pos[axis] < (index - (count - 1) / 2) * gridPitch ? " - " : " + ";
+        const delta = pos[axis] - (index - (count - 1) / 2) * gridPitch;
+        if (f.kind === "magnets") return pocketCoordinate(center, delta, pitch);
+        const sign = delta < 0 ? " - " : " + ";
         if (pitch) return center + sign + pitch + "/2";
         if (inset) return center + sign + "(gridPitch/2 - " + inset + ")";
         return center + " + " + offsets[axis];
@@ -163,6 +170,46 @@ function tabWindow(s: Profile, [x, y]: Pt, offset: number, r: number, cx: string
     corners.push({ start, to });
   }
   corners.forEach(({ to }, i) => s.curve("line", { a: to, b: corners[(i + 1) % 4].start }));
+}
+
+// The rail arcs bound the initial opening. On a floor the bottom socket
+// profile also clips the middle of each arc, with two short straight runs.
+export function junctionWindow(
+  s: Profile, [x, y]: Pt, cx: string, cy: string, floor: boolean,
+  rail: ReturnType<typeof railProfile>, wall: string, radius: string,
+) {
+  type Dim = [value: number, expression: string];
+  const R: Dim = [rail.railEnvelopeRadius, radius];
+  const reach: Dim = [rail.junctionReach, radius + " - 2"];
+  const arcAt = ([v, expr]: Dim): Dim => [
+    R[0] - Math.sqrt(R[0] ** 2 - (R[0] - v) ** 2),
+    `${radius} - sqrt((${expr}) * (2*${radius} - (${expr})))`,
+  ];
+  const tip = arcAt(reach);
+  const edge: Dim = [(gridPitch - rail.socketEnvelope[0][0]) / 2, "(gridPitch - " + socketBase[0] + ")/2 - " + wall];
+  const inset = (gridPitch - socketBase[0]) / 2 + socketBase[2];
+  const center: Dim = [inset, String(inset)];
+  const corners: { start: number; end: number }[] = [];
+  for (const [i, j] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const point = ([u, a]: Dim, [v, b]: Dim) =>
+      s.point([x + i * u - j * v, y + j * u + i * v], {
+        x: cx + (i ? ` + ${i}*(${a})` : ` - ${j}*(${b})`),
+        y: cy + (j ? ` + ${j}*(${a})` : ` + ${i}*(${b})`),
+      });
+    const start = point(reach, tip), end = point(tip, reach);
+    const c = point(R, R);
+    if (floor) {
+      const a = point(arcAt(edge), edge), b = point(edge, arcAt(edge));
+      const from = point(center, edge), to = point(edge, center);
+      s.curve("arc", { a, b: start, c });
+      s.curve("line", { a, b: from });
+      s.curve("arc", { a: to, b: from, c: point(center, center) });
+      s.curve("line", { a: to, b });
+      s.curve("arc", { a: end, b, c });
+    } else s.curve("arc", { a: end, b: start, c });
+    corners.push({ start, end });
+  }
+  corners.forEach(({ end }, i) => s.curve("line", { a: end, b: corners[(i + 1) % 4].start }));
 }
 
 export function gridWindows(params: Parameters, pad: Record<Side, string>, z: string) {

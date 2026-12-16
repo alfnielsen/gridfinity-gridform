@@ -215,8 +215,10 @@ export function inspectFeatures(
         else if (!interior.scoop)
           warn(id, "Increase Surface offset under Top edge to give the finger scoop room.");
       }
-      if (f.kind === "label" && !interior.hasLabel)
-        warn(id, "The label tab is hidden while the back is open.");
+      if (f.kind === "label" && interior.insert?.limited)
+        warn(id, "Slot widths were reduced to fit the label holder.");
+      if (f.kind === "label" && interior.labelIssue)
+        warn(id, interior.labelIssue);
       if (f.kind === "recess" && p.bottomRecess?.matchScoop) {
         link(id, parent("scoop"));
         if (!interior.scoop)
@@ -241,10 +243,14 @@ export function inspectFeatures(
             warn(id, "Recess " + axis + " was limited to fit the foot.");
         }
       }
-      if (f.kind === "label" && p.supportColor === "edge")
+      if (f.kind === "label" && !interior.insert && p.supportColor === "edge")
         link(id, parent("edge"));
     }
-    if (/recess|bottom support|mounting holes/i.test(error))
+    if (/screw pitch|screw holes/i.test(error))
+      failed = parent("screws") ?? failed;
+    else if (/magnet pitch/i.test(error))
+      failed = parent("magnets") ?? failed;
+    else if (/recess|bottom support|mounting holes/i.test(error))
       failed = parent("recess") ?? failed;
     else if (/label|letter|text|engraving|glyph/i.test(error))
       failed = parent("label") ?? failed;

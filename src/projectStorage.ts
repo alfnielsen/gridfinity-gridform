@@ -1,9 +1,10 @@
 import { parseHistory, serializeHistory, startHistory, type ChangeHistory } from "./history";
 import { initialProject, titles, uid, type Mode, type Project } from "./model";
-import { parseModel } from "./importModel";
+import { parseModel, validateModel } from "./importModel";
+import { isPreview } from "./channel";
 import { modelFile } from "./modelFile";
 import { normalizeTags } from "./modelTags";
-import { dimensions } from "./templateInfo";
+import { dimensions, previewKey } from "./templateInfo";
 
 type History = ChangeHistory<Project>;
 export type Model = {
@@ -15,12 +16,21 @@ export type Model = {
   blank?: boolean;
   autoName?: boolean;
 };
-const prefix = "gridform.model.v1.";
-const activeKey = "gridform.active.v1";
-const legacyProject = "gridform.project.v1";
+// Both Pages paths share an origin. Keep preview autosaves out of the release library.
 const legacyId = "history";
-const backupKey = (id: string) =>
-  "gridform.history.pending.v1" + (id === legacyId ? "" : "." + id);
+function storageKeys(preview: boolean) {
+  const name = preview ? "gridform.preview" : "gridform";
+  return {
+    name,
+    prefix: name + ".model.v1.",
+    activeKey: name + ".active.v1",
+    legacyProject: name + ".project.v1",
+    backupKey: (id: string) => name + ".history.pending.v1" + (id === legacyId ? "" : "." + id),
+  };
+}
+const local = storageKeys(isPreview);
+const other = storageKeys(!isPreview);
+const { prefix, activeKey, legacyProject, backupKey } = local;
 let database: IDBDatabase | undefined;
 const pending = new Map<string, History>();
 
@@ -41,6 +51,7 @@ export type LibraryEntry = Pick<Model, "id" | "name" | "timestamp" | "tags"> & {
   project?: Project;
   mode?: Mode;
   dimensions?: ReturnType<typeof dimensions>;
+  thumbnailKey?: string;
 };
 
 function storedTags(tags: unknown) {
@@ -52,19 +63,20 @@ function storedDimensions(value?: LibraryEntry["dimensions"]) {
     return value;
 }
 
-function libraryEntries() {
+function libraryEntries({ prefix, activeKey } = local) {
   const models: LibraryEntry[] = [];
   const active = localStorage.getItem(activeKey);
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
     if (!key?.startsWith(prefix)) continue;
     try {
-      const { name, tags, timestamp, lastUsed, project, mode, dimensions: savedSize } = JSON.parse(localStorage.getItem(key)!);
+      const { name, tags, timestamp, lastUsed, project, mode, dimensions: savedSize, thumbnailKey } = JSON.parse(localStorage.getItem(key)!);
       const id = key.slice(prefix.length);
       if (typeof name !== "string" || !name.trim()) continue;
       const snapshot = isProject(project) ? project : undefined;
       models.push({
         id, name, tags: storedTags(tags), timestamp, project: snapshot,
+        thumbnailKey: typeof thumbnailKey === "string" ? thumbnailKey : undefined,
         mode: snapshot?.mode ?? (Object.hasOwn(titles, mode) ? mode : undefined),
         dimensions: snapshot ? dimensions(snapshot) : storedDimensions(savedSize),
         lastUsed: lastUsed ?? (id === active ? 1 : 0),
@@ -79,7 +91,11 @@ function byName(a: LibraryEntry, b: LibraryEntry) {
 }
 
 export function savedModels() {
-  return libraryEntries().sort(byName).map(({ id, name }) => ({ id, name }));
+  return libraryEntries().sort(byName).map(({ id, name, thumbnailKey }) => ({ id, name, thumbnailKey }));
+}
+
+export function otherVersionModels() {
+  return libraryEntries(other).sort(byName);
 }
 
 export async function libraryModels() {
@@ -154,21 +170,57 @@ export function copyModel(name: string, history: History, tags?: string[]): Mode
   };
 }
 
-async function readHistory(id: string): Promise<History | undefined> {
-  if (pending.has(id)) return pending.get(id);
+function openDatabase(keys: typeof local) {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const open = indexedDB.open(keys.name, 1);
+    open.onupgradeneeded = () => {
+      if (keys === local) open.result.createObjectStore("project");
+      else open.transaction!.abort();
+    };
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+}
+
+async function readHistory(id: string, keys = local): Promise<History | undefined> {
+  if (keys === local && pending.has(id)) return pending.get(id);
   try {
-    const backup = parseHistory(localStorage.getItem(backupKey(id)) || "null");
+    const backup = parseHistory(localStorage.getItem(keys.backupKey(id)) || "null");
     if (isHistory(backup)) return backup;
   } catch {}
-  if (!database) return;
+  let db: IDBDatabase | undefined;
   try {
+    db = keys === other ? await openDatabase(other) : database;
+    if (!db) return;
+    const read = db.transaction("project").objectStore("project").get(id);
     const saved = await new Promise<History>((resolve, reject) => {
-      const read = database!.transaction("project").objectStore("project").get(id);
       read.onsuccess = () => resolve(read.result);
       read.onerror = () => reject(read.error);
     });
     if (isHistory(saved)) return saved;
-  } catch {}
+  } catch {
+    return;
+  } finally {
+    if (keys === other) db?.close();
+  }
+}
+
+// Import only the current revision. Never return an editable model with the source ID.
+export async function tryOtherVersionModel(id: string): Promise<Model> {
+  const record = JSON.parse(localStorage.getItem(other.prefix + id) || "null");
+  if (!record) throw Error("This model is no longer available.");
+  let file = record;
+  if (!record.project) {
+    const history = await readHistory(id, other);
+    if (!history) throw Error("Could not read the saved model in the other version.");
+    file = modelFile(record.name, history.entries[history.index].value, record.timestamp, record.tags);
+  }
+  try {
+    const { name, project, timestamp, tags } = validateModel(file);
+    return newModel(name, project, timestamp, tags);
+  } catch {
+    throw Error("This version can’t open that model. The original is unchanged.");
+  }
 }
 
 export async function openModel(id: string): Promise<Model> {
@@ -187,12 +239,7 @@ export async function openModel(id: string): Promise<Model> {
 
 export async function initializeLibrary() {
   try {
-    database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const open = indexedDB.open("gridform", 1);
-      open.onupgradeneeded = () => open.result.createObjectStore("project");
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error);
-    });
+    database = await openDatabase(local);
   } catch {}
   try {
     if (localStorage.getItem(activeKey) !== null || savedModels().length) return;
@@ -222,6 +269,29 @@ if (typeof window !== "undefined") window.addEventListener("pagehide", () => {
   }
 });
 
+// Array keys keep images separate from string history IDs in existing databases.
+// The geometry may finish building after autosave, so only show matching images.
+export function saveThumbnail(id: string, key: string, src: string) {
+  try {
+    database?.transaction("project", "readwrite").objectStore("project")
+      .put({ key, src }, ["thumbnail", id]);
+  } catch { /* An optional image must never prevent a model save. */ }
+}
+
+export async function loadThumbnail(id: string, key: string) {
+  try {
+    if (!database) return;
+    const request = database.transaction("project").objectStore("project").get(["thumbnail", id]);
+    return await new Promise<string | undefined>((resolve) => {
+      request.onsuccess = () => {
+        const image = request.result;
+        resolve(image?.key === key && /^data:image\/(webp|png);base64,/.test(image.src) ? image.src : undefined);
+      };
+      request.onerror = () => resolve(undefined);
+    });
+  } catch { return; }
+}
+
 async function writeHistory(id: string, history?: History) {
   if (history) pending.set(id, history);
   else pending.delete(id);
@@ -233,7 +303,10 @@ async function writeHistory(id: string, history?: History) {
       tx.onabort = () => reject(tx.error);
       const store = tx.objectStore("project");
       if (history) store.put(history, id);
-      else store.delete(id);
+      else {
+        store.delete(id);
+        store.delete(["thumbnail", id]);
+      }
     });
     if (pending.get(id) === history) localStorage.removeItem(backupKey(id));
   } catch {
@@ -244,10 +317,10 @@ async function writeHistory(id: string, history?: History) {
   }
 }
 
-export async function saveModel({ id, name, tags, history, autoName, timestamp }: Model) {
+export async function saveModel({ id, name, tags, history, autoName, timestamp }: Model, thumbnailKey?: string) {
   const project = history.entries[history.index].value;
   // Opening a saved model also autosaves it. Track use separately from creation.
-  const usage = { autoName, timestamp, lastUsed: performance.timeOrigin + performance.now() };
+  const usage = { autoName, timestamp, thumbnailKey: thumbnailKey ?? previewKey(project), lastUsed: performance.timeOrigin + performance.now() };
   try {
     // Keep an unknown creation date unknown on pre-timestamp local models.
     localStorage.setItem(prefix + id, JSON.stringify({ ...modelFile(name, project, timestamp, tags), ...usage }));

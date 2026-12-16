@@ -1,7 +1,8 @@
 import { Field, Help } from "./help/Field";
 import { Check, Plus } from "lucide-react";
-import { round, type Params, type Pt } from "./model";
+import { holePitchRange, round, type Params, type Pt } from "./model";
 import { numberField } from "./numberField";
+import { HolePatternPicker } from "./FeatureControls";
 import {
   activeFloor,
   changeMountLayout,
@@ -94,18 +95,17 @@ export function GridHardwareFields({
     <>
       {f.kind === "magnets" && (
         <>
-          <Field topic="magnetPattern" label="Pattern">
-            <select
-              value={f.pattern}
-              onChange={(e) =>
-                edit({ ...f, pattern: e.target.value as typeof f.pattern })
-              }
-            >
-              <option value="four">Four corners</option>
-              <option value="diagonal">Diagonal ↗</option>
-              <option value="opposite">Diagonal ↘</option>
-            </select>
-          </Field>
+          <HolePatternPicker topic="magnetPattern" pattern={f.pattern} total={plan?.points.length}
+            onChange={(pattern) => edit({ ...f, pattern })} />
+          {(f.pattern === "diagonal" || f.pattern === "opposite") && (
+            <Field topic="magnetPattern" label="Diagonal">
+              <select value={f.pattern}
+                onChange={(e) => edit({ ...f, pattern: e.target.value as typeof f.pattern })}>
+                <option value="diagonal">↗ Box / Cut-out</option>
+                <option value="opposite">↘ Opposite</option>
+              </select>
+            </Field>
+          )}
           {numberField(
             "magnetDiameter",
             "Diameter (mm)",
@@ -122,16 +122,17 @@ export function GridHardwareFields({
             0.2,
             12,
           )}
-          {numberField(
+          {f.pattern !== "one" && numberField(
             "pitch",
             "Center pitch (mm)",
             f.pitch,
             (n) => edit({ ...f, pitch: round(n) }),
-            2,
-            34,
+            ...holePitchRange,
           )}
           <p className="field-note">
-            A 26 mm pitch matches the magnet pattern on Box feet.
+            {f.pattern === "one" ? "One pocket at the center of each selected cell."
+              : f.pattern === "opposite" ? "Choose ↗ to match the Box and Cut-out diagonal."
+              : "Use the same pitch as the box feet. The default is 26 mm."}
           </p>
         </>
       )}

@@ -1,3 +1,4 @@
+import { insertAngleRange, insertFit, insertHeightRange, insertThickness } from "./removableLabel";
 import { boxFeatureList, boxId, isSuppressed, isWallSide } from "./boxFeatures";
 import {
   gridBounds,
@@ -18,7 +19,12 @@ import {
   holderFit, holderHeightRange, minHolderReach, sectionLength, sectionLengthRange,
 } from "./gridStacking";
 import {
+  footHoleDepthRange,
+  footHoleDiameterRange,
+  holePitchRange,
+  defaultRailThickness,
   gridPitch,
+  railThicknessRange,
   maxSurfaceOffset,
   round,
   dot,
@@ -313,7 +319,12 @@ export function directDimensions(
       const [x, y] = sidePoint(side, distance + extra, along, z);
       return [cx + x, cy + y, z];
     }
-    if (f.kind === "offset") {
+    if (f.kind === "minimal-filament") {
+      const t = f.thickness ?? defaultRailThickness;
+      add("Wall thickness", t, ...railThicknessRange,
+        [(gridPitch - w) / 2, -h / 2 + t, deck + 1.5], [0, 1, 0],
+        thickness => edit({ ...f, thickness }));
+    } else if (f.kind === "offset") {
       for (const side of f.linkedOffsets ? ["right" as const] : gridSides) {
         add(
           f.linkedOffsets
@@ -710,11 +721,11 @@ export function directDimensions(
           (n) => edit({ ...f, depth: n }),
         );
       if (f.kind === "magnets") {
+        if (f.pattern === "one") return result;
         add(
           "Pitch",
           f.pitch,
-          2,
-          34,
+          ...holePitchRange,
           [x, y, deck],
           [-0.5, f.pattern === "opposite" ? 0.5 : -0.5, 0],
           (n) => edit({ ...f, pitch: n }),
@@ -793,6 +804,19 @@ export function directDimensions(
       down,
       (n) => ({ surfaceOffset: n }),
     );
+  } else if (f.kind === "magnets" || f.kind === "screws") {
+    const screws = f.kind === "screws";
+    const { diameter, depth, pitch, points } = screws ? interior.screw : interior.magnet;
+    const [dx, dy] = points[0];
+    const x = (1 - p.cols) * gridPitch / 2 + dx;
+    const y = (1 - p.rows) * gridPitch / 2 + dy;
+    add("Diameter", diameter, ...footHoleDiameterRange,
+      [x + diameter / 2, y, 0], [0.5, 0, 0], n => screws ? { screwDiameter: n } : { magnetDiameter: n });
+    add("Depth", depth, ...footHoleDepthRange,
+      [x, y, depth], up, n => screws ? { screwDepth: n } : { magnetDepth: n });
+    if (points.length > 1)
+      add("Pitch", pitch, ...holePitchRange,
+        [x, y, 0], [-0.5, -0.5, 0], n => screws ? { screwPitch: n } : { magnetPitch: n });
   } else if (f.kind === "walls") {
     add(
       "Thickness",
@@ -948,28 +972,58 @@ export function directDimensions(
           bottomRecess: { ...r, depth: n >= interior.maxDepth ? undefined : n },
         }),
       );
-  } else if (f.kind === "label" && interior.lettering) {
-    const text = interior.lettering;
-    const x =
-      p.tabWidth === "left" ? -w / 4 : p.tabWidth === "right" ? w / 4 : 0;
-    add(
-      "Font size",
-      text.fontSize,
-      0.1,
-      10000,
-      [x, h / 2 - 7, interior.ledge],
-      [0, 1, 0],
-      (n) => ({ lettering: { ...text, fontSize: n } }),
-    );
-    add(
-      "Text height",
-      text.height,
-      0.05,
-      10000,
-      [x + 5, h / 2 - 7, interior.ledge],
-      text.style === "raised" ? up : down,
-      (n) => ({ lettering: { ...text, height: n } }),
-    );
+  } else if (f.kind === "label") {
+    const { insert, lettering: text } = interior;
+    if (insert) {
+      const { x, y, z, width, height, sin, cos } = insert;
+      const offset = width / 2 - 1;
+      const anchorAt = (labelAngle: number): Vec => {
+        const face = insertFit({ ...p, labelAngle }, seatInset, wallThickness);
+        return [x - offset, face.y - face.height * face.cos, face.z - face.height * face.sin];
+      };
+      const travel = height * Math.PI / 180;
+      add("Face angle", insert.angle, ...insertAngleRange, anchorAt(insert.angle),
+        [0, sin * travel, -cos * travel], labelAngle => ({ labelAngle }), "°");
+      const angle = result[result.length - 1];
+      angle.anchorAt = anchorAt;
+      angle.stops = [0, 15, 30, 45, 60, 75];
+      add("Face height", height, insertHeightRange[0], insert.maxHeight,
+        [x + offset, y - height * cos, z - height * sin], [0, -cos, -sin],
+        labelHeight => ({ labelHeight }));
+    }
+    if (text) {
+      const x = insert?.x ?? (p.tabWidth === "left" ? -w / 4 : p.tabWidth === "right" ? w / 4 : 0);
+      const y = insert ? insert.y - insert.height * insert.cos / 2 : h / 2 - 7;
+      const faceZ = insert ? insert.z - insert.height * insert.sin / 2 : interior.ledge;
+      const raised = text.style === "raised";
+      const normal: Vec = insert ? [0, -insert.sin, insert.cos] : up;
+      const offset = insert ? insert.width / 2 - 1 : 0;
+      add(
+        "Font size",
+        text.fontSize,
+        0.1,
+        10000,
+        [x - offset, y, faceZ],
+        insert ? [0, insert.cos, insert.sin] : [0, 1, 0],
+        (n) => ({ lettering: { ...text, fontSize: n } }),
+      );
+      add(
+        "Text height",
+        text.height,
+        0.05,
+        insert ? (raised ? insertThickness : insertThickness - 0.01) : 10000,
+        [x + (insert ? offset : 5), y, faceZ],
+        raised ? normal : scale(normal, -1),
+        (n) => ({ lettering: { ...text, height: n } }),
+      );
+    }
+    if (insert) {
+      const { x, y, z, width, height, sin, cos } = insert;
+      const span: Vec[] = [];
+      for (const edge of [x - width / 2, x + width / 2])
+        span.push([edge, y, z], [edge, y - height * cos, z - height * sin]);
+      for (const dimension of result) dimension.labelSpan = span;
+    }
   }
   return result;
 }

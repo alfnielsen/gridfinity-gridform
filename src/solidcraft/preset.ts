@@ -1,11 +1,14 @@
 import { boxFeatureList, boxId, isSuppressed } from "../boxFeatures";
-import { gridBounds, gridCorner, gridOffset, gridRise, socketHeight, socketBase } from "../gridFeatures";
+import {
+  gridBounds, gridCorner, gridOffset, gridRise, minimalFilament, railProfile,
+  socketHeight, gridSocket, gridJunctions,
+} from "../gridFeatures";
 import { activeFloor } from "../gridHardware";
 import { buildRails } from "./stacking";
-import { buildHardware, gridWindows } from "./hardware";
+import { buildHardware, gridWindows, junctionWindow, pocketCoordinate } from "./hardware";
 import { footProfile, stackableBottom } from "../gridStacking";
-import { gridPitch, stackingLipHeight, type Pt } from "../model";
-import { boxInterior, seatInset, shoulderZ, wallProfile } from "../wallFeatures";
+import { defaultRailThickness, gridPitch, stackingLipHeight, type Pt } from "../model";
+import { boxInterior, checkMountingClearance, seatInset, shoulderZ, wallProfile } from "../wallFeatures";
 import { horizontal, Profile } from "./design";
 import type { Parameters } from "./parameters";
 import { recesses } from "./boxDetails";
@@ -48,19 +51,21 @@ export function nativePreset(params: Parameters) {
     );
   }
 
-  const cells: number[] = [];
   const center: Pt = [((1 - p.cols) * gridPitch) / 2, ((1 - p.rows) * gridPitch) / 2];
   const cx = `(1 - ${cols}) * gridPitch/2`,
     cy = `(1 - ${rows}) * gridPitch/2`;
-  function cellStack(sections: number[][], operation: "join" | "cut", lift = "0") {
+  function cellStack(sections: number[][], operation: "join" | "cut", lift = "0", wall?: string) {
+    const cells: number[] = [];
     for (let i = 1; i < sections.length; i++) {
       const [width, depth, r, z] = sections[i - 1];
       const [, , endRadius, end] = sections[i];
-      const sketch = rounded(width, depth, r, String(width), String(depth), String(r), center, cx, cy);
+      const [w, h, radius] = wall ? gridSocket[sections.length - i] : sections[i - 1];
+      const sketch = rounded(width, depth, r, wall ? w + " + 2*" + wall : String(w),
+        wall ? h + " + 2*" + wall : String(h), wall ? radius + " + " + wall : String(radius), center, cx, cy);
       const taper = Math.sign(endRadius - r) * 45;
       cells.push(
         layer(
-          (grid ? "Socket " : "Foot ") + i,
+          (grid ? operation === "join" ? "Socket wall " : "Socket " : "Foot ") + i,
           sketch,
           lift + " + " + z,
           String(Number((z - end).toFixed(6))),
@@ -70,14 +75,15 @@ export function nativePreset(params: Parameters) {
         ),
       );
     }
+    return cells;
   }
-  function pattern() {
-    design.feature("pattern", grid ? "Socket array" : "Foot array", {
-      features: cells,
+  function pattern(features: number[], count1 = cols, count2 = rows, name = grid ? "Socket array" : "Foot array") {
+    design.feature("pattern", name, {
+      features,
       pattern: {
         type: "rectangular",
-        count1: cols,
-        count2: rows,
+        count1,
+        count2,
         spacing1: pitch,
         spacing2: pitch,
         dir1: [1, 0, 0],
@@ -126,17 +132,52 @@ export function nativePreset(params: Parameters) {
       : "0";
     const lift = floor ? base + " + " + thickness : base;
     const cap = layer("Base grid", outline(), lift, "binHeight", "new_body");
-    cellStack(
-      [
-        [41.9, 41.9, 3.95, socketHeight],
-        [37.6, 37.6, 1.8, 2.5],
-        [37.6, 37.6, 1.8, 0.7],
-        [...socketBase, 0],
-      ],
-      "cut",
-      lift,
-    );
-    pattern();
+    const slim = minimalFilament(p);
+    const rail = slim && railProfile(slim);
+    const wall = slim ? add("RailThickness", params.field(slim.id, "Wall thickness", slim.thickness ?? defaultRailThickness)) : "";
+    const radius = slim ? add("RailEnvelopeRadius", "12 - 2*" + wall) : "";
+    const junctions = slim ? gridJunctions(p) : [];
+    function diamonds(inFloor: boolean) {
+      if (!rail) return;
+      // Repeat the first interior junction in both directions. Each pair of
+      // opposite edges shares one sketch repeated along its single axis.
+      for (const [alongX, alongY] of [[true, true], [true, false], [false, true]]) {
+        const seeds = junctions.filter(([i, j]) =>
+          (alongX ? i === 1 && i < p.cols : i === 0 || i === p.cols) &&
+          (alongY ? j === 1 && j < p.rows : j === 0 || j === p.rows));
+        if (!seeds.length) continue;
+        const coord = (i: number, n: number, span: string) =>
+          i === n ? span + "/2" : i === 0 ? "-" + span + "/2" : "gridPitch - " + span + "/2";
+        const sketch = new Profile();
+        for (const [i, j] of seeds) {
+          junctionWindow(sketch, [(i - p.cols / 2) * gridPitch, (j - p.rows / 2) * gridPitch],
+            coord(i, p.cols, "binWidth"), coord(j, p.rows, "binDepth"), inFloor, rail, wall, radius);
+        }
+        const cut = inFloor
+          ? layer("Floor diamonds", sketch, base, thickness, "cut")
+          : layer("Junction diamonds", sketch, lift, "binHeight", "cut");
+        pattern([cut], alongX ? cols + " - 1" : "1", alongY ? rows + " - 1" : "1", "Junction array");
+      }
+    }
+    if (rail && junctions.length) {
+      // Restore the offset socket profiles inside the rail openings before
+      // cutting the sockets themselves. Clip the expanded mouths at the rim.
+      diamonds(false);
+      const walls = cellStack([...rail.socketEnvelope].reverse(), "join", lift, wall);
+      pattern(walls, cols, rows, "Socket wall array");
+      layer("Perimeter", outline(), lift, "binHeight", "new_body");
+      design.feature("combine", "Trim socket walls", {
+        target: "Base grid", operation: "intersect", tools: ["Perimeter"], keep_tools: false,
+      });
+    }
+    const sockets = cellStack([...gridSocket].reverse(), "cut", lift);
+    if (rail) {
+      const size = pitch + " - 2*" + wall;
+      const relief = rounded(rail.reliefWidth, rail.reliefWidth, rail.reliefRadius, size, size,
+        radius + " - " + wall, center, cx, cy);
+      sockets.push(layer("Slim rails", relief, lift, "binHeight", "cut"));
+    }
+    pattern(sockets);
     if (pad.fill === "edge") gridWindows(params, { left, right, front, back }, lift);
     if (floor) {
       const slab = () =>
@@ -150,6 +191,7 @@ export function nativePreset(params: Parameters) {
       );
       layer("Floor", slab(), lift, thickness + " - " + bevel, "join", 0, true);
       if (floor.chamfer > 0) layer("Floor bevel", slab(), base + " + " + bevel, bevel, "join", -45, true);
+      if (junctions.length) diamonds(true);
       buildHardware(params, lift, base, thickness, cols, rows, feetHeight);
     }
     buildRails(params, cols, rows, base);
@@ -162,7 +204,11 @@ export function nativePreset(params: Parameters) {
     };
   }
 
-  const { topEdge, surfaceOffset, surfaceZ, wallThickness, tabUnderside } = boxInterior(p, mode);
+  const interior = boxInterior(p, mode);
+  checkMountingClearance(p, interior);
+  const { topEdge, surfaceOffset, surfaceZ, wallThickness, tabUnderside, magnet } = interior;
+  const features = boxFeatureList(p, mode).filter((f) => !isSuppressed(f));
+  const key = (kind: "edge" | "walls" | "magnets" | "screws") => boxId(features.find((f) => f.kind === kind) ?? { kind });
   const stack = topEdge === "stackable";
   const units = add("HeightUnits", params.field("base", "Height", p.units));
   const top = add("NominalHeight", units + " * 7");
@@ -175,24 +221,29 @@ export function nativePreset(params: Parameters) {
     "new_body",
   );
   const stock = { body: "Box body", cap, z: "binHeight", height: defaults.binHeight };
-  cellStack(footProfile(gridPitch, gridPitch).reverse(), "join");
-  for (const [enabled, name, radius, depth] of [
-    [p.magnets, "Magnet pockets", 3.25, 2.4],
-    [p.screws, "Screw holes", 1.5, 6],
+  const feet = cellStack(footProfile(gridPitch, gridPitch).reverse(), "join");
+  for (const [part, name, prefix, { points, diameter, depth, pitch: holePitch }] of [
+    ["magnets", "Magnet pockets", "Magnet", magnet],
+    ["screws", "Screw holes", "Screw", interior.screw],
   ] as const) {
-    if (!enabled) continue;
+    if (!p[part]) continue;
+    const id = key(part);
+    const dia = add(prefix + "Diameter", params.field(id, "Diameter", diameter));
+    const distance = add(prefix + "Depth", params.field(id, "Depth", depth));
+    const spacing = points.length > 1 ? add(prefix + "Pitch", params.field(id, "Pitch", holePitch)) : "";
     const holes = new Profile();
-    for (const x of [-13, 13])
-      for (const y of [-13, 13]) {
-        const c = holes.point([center[0] + x, center[1] + y], { x: cx + " + " + x, y: cy + " + " + y });
-        holes.curve("circle", { c, r: radius });
-      }
-    cells.push(layer(name, holes, "0", String(depth), "cut"));
+    for (const [x, y] of points) {
+      const c = holes.point([center[0] + x, center[1] + y], {
+        x: pocketCoordinate(cx, x, spacing),
+        y: pocketCoordinate(cy, y, spacing),
+      });
+      const i = holes.curve("circle", { c, r: diameter / 2 });
+      holes.constrain("diameter", { c: i, value: diameter, param: design.dimensionParam(dia) });
+    }
+    feet.push(layer(name, holes, "0", distance, "cut"));
   }
-  pattern();
+  pattern(feet);
 
-  const features = boxFeatureList(p, mode).filter((f) => !isSuppressed(f));
-  const key = (kind: "edge" | "walls") => boxId(features.find((f) => f.kind === kind) ?? { kind });
   const offset = params.field(
     key("edge"),
     "Surface offset",
@@ -261,8 +312,9 @@ export function nativePreset(params: Parameters) {
       partitionHeight = Math.min(part.height ?? surfaceOffset, surfaceOffset);
     if (part.heightMode === "tab" && tabUnderside !== undefined) {
       if (tabUnderside <= surfaceZ) continue;
-      const drop = p.units * 7 - tabUnderside - (p.centerRib ? wallThickness : 0);
-      partitionHeight += " - " + Number(drop.toFixed(6)) + (p.centerRib ? " - " + wall : "");
+      const rib = p.centerRib && !interior.insert;
+      const drop = p.units * 7 - tabUnderside - (rib ? wallThickness : 0);
+      partitionHeight += " - " + Number(drop.toFixed(6)) + (rib ? " - " + wall : "");
     }
     const vertical = part.direction === "front-back";
     const span = vertical ? "binWidth" : "binDepth";

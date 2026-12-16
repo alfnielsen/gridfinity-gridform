@@ -1,7 +1,10 @@
-import { addGridFeatures, gridCorner, gridOffset, gridPitch as pitch, socketHeight, socketBase } from "./gridFeatures";
+import {
+  addGridFeatures, gridCorner, gridOffset, gridPitch as pitch, gridSocket, junctionTool, minimalFilament,
+  railProfile, socketHeight, socketBase,
+} from "./gridFeatures";
 import {
   activePartitions, dividerHeight, partitionSpan, applyWallFeature, boxInterior, fittedPaneWidth, labelReach, paneFit, seatInset,
-  cutoutPath, shelfTipThickness, shoulderZ, wallArea,
+  checkMountingClearance, cutoutPath, shelfTipThickness, shoulderZ, wallArea,
 } from "./wallFeatures";
 import { footProfile, socketProfile } from "./gridStacking";
 import type { Font } from "opentype.js";
@@ -44,7 +47,7 @@ export interface PresetKernel<S> {
   cut(shape: S, tool: S): S;
   fuse(shape: S, tool: S): S;
   group(shapes: S[]): S;
-  repeat(p: Params, part: "feet" | "screws" | "sockets", build: () => S): S;
+  repeat(p: Params, part: "feet" | "magnets" | "screws" | "sockets" | "slim-sockets", build: () => S): S;
   letter(
     body: S,
     label: LabelLettering,
@@ -79,17 +82,21 @@ function baseGrid<S>(p: Params, k: PresetKernel<S>) {
     (y0 + y1) / 2,
     0,
   );
-  const sockets = k.repeat(p, "sockets", () =>
-    k.profile([
+  const slim = minimalFilament(p);
+  const rail = slim && railProfile(slim);
+  const sockets = k.repeat(p, slim ? "slim-sockets" : "sockets", () => {
+    const socket = k.profile([
       [...socketBase, -0.1],
-      [...socketBase, 0],
-      [37.6, 37.6, 1.8, 0.7],
-      [37.6, 37.6, 1.8, 2.5],
-      [41.9, 41.9, 3.95, socketHeight],
+      ...gridSocket,
       [41.9, 41.9, 3.95, 5],
-    ]),
-  );
-  shape = k.cut(shape, sockets);
+    ]);
+    // Combine the two profiles once, before copying across the entire plate.
+    return rail
+      ? k.fuse(socket, k.prism(rail.reliefWidth, rail.reliefWidth, rail.reliefRadius, -0.2, socketHeight + 0.4))
+      : socket;
+  });
+  const junctions = rail && junctionTool(p, k, rail);
+  shape = k.cut(shape, junctions ? k.group([sockets, junctions]) : sockets);
   if (fill === "edge") {
     // Four bounded windows leave a connected perimeter and corner bridges.
     const windows = [
@@ -182,15 +189,12 @@ function cutBottomRecess<S>(
   const { depth, ceilingZ, recessLayout, wallThickness: wall, maxRecessSize,
     minWidth, minLength, vertical, horizontal } = interior;
   const { size: width, center: dx } = recessLayout.width;
-  const { length, frontLength: front, rear, holeClearance } = recessLayout;
+  const { length, frontLength: front, rear } = recessLayout;
   const { material } = recess;
   if (Math.min(width, front.size) < 1 || Math.max(width, length.size) > maxRecessSize)
     throw Error(`Bottom recess dimensions must be between 1 and ${maxRecessSize} mm.`);
   if (width < minWidth || front.size < minLength)
     throw Error(`This bottom support needs a recess at least ${minWidth} mm wide and ${minLength} mm long.`);
-
-  if (holeClearance < wall)
-    throw Error(`Reduce the bottom recess width or length to leave ${wall} mm around the mounting holes.`);
 
   const centers = cellCenters(p);
   // Build each distinct tool once and repeat it across its rows.
@@ -229,9 +233,10 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     h = p.rows * pitch - 0.5,
     top = p.units * 7;
   const interior = boxInterior(p, mode);
+  checkMountingClearance(p, interior);
   const {
     topEdge, surfaceZ: floor, lettering, ledge, cavityFloor, textBottom, baseZ,
-    surfaceOffset, tabUnderside, wallThickness: wall, hasLabel,
+    surfaceOffset, tabUnderside, wallThickness: wall, hasLabel, insert,
   } = interior;
   if (lettering && textBottom <= baseZ)
     throw Error("The text reaches the box base. Reduce the text height or increase the box height.");
@@ -243,22 +248,17 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     shoulderZ,
     top - shoulderZ + (stackable ? stackingLipHeight : 0),
   );
-  const feet = k.repeat(p, "feet", () => {
-    let foot = k.profile(footProfile(pitch, pitch));
-    if (p.magnets)
-      for (const x of [-13, 13])
-        for (const y of [-13, 13])
-          foot = k.cut(foot, k.cylinder(3.25, 2.5, [x, y, -0.1]));
-    return foot;
-  });
+  const feet = k.repeat(p, "feet", () => k.profile(footProfile(pitch, pitch)));
   body = k.fuse(body, feet);
-  if (p.screws) {
-    const pilots = k.repeat(p, "screws", () => {
-      const holes: S[] = [];
-      for (const x of [-13, 13])
-        for (const y of [-13, 13])
-          holes.push(k.cylinder(1.5, 6.1, [x, y, -0.1]));
-      return k.group(holes);
+  // Deep pockets extend beyond the foot shoulder into the box floor.
+  for (const [part, { points, diameter, depth }] of [
+    ["magnets", interior.magnet],
+    ["screws", interior.screw],
+  ] as const) {
+    if (!p[part]) continue;
+    const pilots = k.repeat(p, part, () => {
+      const holes = points.map(([x, y]) => k.cylinder(diameter / 2, depth + 0.1, [x, y, -0.1]));
+      return holes.length === 1 ? holes[0] : k.group(holes);
     });
     body = k.cut(body, pilots);
   }
@@ -294,7 +294,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     let divider = alongY
       ? k.block([low, -h / 2, cavityFloor], [high, h / 2, dividerTop])
       : k.block([-w / 2, low, cavityFloor], [w / 2, high, dividerTop]);
-    if (hasLabel && dividerTop > ledge) {
+    if (hasLabel && !insert && dividerTop > ledge) {
       // Terminate at the shelf surface so the label stays clear across its width.
       divider = k.cut(
         divider,
@@ -334,7 +334,17 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     }
     voidShape = k.cut(voidShape, scoop);
   }
-  if (hasLabel) {
+  if (insert) {
+    const { left, right, reliefFront, reliefBottom, holder, slots, slotFront, slotBack, slotFloor } = insert;
+    // Open a path through tall dividers and flush inserts before adding
+    // the rail. Limit the ramp to the cavity so it cannot enter the feet.
+    const relief = k.block([left, reliefFront, reliefBottom], [right, slotBack, top + 0.1]);
+    voidShape = k.fuse(voidShape, relief);
+    const rail = k.sidePrism(holder, left, right - left);
+    const openings = slots.map(({ slotLeft, slotRight }) =>
+      k.block([slotLeft, slotFront, slotFloor], [slotRight, slotBack, top + 1]));
+    voidShape = k.cut(voidShape, k.cut(rail, openings.length === 1 ? openings[0] : k.group(openings)));
+  } else if (hasLabel) {
     if (cavityFloor < floor) {
       // Restrict the relief on shallow inserts to the selected side of the shelf.
       const beneathSurface = k.cut(
@@ -399,7 +409,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     voidShape = k.cut(voidShape, tab);
   }
   body = k.cut(body, voidShape);
-  if (lettering)
+  if (lettering && !insert)
     body = k.letter(
       body,
       lettering,

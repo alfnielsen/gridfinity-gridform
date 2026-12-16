@@ -1,23 +1,54 @@
-import { getOC, type Shape3D } from "replicad";
-import { buildModel, meshOptions, printBodies, type BodyOperation } from "./geometry";
+import { defaultInsertAngle, hasLabelText } from "./removableLabel";
+import { getOC, makeCompound, type Shape3D } from "replicad";
+import { buildInsert, buildInserts, buildModel, meshOptions, printBodies, type BodyOperation } from "./geometry";
 import { cross, titles, type ModelMesh, type Project, type Vec } from "./model";
 import { threeMF } from "./threeMF";
 
 export type ExportFormat = "sc" | "step" | "stl" | "3mf";
 
-export function exportModel(project: Project, format: Exclude<ExportFormat, "sc">) {
-  const name = titles[project.mode];
+// Print a flat face against the bed. Raised letters need the constant
+// cross-section at the end of the insert as their build surface instead.
+export function insertOnBed(solid: Shape3D, project: Project) {
+  const { lettering: text, labelAngle = defaultInsertAngle } = project.presets[project.mode];
+  const upright = text?.style === "raised" && hasLabelText(project.presets[project.mode]);
+  const axis: Vec = upright ? [0, 1, 0] : [1, 0, 0];
+  const degrees = upright ? 90 : 180 - labelAngle;
+  const [lo, hi] = solid.clone().rotate(degrees, [0, 0, 0], axis).boundingBox.bounds;
+  const shift: Vec = [-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]];
+  return (shape: Shape3D) => shape.clone().rotate(degrees, [0, 0, 0], axis).translate(shift);
+}
+
+export function exportModel(project: Project, format: Exclude<ExportFormat, "sc">, insertOnly = false) {
+  const name = insertOnly ? "Label insert" : titles[project.mode];
+  if (insertOnly && format !== "step") {
+    const plates = buildInserts(project, format === "3mf");
+    if (!plates.length) throw Error("No removable label is active.");
+    // Place each insert on the bed separately, including upright raised
+    // labels that would otherwise be stacked after rotating the assembly.
+    let cursor = 0;
+    const laidOut = plates.map(({ shape, parts }) => {
+      const orient = insertOnBed(shape, project);
+      const solid = orient(shape);
+      const [lo, hi] = solid.boundingBox.bounds;
+      const x = plates.length === 1 ? 0 : cursor - lo[0];
+      cursor += hi[0] - lo[0] + 3;
+      return { solid: solid.translate([x, 0, 0]), parts: parts.map(part => ({
+        name: part.name, color: part.color, ...orient(part.shape).translate([x, 0, 0]).mesh(meshOptions),
+      })) };
+    });
+    if (format === "3mf") return threeMF(name, laidOut.flatMap(item => item.parts)).buffer;
+    const solids = laidOut.map(item => item.solid);
+    return binarySTL((solids.length === 1 ? solids[0] : makeCompound(solids)).mesh(meshOptions));
+  }
   const operations: BodyOperation[] = [];
-  const solid = buildModel(project, undefined, format === "3mf" ? operations : undefined);
+  const solid = insertOnly ? buildInsert(project) : buildModel(project, undefined, format === "3mf" ? operations : undefined);
+  if (!solid) throw Error("No removable label is active.");
   if (format === "step") return writeSTEP(solid, name);
   if (format === "stl") return binarySTL(solid.mesh(meshOptions));
-
   return threeMF(
     name,
     printBodies(solid, name, operations).map(part => ({
-      name: part.name,
-      color: part.color,
-      ...part.shape.mesh(meshOptions),
+      name: part.name, color: part.color, ...part.shape.mesh(meshOptions),
     })),
   ).buffer;
 }

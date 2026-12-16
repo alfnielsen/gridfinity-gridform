@@ -64,6 +64,8 @@ type Props = DimensionProps & {
   measuring: boolean;
   tools: React.ReactNode;
   mesh: ModelMesh | null;
+  thumbnailKey?: string;
+  onThumbnail: (image: { key: string; src: string }) => void;
   finishPreview?: DisplayMesh;
   project: Project;
   featureId: string | null;
@@ -87,6 +89,60 @@ type Props = DimensionProps & {
   subtitle: string;
 };
 const vec = (v: Vec) => new T.Vector3(...v);
+const isometric: Vec = [0.92, -1.3, 1.05];
+
+// Use the existing GPU buffers with a separate camera and no editor overlays.
+function renderThumbnail(renderer: T.WebGLRenderer, model: T.Group, lights: T.Light[], bounds: ModelMesh["bounds"]) {
+  const width = 384, height = 288;
+  const box = new T.Box3(vec(bounds[0]), vec(bounds[1]));
+  const center = box.getCenter(new T.Vector3());
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 12000);
+  camera.up.set(0, 0, 1);
+  camera.position.copy(center).addScaledVector(vec(isometric), box.getSize(new T.Vector3()).length());
+  camera.lookAt(center);
+  camera.updateMatrixWorld();
+  const size = box.applyMatrix4(camera.matrixWorldInverse).getSize(new T.Vector3());
+  const scale = Math.max(size.x / width, size.y / height) * 1.1;
+  camera.right = width * scale / 2;
+  camera.left = -camera.right;
+  camera.top = height * scale / 2;
+  camera.bottom = -camera.top;
+  camera.updateProjectionMatrix();
+
+  const scene = new T.Scene();
+  const copy = model.clone();
+  copy.visible = true;
+  scene.add(copy, ...lights.map(light => light.clone()));
+  const target = new T.WebGLRenderTarget(width, height, { samples: 4, colorSpace: T.SRGBColorSpace });
+  const pixels = new Uint8Array(width * height * 4);
+  const previous = renderer.getRenderTarget();
+  const clipping = renderer.localClippingEnabled;
+  const shadows = renderer.shadowMap.enabled;
+  try {
+    renderer.localClippingEnabled = false;
+    renderer.shadowMap.enabled = false;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+  } finally {
+    renderer.setRenderTarget(previous);
+    renderer.localClippingEnabled = clipping;
+    renderer.shadowMap.enabled = shadows;
+    target.dispose();
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d")!;
+  const image = context.createImageData(width, height);
+  // WebGL reads rows from the bottom up.
+  const stride = width * 4;
+  for (let y = 0; y < height; y++)
+    image.data.set(pixels.subarray(y * stride, (y + 1) * stride), (height - y - 1) * stride);
+  context.putImageData(image, 0, 0);
+  return canvas.toDataURL("image/webp", 0.86);
+}
+
 function surfaceGeometry(mesh: SurfaceMesh) {
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(mesh.vertices, 3));
@@ -141,13 +197,8 @@ function createView(
   light.shadow.normalBias = 0.18;
   const fill = new T.DirectionalLight(0xffede6, 1.05);
   fill.position.set(130, 100, 120);
-  scene.add(
-    grid,
-    floor,
-    light,
-    fill,
-    new T.HemisphereLight(0xfffaf3, 0x89765a, 1.6),
-  );
+  const lights = [light, fill, new T.HemisphereLight(0xfffaf3, 0x89765a, 1.6)];
+  scene.add(grid, floor, ...lights);
   const plastic = new T.MeshStandardMaterial({
     color: bodyColor,
     roughness: 0.7,
@@ -497,7 +548,7 @@ function createView(
       Math.max(size.x + size.y * 0.55, size.y + size.x * 0.55, size.z * 1.6) *
       1.18;
     const directions: Record<string, Vec> = {
-      Isometric: [0.92, -1.3, 1.05],
+      Isometric: isometric,
       Top: [0, -0.00001, 1],
       Front: [0, -1, 0.00001],
       Right: [1, 0, 0.00001],
@@ -788,6 +839,10 @@ function createView(
       deferredFit = false;
     },
     showDetail,
+    thumbnail() {
+      if (data && !renderer.getContext().isContextLost())
+        return renderThumbnail(renderer, model, lights, data.bounds);
+    },
     inspect(doc: Project | null) {
       clearPoint();
       down = null;
@@ -982,6 +1037,8 @@ export function Viewport({
   tools,
   validating,
   mesh,
+  thumbnailKey,
+  onThumbnail,
   finishPreview,
   project,
   featureId,
@@ -1036,6 +1093,17 @@ export function Viewport({
   useEffect(() => {
     if (mesh) engine.current?.mesh(mesh, adjusting, finishPreview);
   }, [mesh, finishPreview]);
+  const captured = useRef<string>(undefined);
+  useEffect(() => {
+    if (!mesh || !thumbnailKey || finishPreview || captured.current === thumbnailKey) return;
+    try {
+      const src = engine.current?.thumbnail();
+      if (src) {
+        captured.current = thumbnailKey;
+        onThumbnail({ key: thumbnailKey, src });
+      }
+    } catch { /* The design is still editable and saveable without an image. */ }
+  }, [mesh, thumbnailKey, finishPreview, onThumbnail]);
   useEffect(() => {
     if (!adjusting) engine.current?.finishAdjustment();
   }, [adjusting]);
