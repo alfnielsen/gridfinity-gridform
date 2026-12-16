@@ -1,7 +1,6 @@
 import { parseHistory, serializeHistory, startHistory, type ChangeHistory } from "./history";
 import { initialProject, titles, uid, type Mode, type Project } from "./model";
 import { parseModel, validateModel } from "./importModel";
-import { isPreview } from "./channel";
 import { modelFile } from "./modelFile";
 import { normalizeTags } from "./modelTags";
 import { dimensions, previewKey } from "./templateInfo";
@@ -16,10 +15,8 @@ export type Model = {
   blank?: boolean;
   autoName?: boolean;
 };
-// Both Pages paths share an origin. Keep preview autosaves out of the release library.
 const legacyId = "history";
-function storageKeys(preview: boolean) {
-  const name = preview ? "gridform.preview" : "gridform";
+function storageKeys(name: string) {
   return {
     name,
     prefix: name + ".model.v1.",
@@ -28,8 +25,9 @@ function storageKeys(preview: boolean) {
     backupKey: (id: string) => name + ".history.pending.v1" + (id === legacyId ? "" : "." + id),
   };
 }
-const local = storageKeys(isPreview);
-const other = storageKeys(!isPreview);
+const local = storageKeys("gridform");
+// Only read the retired site's storage so its designs can be recovered as copies.
+const archive = storageKeys("gridform.preview");
 const { prefix, activeKey, legacyProject, backupKey } = local;
 let database: IDBDatabase | undefined;
 const pending = new Map<string, History>();
@@ -94,8 +92,8 @@ export function savedModels() {
   return libraryEntries().sort(byName).map(({ id, name, thumbnailKey }) => ({ id, name, thumbnailKey }));
 }
 
-export function otherVersionModels() {
-  return libraryEntries(other).sort(byName);
+export function archivedModels() {
+  return libraryEntries(archive).sort(byName);
 }
 
 export async function libraryModels() {
@@ -190,7 +188,7 @@ async function readHistory(id: string, keys = local): Promise<History | undefine
   } catch {}
   let db: IDBDatabase | undefined;
   try {
-    db = keys === other ? await openDatabase(other) : database;
+    db = keys === archive ? await openDatabase(archive) : database;
     if (!db) return;
     const read = db.transaction("project").objectStore("project").get(id);
     const saved = await new Promise<History>((resolve, reject) => {
@@ -201,25 +199,25 @@ async function readHistory(id: string, keys = local): Promise<History | undefine
   } catch {
     return;
   } finally {
-    if (keys === other) db?.close();
+    if (keys === archive) db?.close();
   }
 }
 
 // Import only the current revision. Never return an editable model with the source ID.
-export async function tryOtherVersionModel(id: string): Promise<Model> {
-  const record = JSON.parse(localStorage.getItem(other.prefix + id) || "null");
+export async function recoverModel(id: string): Promise<Model> {
+  const record = JSON.parse(localStorage.getItem(archive.prefix + id) || "null");
   if (!record) throw Error("This model is no longer available.");
   let file = record;
   if (!record.project) {
-    const history = await readHistory(id, other);
-    if (!history) throw Error("Could not read the saved model in the other version.");
+    const history = await readHistory(id, archive);
+    if (!history) throw Error("Could not read the archived model.");
     file = modelFile(record.name, history.entries[history.index].value, record.timestamp, record.tags);
   }
   try {
     const { name, project, timestamp, tags } = validateModel(file);
     return newModel(name, project, timestamp, tags);
   } catch {
-    throw Error("This version can’t open that model. The original is unchanged.");
+    throw Error("Could not open this archived model. The original is unchanged.");
   }
 }
 

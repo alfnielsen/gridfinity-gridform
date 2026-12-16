@@ -1,8 +1,6 @@
 name: Deploy Gridform to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -17,50 +15,28 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      # Resolve both branches after acquiring the Pages concurrency lock.
       - name: Check out the manually promoted release
         uses: actions/checkout@v6
         with:
           ref: refs/heads/release
-          path: stable
-          persist-credentials: false
-      - name: Check out the latest main
-        uses: actions/checkout@v6
-        with:
-          ref: refs/heads/main
-          path: preview
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
-      - name: Build the release
-        working-directory: stable
-        env:
-          VITE_GRIDFORM_CHANNEL: release
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Redirect old bookmarks to the release
         run: |
-          bun install --frozen-lockfile
-          bun run build
-      - name: Build the preview
-        working-directory: preview
-        env:
-          VITE_GRIDFORM_CHANNEL: main
-        run: |
-          bun install --frozen-lockfile
-          bun run build
-      # Each Pages deployment replaces the entire site.
-      - name: Assemble both versions
-        run: |
-          mv -T preview/dist stable/dist/preview
-          # Older releases and bookmarks still point to /main/.
-          mkdir -p stable/dist/main
-          cat > stable/dist/main/index.html <<'HTML'
+          mkdir -p dist/main dist/preview
+          cat > dist/main/index.html <<'HTML'
           <!doctype html>
           <meta charset="utf-8">
-          <meta http-equiv="refresh" content="0;url=../preview/">
-          <title>Gridform · Preview</title>
-          <a href="../preview/">Open Preview</a>
+          <meta http-equiv="refresh" content="0;url=../">
+          <title>Gridform</title>
+          <a href="../">Open Gridform</a>
           HTML
+          cp dist/main/index.html dist/preview/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: stable/dist
+          path: dist
 
   deploy:
     needs: build

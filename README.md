@@ -158,9 +158,9 @@ Gridform opens on **Home**. Choose **Home** or **Library** directly from the edi
 
 Choose **Library** in the header to browse all saved models and templates, including models that have dropped out of Recent. Each group is sorted by name. Search matches any part of a name or tag, ignoring case. Pick a tag from **All tags** or click a tag on a card to match that whole tag. Click the selected tag again or choose **All tags** to clear it. Combine search with the tag, collection, type and size filters. The type is the model’s active preset when last saved, so a complex model can appear under **Base grid**, **Box** or **Cut-out**. Choose **All types** to remove the type filter.
 
-On the hosted site, choose **Stable** or **Preview** in the top bar to open that version’s Home page. Each version has its own saved models.
+If you saved designs on the former Preview site, open **Library → Archived models** in the same browser profile. This section appears only when there are archived designs. Select one to open a copy of its current revision. The original stays unchanged.
 
-To try a saved design in [Preview](https://alfnielsen.github.io/gridfinity-gridform/preview/), open **Library → From Stable** in the same browser profile. To bring a design back, open **Library → From Preview** in [Stable](https://alfnielsen.github.io/gridfinity-gridform/). Selecting a model opens an independent copy of the current revision. Edits and undo history stay separate. New preview features may be missing or incompatible in an older release. To move a design between devices or different sites, use **Export → JSON** and **Import**.
+To move a design between devices or different sites, use **Export → JSON** and **Import**.
 
 Filter by columns or rows independently, or choose both for an exact grid size. Selecting **3 columns** and **2 rows** shows cards marked **3 × 2** at any height. Choose **All columns** or **All rows** to clear that dimension.
 
@@ -721,18 +721,13 @@ After `bun install`, run `bun run build` in the project directory. Upload the en
 
 ### Deploy to GitHub Pages
 
-The [Pages workflow](.github/workflows/pages.yml) publishes two builds in one deployment. Both use relative asset URLs and share a browser origin so the Library can open copies between versions.
-
-| Version | Source | When it changes |
-| --- | --- | --- |
-| [Stable](https://alfnielsen.github.io/gridfinity-gridform/) | `release` | Run **Actions → Promote main to release → Run workflow** on `main`. |
-| [Preview](https://alfnielsen.github.io/gridfinity-gridform/preview/) | `main` | Every successful deployment after a push to `main`. |
+The [Pages workflow](.github/workflows/pages.yml) publishes the `release` branch to [Gridform](https://alfnielsen.github.io/gridfinity-gridform/). To publish changes from `main`, run **Actions → Promote main to release → Run workflow** on `main`. Pushing to `main` alone leaves the site unchanged.
 
 In **Settings → Pages**, choose **GitHub Actions** as the source. If the `github-pages` environment restricts deployments, allow `main` under **Settings → Environments → github-pages → Deployment branches and tags**. In a new fork, run the [manual promotion](.github/workflows/release.yml) once to create `release`.
 
 The promotion fast-forwards `release` to the selected commit and starts the Pages workflow on `main`. If `release` contains commits missing from `main`, the push stops to preserve them. Reserve `release` for this workflow. A direct edit there would be picked up by the next deployment.
 
-To rebuild both versions without promoting, run **Actions → Deploy Gridform to GitHub Pages** on `main`. If either build fails, the previously published site stays online. If the browser requests `/src/main.tsx`, check the Pages source and rerun the deployment. The published HTML should load JavaScript from `./assets/`.
+To rebuild the current release without promoting, run **Actions → Deploy Gridform to GitHub Pages** on `main`. If the build fails, the previously published site stays online. If the browser requests `/src/main.tsx`, check the Pages source and rerun the deployment. The published HTML should load JavaScript from `./assets/`.
 
 ### How Gridform works
 

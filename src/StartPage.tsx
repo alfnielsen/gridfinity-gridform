@@ -4,8 +4,7 @@ import {
   ArrowUpRight, Box, Boxes, ChevronDown, Clock3, DraftingCompass, Download, Grid2X2,
   Copy, FolderOpen, LayoutGrid, ListFilter, Plus, Search, Tags, Upload, X,
 } from "lucide-react";
-import { MainNavigation, VersionSwitch, type StartView } from "./Brand";
-import { otherVersion } from "./channel";
+import { MainNavigation, type StartView } from "./Brand";
 import { initialProject, type Mode } from "./model";
 import { ModuleButtons, typeNames } from "./ModuleButtons";
 import { ModelThumbnail } from "./ModelThumbnail";
@@ -14,8 +13,8 @@ import { isNewModel } from "./modelFile";
 import { matchesModel, normalizeTags } from "./modelTags";
 import { previewKey, type TemplateInfo } from "./templateInfo";
 import {
-  importModel, libraryModels, newModel, openModel, otherVersionModels, recentModels,
-  tryOtherVersionModel, type LibraryEntry, type Model,
+  importModel, libraryModels, newModel, openModel, archivedModels, recentModels,
+  recoverModel, type LibraryEntry, type Model,
 } from "./projectStorage";
 import { collectionGroups, matchesCollection, starterCollections } from "./templateCollections";
 import "./startPage.css";
@@ -41,7 +40,7 @@ const collections = [
 
 const librarySections = [
   { id: "saved", title: "Saved models", icon: FolderOpen },
-  ...(otherVersion ? [{ id: "other", title: "From " + otherVersion.name, icon: Copy }] : []),
+  { id: "archive", title: "Archived models", icon: Copy },
   { id: "templates", title: "Templates", icon: LayoutGrid },
 ];
 
@@ -109,10 +108,10 @@ function savedCard(model: LibraryEntry, section = "saved"): Card {
   const key = model.thumbnailKey ?? (model.project && previewKey(model.project));
   const source = templates.find(card => card.timestamp === model.timestamp && card.previewKey === key);
   return {
-    ...model, section, preview: source?.preview, thumbnailKey: section === "other" ? undefined : model.thumbnailKey,
+    ...model, section, preview: source?.preview, thumbnailKey: section === "archive" ? undefined : model.thumbnailKey,
     size: model.dimensions?.size ?? "Saved model", cols: model.dimensions?.cols, rows: model.dimensions?.rows,
     extraCount: model.project?.parts?.length ?? originalParts(model)?.extraCount ?? 0,
-    load: () => section === "other" ? tryOtherVersionModel(model.id) : openModel(model.id),
+    load: () => section === "archive" ? recoverModel(model.id) : openModel(model.id),
   };
 }
 
@@ -193,8 +192,7 @@ export function StartPage({ initialView, onOpen }: {
       try {
         const entries = await libraryModels();
         if (!active) return;
-        const others = otherVersion ? otherVersionModels() : [];
-        setSaved([...entries.map(model => savedCard(model)), ...others.map(model => savedCard(model, "other"))]);
+        setSaved([...entries.map(model => savedCard(model)), ...archivedModels().map(model => savedCard(model, "archive"))]);
       } catch {
         if (active) setError("Saved models are unavailable in this browser.");
       }
@@ -257,7 +255,6 @@ export function StartPage({ initialView, onOpen }: {
           <button className="action" onClick={() => open(() => newModel())}>
             <Plus size={18} /> New model
           </button>
-          <VersionSwitch />
         </div>
       </header>
       <main>
@@ -318,7 +315,7 @@ export function StartPage({ initialView, onOpen }: {
         )}
         {sections.map(({ id, title, icon: Icon }) => {
           const items = matches.filter(card => card.section === id);
-          if (filtering && !items.length) return null;
+          if (!items.length && (filtering || id === "archive")) return null;
           const expanded = !collapsed[id];
           return (
             <section key={id} aria-label={title}>
@@ -332,15 +329,9 @@ export function StartPage({ initialView, onOpen }: {
                   <ChevronDown size={18} />
                 </button>
               </h2>
-              {expanded && id === "other" && otherVersion && (
-                <p className="version-copy">
-                  {items.length ? "Choose a model to try an editable copy here. The original stays unchanged."
-                    : "Models saved in the other version in this browser will appear here."}
-                  {" "}<a href={otherVersion.href} target="_blank" rel="noopener">Open {otherVersion.name} ↗</a>
-                </p>
-              )}
-              <div id={id} className="library-grid" hidden={!expanded || (id === "other" && !items.length)}>
-                {!items.length && id !== "other" && <p>{id === "saved"
+              <div id={id} className="library-grid" hidden={!expanded}>
+                {id === "archive" && <p>Choose a model to open an editable copy. The archived original stays unchanged.</p>}
+                {!items.length && <p>{id === "saved"
                   ? "Models you save or import in this browser will appear here."
                   : "Your last 10 models will appear here when you open or save them."}</p>}
                 {items.map(card => {
@@ -362,7 +353,7 @@ export function StartPage({ initialView, onOpen }: {
                           {inLibrary && card.mode && <span>{typeNames[card.mode]} · </span>}
                           {card.size}
                         </small>
-                        {id === "other" ? <Copy size={17} aria-label="Try a copy" /> : <ArrowUpRight size={17} />}
+                        {id === "archive" ? <Copy size={17} aria-label="Open a copy" /> : <ArrowUpRight size={17} />}
                       </span>
                     </button>
                   );

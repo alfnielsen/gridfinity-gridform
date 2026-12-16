@@ -1,5 +1,4 @@
 import { House, Library, Plus } from "lucide-react";
-import { otherVersion, versions } from "./channel";
 
 export type StartView = "home" | "library";
 
@@ -8,22 +7,6 @@ type Props = {
   onNavigate: (view: StartView) => void;
   onNew?: () => void;
 };
-
-export function VersionSwitch({ canSwitchVersion }: { canSwitchVersion?: () => boolean }) {
-  if (!otherVersion) return null;
-
-  return (
-    <nav className="version-switch" aria-label="Gridform version">
-      {versions.map(version => version === otherVersion
-        ? <a key={version.name} href={version.href} title={`Switch to ${version.name}`} onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-            if (canSwitchVersion && !canSwitchVersion()) event.preventDefault();
-          }}>{version.name}</a>
-        : <span key={version.name} aria-current="true">{version.name}</span>
-      )}
-    </nav>
-  );
-}
 
 export function MainNavigation({ current, onNavigate, onNew }: Props) {
   return (

@@ -97,33 +97,12 @@ input[type="checkbox"] {
   width: 34px;
   height: 34px;
 }
-.version-switch,
 .main-nav {
   display: flex;
   gap: 4px;
   padding: 3px;
   background: #171d19;
   border-radius: 8px;
-}
-.version-switch {
-  font-size: 14px;
-  font-weight: 600;
-}
-.version-switch > * {
-  display: grid;
-  place-items: center;
-  min-width: 66px;
-  min-height: 34px;
-  border-radius: 6px;
-}
-.version-switch a {
-  color: #dbdfd6;
-  text-decoration: none;
-}
-.version-switch a:hover { background: #333a33; }
-.version-switch [aria-current] {
-  background: #404b41;
-  color: #fafaf5;
 }
 .main-nav button {
   padding: 0 17px;
@@ -1732,10 +1711,6 @@ h3 {
   .main-nav button { flex: 1; }
   .app-shell .app-header { padding-inline: 10px; }
 }
-@media (max-width: 450px) {
-  .version-switch { font-size: 13px; gap: 0; }
-  .version-switch > * { min-width: 0; padding-inline: 6px; }
-}
 @media (max-width: 530px) {
   .app-shell .brand span { display: none; }
 }
@@ -1745,7 +1720,6 @@ h3 {
   .app-shell .history-buttons button { padding: 5px; }
 }
 @media (max-width: 350px) {
-  .version-switch > * { padding-inline: 4px; }
   .app-shell .app-header { column-gap: 4px; padding-inline: 5px; }
   .app-shell .export-btn { padding-inline: 6px; }
 }

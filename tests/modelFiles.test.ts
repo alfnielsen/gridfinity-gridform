@@ -10,7 +10,7 @@ import { parseModel } from "../src/importModel";
 import { recordChanges, restoreRevision } from "../src/history";
 import {
   copyModel, defaultModelName, deleteModel, importModel, libraryModels, loadWorkspace, newModel, openModel,
-  otherVersionModels, recentModels, savedModels, saveModel, tryOtherVersionModel, uniqueName,
+  archivedModels, recentModels, savedModels, saveModel, recoverModel, uniqueName,
 } from "../src/projectStorage";
 
 test("JSON preserves presets, suppressed features, sketch images and parameter bindings", () => {
@@ -166,18 +166,19 @@ test("model library migrates a single project, isolates undo, and deletes only t
     expect((await loadWorkspace()).blank).toBe(true);
   }));
 
-test("trying a preview model creates an independent copy without changing either original", () =>
+test("recovering an archived model creates an independent copy without changing either original", () =>
   withStorage(async data => {
     const local = newModel("Rack");
     await saveModel(local);
+    expect(archivedModels()).toEqual([]);
     const key = "gridform.preview.model.v1." + local.id;
     const file = modelFile("Rack", initialProject(), "2026-01-02T00:00:00Z", ["tools"]);
     file.project.presets.grid.cols = 7;
     const source = JSON.stringify(file);
     data.set(key, source);
     expect(savedModels()).toEqual([{ name: "Rack", id: local.id, thumbnailKey: previewKey(local.history.entries[0].value) }]);
-    expect(otherVersionModels()[0]).toMatchObject({ name: "Rack", dimensions: { cols: 7 } });
-    const copy = await tryOtherVersionModel(local.id);
+    expect(archivedModels()[0]).toMatchObject({ name: "Rack", dimensions: { cols: 7 } });
+    const copy = await recoverModel(local.id);
     expect(copy).toMatchObject({ name: "Rack (2)", tags: ["tools"], timestamp: file.timestamp });
     expect(copy.id).not.toBe(local.id);
     expect(copy.history.entries[0].value.presets.grid.cols).toBe(7);
@@ -187,11 +188,11 @@ test("trying a preview model creates an independent copy without changing either
     expect(data.get(key)).toBe(source);
     expect((await openModel(local.id)).history).toEqual(local.history);
     data.set(key, JSON.stringify({ ...file, version: 2 }));
-    await expect(tryOtherVersionModel(local.id)).rejects.toThrow("original is unchanged");
+    await expect(recoverModel(local.id)).rejects.toThrow("original is unchanged");
     expect(savedModels()).toHaveLength(1);
   }));
 
-test("trying a history-only model imports the selected revision without the other version’s undo stack", () =>
+test("recovering a history-only model imports just the selected revision", () =>
   withStorage(async data => {
     const source = newModel("Photo");
     const project = initialProject();
@@ -199,7 +200,7 @@ test("trying a history-only model imports the selected revision without the othe
     source.history = recordChanges(source.history, [{ label: "Switch", value: project }]);
     data.set("gridform.preview.model.v1.photo", JSON.stringify({ name: source.name }));
     data.set("gridform.preview.history.pending.v1.photo", JSON.stringify(source.history));
-    const copy = await tryOtherVersionModel("photo");
+    const copy = await recoverModel("photo");
     expect(copy.history.entries).toHaveLength(1);
     expect(copy.history.entries[0].value.mode).toBe("custom");
     expect(savedModels()).toHaveLength(0);

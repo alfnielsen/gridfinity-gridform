@@ -57,8 +57,7 @@
 }
 .library-heading select { width: 92px; }
 .library-heading label:has(select) { cursor: pointer; }
-.library .version-copy { margin-top: 10px; }
-.library p button, .library .version-copy a {
+.library p button {
   text-decoration: underline;
   font-weight: 600;
   color: #2f6960;
@@ -239,9 +238,6 @@
   #recent .card-details { flex-direction: row; align-items: center; justify-content: space-between; }
   #recent .card-details small { white-space: nowrap; }
   #recent .card-preview { min-height: 60px; }
-}
-@media (max-width: 530px) {
-  .library .app-header:has(.version-switch) .brand span { display: none; }
 }
 @media (max-width: 395px) {
   .library .app-header { padding-inline: 8px; gap: 6px; }

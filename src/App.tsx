@@ -37,7 +37,7 @@ import {
   deleteShortcut,
 } from "./history";
 import { newModel, type Model } from "./projectStorage";
-import { MainNavigation, VersionSwitch, type StartView } from "./Brand";
+import { MainNavigation, type StartView } from "./Brand";
 import { ModuleButtons } from "./ModuleButtons";
 import { ExportMenu, formatName, type ExportFormat } from "./ExportMenu";
 import { downloadModel } from "./modelFile";
@@ -1055,7 +1055,6 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
               onExportJson={() => downloadModel(metadata.name, project, model.timestamp, metadata.tags)}
             />
           </div>
-          <VersionSwitch canSwitchVersion={canLeaveEditor} />
         </div>
       </header>
       {partStatus && <div className="export-notes" role="status">{partStatus}</div>}
