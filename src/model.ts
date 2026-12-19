@@ -208,6 +208,16 @@ export function initialProject(): Project {
 }
 export const uid = () => crypto.randomUUID();
 export const round = (n: number) => Number(n.toFixed(2));
+
+// Use the finished envelope so offsets, clearances and projecting features
+// are reflected in the dimensions alongside the nominal cell counts.
+export function modelSize([lo, hi]: ModelMesh["bounds"]): Vec {
+  return [round(hi[0] - lo[0]), round(hi[1] - lo[1]), round(hi[2] - lo[2])];
+}
+
+export function footprintLabel([width, depth]: Vec) {
+  return width + " × " + depth + " mm";
+}
 export function polygonPoints(e: Extract<Entity, { kind: "polygon" }>): Pt[] {
   return Array.from({ length: e.sides }, (_, i) => [
     e.x + e.radius * Math.cos(rad(e.angle) + (i * 2 * Math.PI) / e.sides),

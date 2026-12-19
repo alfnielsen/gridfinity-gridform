@@ -7,6 +7,10 @@ import {
   type DimensionProps,
 } from "./DimensionHandles";
 import * as T from "three";
+import { dispose, referenceLayer, type LayoutContext } from "./layoutObjects";
+import type { Instance } from "./layoutPlacement";
+import { layoutDrag } from "./layoutDrag";
+import { surfaceGeometry } from "./surfaceGeometry";
 import { createFeaturePicker, featureHighlight } from "./featureHighlight";
 import { featureFrame, type FeatureView } from "./featureView";
 import type { MenuAnchor } from "./FeatureMenu";
@@ -21,6 +25,8 @@ import {
   Focus,
   Scan,
   Grid2X2,
+  Layers3,
+  Move,
   Hand,
   Maximize,
   Minus,
@@ -35,7 +41,6 @@ import {
   clearOpacity,
   paneColor,
   transparentColor,
-  type SurfaceMesh,
   type DisplayMesh,
   round,
   type EdgeRef,
@@ -58,6 +63,10 @@ export type Selection =
     }
   | { point: Vec; edge: EdgeRef; group: EdgeRef[] };
 type Props = DimensionProps & {
+  layoutContext?: LayoutContext;
+  placements?: Instance[];
+  onMove?: (items: Instance[]) => void;
+  finishMove: () => void;
   adjusting: boolean;
   probes: Probe[];
   section: Section | null;
@@ -143,13 +152,6 @@ function renderThumbnail(renderer: T.WebGLRenderer, model: T.Group, lights: T.Li
   return canvas.toDataURL("image/webp", 0.86);
 }
 
-function surfaceGeometry(mesh: SurfaceMesh) {
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(mesh.vertices, 3));
-  g.setAttribute("normal", new T.Float32BufferAttribute(mesh.normals, 3));
-  g.setIndex(mesh.triangles);
-  return g;
-}
 function createView(
   host: HTMLDivElement,
   overlay: SVGSVGElement,
@@ -538,12 +540,16 @@ function createView(
     renderer.setSize(width, height);
     render();
   }
-  function fit(changeView?: string, keepDirection = false) {
+  let referenceContext: LayoutContext | undefined;
+  let reference: ReturnType<typeof referenceLayer> | undefined;
+  let wide = false;
+  function fit(changeView?: string, keepDirection = false, fitLayout = wide) {
+    wide = fitLayout;
     if (changeView) view = changeView;
     if (!data) return;
-    const [lo, hi] = data.bounds,
-      center = vec(lo).add(vec(hi)).multiplyScalar(0.5);
-    const size = vec(hi).sub(vec(lo));
+    const bounds = wide && reference ? reference.bounds : new T.Box3(vec(data.bounds[0]), vec(data.bounds[1]));
+    const center = bounds.getCenter(new T.Vector3());
+    const size = bounds.getSize(new T.Vector3());
     span =
       Math.max(size.x + size.y * 0.55, size.y + size.x * 0.55, size.z * 1.6) *
       1.18;
@@ -585,6 +591,7 @@ function createView(
     }
     detail = next;
     model.visible = !detail?.isolated;
+    if (reference) reference.group.visible = !detail?.isolated;
     solo.visible = !!detail?.isolated && !!detail.region.positions.length;
     soloEdges.visible = !!detail?.isolated;
     if (detail?.isolated) {
@@ -1007,6 +1014,52 @@ function createView(
       render();
     },
     fit,
+    layout(next?: LayoutContext, positions?: Instance[]) {
+      const changed = next !== referenceContext;
+      if (changed) {
+        if (reference) dispose(reference.group);
+        referenceContext = next;
+        reference = next ? referenceLayer(next) : undefined;
+        if (reference) scene.add(reference.group);
+        floor.visible = !reference;
+      }
+      if (reference && next) {
+        const items = positions ?? next.layout.items;
+        const previousOrigin = reference.group.position.clone();
+        reference.update(items);
+        // Keep the drawer still on screen when the edited solid becomes
+        // the local origin again after a drag, undo or redo.
+        if (!changed && !detail) {
+          const delta = reference.group.position.clone().sub(previousOrigin);
+          camera.position.add(delta);
+          controls.target.add(delta);
+          controls.update();
+        }
+        reference.group.visible = !detail?.isolated;
+        grid.position.z = reference.group.position.z - 0.42;
+      } else grid.position.z = -0.42;
+      if (changed) fit(undefined, true, !!reference);
+      else if (reference) render();
+    },
+    moveModule(items: Instance[], commit: (items: Instance[]) => void, hint: (message: string) => void) {
+      const layer = reference;
+      const active = items.find(m => m.id === referenceContext?.item.id);
+      if (!active || !layer || !referenceContext) return;
+      clearPoint();
+      hideHighlight();
+      const drag = layoutDrag(canvas, camera, controls,
+        { items, surface: referenceContext.layout.surface, move: commit },
+        m => m === active ? model : undefined,
+        (next, invalid) => {
+          const moved = next.find(m => m.id === active.id)!;
+          model.position.set(moved.x - active.x, moved.y - active.y, moved.z - active.z)
+            .applyQuaternion(layer.group.quaternion);
+          plastic.emissive.set(invalid ? "#92130c" : "#000000");
+          layer.update(next, active);
+          render();
+        }, hint, active);
+      return drag.dispose;
+    },
     grid(v: boolean) {
       grid.visible = v;
       render();
@@ -1041,6 +1094,10 @@ function createView(
   };
 }
 export function Viewport({
+  layoutContext,
+  placements,
+  onMove,
+  finishMove,
   dimensions,
   onDimension,
   cancelDimension,
@@ -1080,8 +1137,10 @@ export function Viewport({
     host = useRef<HTMLDivElement>(null),
     overlay = useRef<SVGSVGElement>(null),
     engine = useRef<ReturnType<typeof createView> | null>(null),
-    cb = useRef({ onPick, onPoint, onFeature, onContext });
-  cb.current = { onPick, onPoint, onFeature, onContext };
+    cb = useRef({ onPick, onPoint, onFeature, onContext, onMove });
+  cb.current = { onPick, onPoint, onFeature, onContext, onMove };
+  const moving = !!onMove;
+  const [moveHint, setMoveHint] = useState("");
   const [grid, showGrid] = useState(true),
     [dims, showDims] = useState(true),
     [pan, setPan] = useState(false),
@@ -1105,8 +1164,16 @@ export function Viewport({
     return () => engine.current?.dispose();
   }, []);
   useEffect(() => {
+    engine.current?.layout(layoutContext, placements);
+  }, [layoutContext, placements]);
+  useEffect(() => {
     if (mesh) engine.current?.mesh(mesh, adjusting, finishPreview);
   }, [mesh, finishPreview]);
+  useEffect(() => {
+    if (!moving || !placements || !layoutContext) return;
+    setMoveHint("");
+    return engine.current?.moveModule(placements, items => cb.current.onMove?.(items), setMoveHint);
+  }, [moving, placements, layoutContext]);
   const captured = useRef<string>(undefined);
   useEffect(() => {
     if (!mesh || !thumbnailKey || finishPreview || captured.current === thumbnailKey) return;
@@ -1125,6 +1192,7 @@ export function Viewport({
     engine.current?.inspect(inspect || pick === "push" ? project : null);
   }, [mesh, project, inspect, pick]);
   useEffect(() => engine.current?.measure(probes), [probes]);
+  useEffect(() => engine.current?.dimensions(dims && !moving), [dims, moving]);
   useEffect(() => engine.current?.section(section), [section, mesh]);
   useEffect(() => {
     if (engine.current) setView(engine.current.showDetail(detail, adjusting));
@@ -1150,7 +1218,7 @@ export function Viewport({
       >
         <svg className="dimensions" ref={overlay} />
       </div>
-      {dims && !gpu && mesh && (dimensions.length > 0 || adjusting) && (
+      {dims && !moving && !gpu && mesh && (dimensions.length > 0 || adjusting) && (
         <DimensionHandles
           ref={handleLayer}
           projection={() => engine.current?.projection()}
@@ -1162,6 +1230,11 @@ export function Viewport({
         />
       )}
       {tools}
+      {moving && <div className="layout-hint move-hint">
+        <Move size={16} />
+        <span role="status">{moveHint || "Drag the module to move it"}</span>
+        <button onClick={finishMove}>Done</button>
+      </div>}
       <div className="view-head" inert={adjusting}>
         <div className="view-meta">
           <span className="eyebrow">
@@ -1272,10 +1345,14 @@ export function Viewport({
         <button
           title={detail ? "Fit feature" : "Fit model"}
           aria-label={detail ? "Fit feature" : "Fit model"}
-          onClick={() => engine.current?.fit(view)}
+          onClick={() => engine.current?.fit(view, false, false)}
         >
           <Expand />
         </button>
+        {layoutContext && !detail &&
+          <button title="Fit layout" aria-label="Fit layout" onClick={() => engine.current?.fit(view, false, true)}>
+            <Layers3 />
+          </button>}
         <i />
         <button
           title="Toggle grid"
@@ -1289,13 +1366,11 @@ export function Viewport({
           <Grid2X2 />
         </button>
         <button
+          disabled={moving}
           title="Toggle dimensions"
           aria-label="Toggle dimensions"
-          aria-pressed={dims}
-          onClick={() => {
-            showDims(!dims);
-            engine.current?.dimensions(!dims);
-          }}
+          aria-pressed={dims && !moving}
+          onClick={() => showDims(!dims)}
         >
           <Ruler />
         </button>

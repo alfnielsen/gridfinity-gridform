@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="340" viewBox="0 0 1080 340" role="img" aria-labelledby="title description">
+  <title id="title">Rotating and stacking a Gridfinity box in Layout</title>
+  <desc id="description">Top views of a six by four grid split between rows two and three. An orange four by two box turns clockwise to span both grids, then slides left to sit across two square boxes.</desc>
+  <defs>
+    <pattern id="cells" width="48" height="48" patternUnits="userSpaceOnUse">
+      <rect width="48" height="48" fill="#617d79"/>
+      <rect x="3" y="3" width="42" height="42" rx="5" fill="#f3efdf" stroke="#394f49"/>
+    </pattern>
+    <g id="drawer">
+      <rect x="-7" y="-7" width="302" height="206" rx="8" fill="#d9e2da" stroke="#9eafa5"/>
+      <rect width="288" height="192" rx="6" fill="url(#cells)"/>
+      <path d="M0 96H288" stroke="#243d37" stroke-width="2"/>
+    </g>
+    <g id="square">
+      <rect x="1" y="1" width="94" height="94" rx="7" fill="#508f88" stroke="#17534c" stroke-width="2"/>
+      <rect x="6" y="6" width="84" height="84" rx="4" fill="#b5ded4" stroke="#34736d"/>
+    </g>
+    <g id="base">
+      <use href="#drawer"/>
+      <use href="#square"/>
+      <use href="#square" y="96"/>
+    </g>
+    <g id="box" stroke="#a5471e">
+      <rect x="1" y="1" width="190" height="94" rx="7" fill="#ed813e" stroke-width="2"/>
+      <rect x="6" y="6" width="180" height="84" rx="4" fill="#ffbc86"/>
+    </g>
+    <g id="upright">
+      <use href="#box" transform="translate(96 0) rotate(90)"/>
+      <path d="M7 96H89" stroke="#873c19" stroke-width="2" stroke-dasharray="6 4"/>
+    </g>
+  </defs>
+  <rect width="1080" height="340" rx="14" fill="#f9faf5"/>
+  <g font-family="Barlow, system-ui, sans-serif" text-anchor="middle" fill="#242e29">
+    <g font-size="21" font-weight="600">
+      <text x="180" y="36">1. Place a 4 × 2 box</text>
+      <text x="540" y="36">2. Rotate 90°</text>
+      <text x="900" y="36">3. Stack on both boxes</text>
+    </g>
+    <g transform="translate(36 66)">
+      <use href="#base"/>
+      <use href="#box" x="96" y="96"/>
+      <use href="#base" x="360"/>
+      <use href="#upright" x="504"/>
+      <use href="#base" x="720"/>
+      <use href="#upright" x="720" opacity=".85"/>
+      <path d="M904 96H836m12-12-12 12 12 12" fill="none" stroke="#203b37" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    </g>
+    <g font-size="17" fill="#47594e">
+      <text x="180" y="305">167.5 × 83.5 mm</text>
+      <text x="540" y="305">83.5 × 167.5 mm</text>
+      <text x="900" y="305">Two level 2 × 2 rims</text>
+    </g>
+  </g>
+</svg>

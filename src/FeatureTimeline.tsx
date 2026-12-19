@@ -117,6 +117,7 @@ export function timelineItems(doc: Project, draft?: Step): TimelineItem[] {
 
 type Props = {
   items: TimelineItem[];
+  footprint?: string;
   active: string;
   children?: ReactNode;
   collapsed?: boolean;
@@ -137,6 +138,7 @@ type Props = {
 
 export function FeatureTimeline({
   items,
+  footprint,
   active,
   children,
   collapsed,
@@ -402,7 +404,12 @@ export function FeatureTimeline({
                   </span>
                   <span className="node-label">
                     <b>{item.title}</b>
-                    <small>{item.detail}</small>
+                    {item.id === "base" && footprint ? (
+                      <small className="base-size">
+                        <span>{item.detail}</span>
+                        <span>{footprint}</span>
+                      </small>
+                    ) : <small>{item.detail}</small>}
                   </span>
                   {expanded ? (
                     <ChevronDown size={16} />

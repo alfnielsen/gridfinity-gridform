@@ -3,13 +3,14 @@ import type { Mode } from "./model";
 export const typeNames = { grid: "Base grid", box: "Box", custom: "Cut-out" } satisfies Record<Mode, string>;
 
 type Props = {
-  mode?: Mode;
+  mode?: Mode | "layout";
+  onLayout: () => void;
   onSelect: (mode: Mode) => void;
   disabled?: boolean;
   inert?: boolean;
 };
 
-export function ModuleButtons({ mode, onSelect, disabled, inert }: Props) {
+export function ModuleButtons({ mode, onSelect, onLayout, disabled, inert }: Props) {
   return (
     <div className="module-list" role="group" aria-label="Module type" inert={inert}>
       {(["grid", "box", "custom"] as const).map(type => (
@@ -24,11 +25,15 @@ export function ModuleButtons({ mode, onSelect, disabled, inert }: Props) {
           {typeNames[type]}
         </button>
       ))}
+      <button disabled={disabled} aria-pressed={mode === "layout"} onClick={() => onLayout()}>
+        <ModuleIcon mode="layout" />
+        Layout
+      </button>
     </div>
   );
 }
 
-function ModuleIcon({ mode }: { mode: Mode }) {
+export function ModuleIcon({ mode }: { mode: Mode | "layout" }) {
   const pt = (x: number, y: number, z: number) =>
     [33 + x * 10 - y * 10, 19 + x * 5 + y * 5 - z * 9].join(",");
   const poly = (points: number[][], color: string) => (
@@ -40,7 +45,15 @@ function ModuleIcon({ mode }: { mode: Mode }) {
   return (
     <svg viewBox="0 0 66 40" className="module-icon" aria-hidden="true">
       <g stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round">
-        {mode === "grid" ? (
+        {mode === "layout" ? (
+          [[-1.3, -1.3, 0.9], [0.08, -1.3, 0.55], [-1.3, 0.08, 0.55], [0.08, 0.08, 0.18]].map(([x, y, z]) => (
+            <g key={x + "," + y}>
+              {poly([[x,y,z], [x+1.22,y,z], [x+1.22,y+1.22,z], [x,y+1.22,z]], "var(--tile-top)")}
+              {poly([[x,y+1.22,z], [x+1.22,y+1.22,z], [x+1.22,y+1.22,-0.36], [x,y+1.22,-0.36]], "var(--tile-side)")}
+              {poly([[x+1.22,y,z], [x+1.22,y+1.22,z], [x+1.22,y+1.22,-0.36], [x+1.22,y,-0.36]], "var(--tile-top)")}
+            </g>
+          ))
+        ) : mode === "grid" ? (
           [
             [-1.3, -1.3],
             [0, -1.3],

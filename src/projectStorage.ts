@@ -1,3 +1,4 @@
+import type { LayoutWorkspace } from "./layoutPlacement";
 import { parseHistory, serializeHistory, startHistory, type ChangeHistory } from "./history";
 import { initialProject, titles, uid, type Mode, type Project } from "./model";
 import { parseModel, validateModel } from "./importModel";
@@ -341,4 +342,35 @@ export async function deleteModel(id: string) {
   // An empty active key distinguishes an emptied library from a first upgrade.
   if (localStorage.getItem(activeKey) === id) localStorage.setItem(activeKey, "");
   await writeHistory(id);
+}
+
+// An array key keeps layout snapshots separate from model histories and
+// thumbnails. Large custom designs can include embedded sketch images.
+const layoutsKey = ["layouts", 1];
+const fallbackKey = "gridform.layouts.v1";
+
+export async function readLayouts(): Promise<LayoutWorkspace | undefined> {
+  const json = localStorage.getItem(fallbackKey);
+  if (json) return JSON.parse(json);
+  if (!database) return;
+  const request = database.transaction("project").objectStore("project").get(layoutsKey);
+  return new Promise<LayoutWorkspace | undefined>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function writeLayouts(value: LayoutWorkspace) {
+  try {
+    if (!database) throw Error("Storage unavailable");
+    const tx = database.transaction("project", "readwrite");
+    tx.objectStore("project").put(value, layoutsKey);
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    localStorage.removeItem(fallbackKey);
+  } catch {
+    localStorage.setItem(fallbackKey, JSON.stringify(value));
+  }
 }

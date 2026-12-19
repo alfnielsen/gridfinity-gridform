@@ -10,11 +10,15 @@ import {
   DraftingCompass,
   Layers3,
   Minus,
+  Move,
   Plus,
   Ruler,
   Square,
   X,
 } from "lucide-react";
+import type { LayoutContext } from "./layoutObjects";
+import { outside, moveBlocker, type Instance } from "./layoutPlacement";
+import { previewPlacement, recordMove } from "./layoutEditHistory";
 import { Viewport, type Pick, type Selection } from "./Viewport";
 import { PartControls, PartsOverview, StockFields } from "./PartControls";
 import { ImportedFields, useReference } from "./ImportedFields";
@@ -77,6 +81,8 @@ import {
   textAlignments,
   textMaterial,
   maxSurfaceOffset,
+  modelSize,
+  footprintLabel,
   round,
   stepsFor, withSteps, dot, stepName,
   titles,
@@ -144,12 +150,14 @@ function RepoBadge() {
 function Counter({
   label,
   value,
+  mm,
   min = 1,
   max = 12,
   onChange,
 }: {
   label: string;
   value: number;
+  mm?: number;
   min?: number;
   max?: number;
   onChange: (v: number) => void;
@@ -158,7 +166,10 @@ function Counter({
     onChange(Math.max(min, Math.min(max, Math.round(v))));
   return (
     <div className="counter">
-      <span>{label} <Help topic={label === "Columns" ? "columns" : label === "Rows" ? "rows" : "units"} /></span>
+      <span>
+        <span>{label} <Help topic={label === "Columns" ? "columns" : label === "Rows" ? "rows" : "units"} /></span>
+        {mm !== undefined && <small>{mm} mm</small>}
+      </span>
       <div>
         <button
           aria-label={"Decrease " + label}
@@ -246,6 +257,14 @@ const settingNames: Record<keyof Params, string> = {
   surfaceOffset: "Surface offset",
 };
 type AppProps = {
+  layoutEdit?: {
+    context: LayoutContext;
+    inPlace: boolean;
+    toggle: () => void;
+    cancel: () => void;
+    apply: (items: Instance[], mesh: ModelMesh) => void;
+  };
+  onLayout: (current: Model) => void;
   model: Model;
   onNavigate: (view: StartView) => void;
   onOpen: (model: Model) => void;
@@ -264,7 +283,7 @@ export function App(props: AppProps) {
     metadata={metadata} selectedPart={selected} selectPart={select} />;
 }
 
-function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, selectedPart, selectPart }: AppProps & {
+function BodyEditor({ model, onOpen, onNavigate, onLayout, layoutEdit, history, setHistory, metadata, selectedPart, selectPart }: AppProps & {
   history: Model["history"];
   setHistory: React.Dispatch<React.SetStateAction<Model["history"]>>;
   metadata: ReturnType<typeof useModelMetadata>;
@@ -278,6 +297,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
   function commit(changes: Revision<Project>[]) {
     setHistory(h => recordBodyChanges(h, selectedPart ?? "", changes));
   }
+  const [moving, setMoving] = useState(false);
   const [through, setThrough] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
@@ -651,6 +671,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
         return;
       }
       if (e.key === "Escape") {
+        if (moving) return setMoving(false);
         if (sketch) return;
         if (help) return setHelp(false);
         if (menu) return setMenu(null);
@@ -812,10 +833,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     setSketch(null);
   }
   const editing = operations.some((s) => s.id === (sketch?.id || feature?.id));
-  const size =
-    ready && mesh
-      ? mesh.bounds[1].map((n, i) => round(n - mesh.bounds[0][i]))
-      : null;
+  const size = ready && mesh ? modelSize(mesh.bounds) : null;
+  const footprint = size && !overview && !doc.stock ? footprintLabel(size) : undefined;
   function usableProfile(s: Sketch) {
     if (ready && mesh?.features?.profiles[s.id]?.length) return true;
     const source = (ready && mesh?.resolvedSketches?.[s.id]) || s;
@@ -1017,16 +1036,70 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
     if (destination === "new") onOpen(newModel(undefined, { ...initialProject(), mode }));
     else onNavigate(destination);
   }
+  function openLayout() {
+    if (!canLeaveEditor()) return;
+    onLayout({ ...model, history, name: metadata.name, tags: metadata.tags,
+      autoName: metadata.customName === null, blank: saveStatus === "New model" });
+  }
   const modelDisabled = pending || !!pick || !!exporting || rolling || !!direct;
+  const context = layoutEdit?.context;
+  const placement = useMemo(() => {
+    if (!context || !mesh) return;
+    return previewPlacement(history, context.layout, context.item, doc, mesh.bounds);
+  }, [context, doc, mesh, history]);
+  const editingItem = placement?.items.find(m => m.id === context?.item.id);
+  const moveLock = useMemo(() => {
+    if (!placement || !editingItem) return;
+    return moveBlocker(placement.items, editingItem);
+  }, [placement, editingItem]);
+  const canMove = !!layoutEdit?.inPlace && ready && !modelDisabled && !panel && !sketch && !moveLock;
+  const moveActive = moving && canMove;
+  function moveModule(items: Instance[]) {
+    const next = items.find(m => m.id === editingItem?.id);
+    if (!next || !editingItem || (next.x === editingItem.x && next.y === editingItem.y &&
+        next.z === editingItem.z && JSON.stringify(next.support) === JSON.stringify(editingItem.support))) return;
+    setHistory(h => recordMove(h, items));
+  }
   const toolProps:React.ComponentProps<typeof ModelTools>={choose:chooseTool,canPattern,disabled:!!direct || !!sketch || pending || rolling || busy,
     active:panel??(pick==="push"?"push":undefined)};
   return (
     <HelpProvider>
     <div className={sketch ? "app-shell sketching" : "app-shell"}>
-      <header className="app-header" inert={modalOpen || !!direct}>
-        <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} />
-        {!overview && !doc.stock &&
-          <ModuleButtons mode={mode} onSelect={switchMode} disabled={pending} inert={!!sketch} />}
+      <header className={layoutEdit ? "app-header module-edit-header" : "app-header"} inert={modalOpen || !!direct}>
+        {layoutEdit ? <>
+          <div className="module-edit-title">
+            <Layers3 size={20} />
+            <span>{layoutEdit.context.layout.name}</span>
+            <strong>{model.name}</strong>
+          </div>
+          <div className="module-edit-actions" inert={!!sketch}>
+            <button aria-pressed={layoutEdit.inPlace} onClick={() => { setMoving(false); layoutEdit.toggle(); }}>
+              <Layers3 size={16} />Edit in place
+            </button>
+            {layoutEdit.inPlace && <button aria-pressed={moveActive} disabled={!canMove}
+              title={moveLock ?? "Move module in layout"}
+              onClick={() => {
+                if (!moving) {
+                  setView(null);
+                  setPointed(null);
+                  setHovered(null);
+                  if (workbench.current) workbench.current.scrollTop = 0;
+                }
+                setMoving(!moving);
+              }}>
+              <Move size={16} />Move
+            </button>}
+            <button onClick={() => { if (canLeaveEditor()) layoutEdit.cancel(); }}>Cancel</button>
+            <button className="action" disabled={modelDisabled || !ready || !placement || pickingFinish}
+              onClick={() => { if (placement && mesh) layoutEdit.apply(placement.items, mesh); }}>
+              <Check size={16} />Apply to layout
+            </button>
+          </div>
+        </> : <>
+          <MainNavigation onNavigate={leaveEditor} onNew={() => leaveEditor("new")} />
+          {!overview && !doc.stock &&
+            <ModuleButtons mode={mode} onSelect={switchMode} onLayout={openLayout} disabled={pending} inert={!!sketch} />}
+        </>}
         <div className="header-actions">
           <div className="editor-controls" inert={!!sketch}>
             {featureHistory && (!editing || featureHistory.entries.length > 1) ? (
@@ -1057,6 +1130,12 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
           </div>
         </div>
       </header>
+      {context && ready && placement && !!placement.moved.length &&
+        <div className="export-notes" role="status">
+          {placement.moved.join(", ")} will move to the surface because the original placement no longer fits.
+        </div>}
+      {context && ready && editingItem && outside(editingItem, context.layout.surface) &&
+        <div className="export-notes" role="status">This module extends beyond the drawer.</div>}
       {partStatus && <div className="export-notes" role="status">{partStatus}</div>}
       {partError && <div className="export-notes" role="alert">
         <div>{partError}</div>
@@ -1069,8 +1148,9 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
         </div>
       )}
       <main ref={workbench} className="workbench" inert={modalOpen}>
-        <aside inert={!!direct} className="inspector" ref={inspector} aria-label="Feature settings">
-          <ModelControls
+        <aside inert={!!direct} className="inspector" ref={inspector} aria-label="Feature settings"
+          onPointerDownCapture={moving ? () => setMoving(false) : undefined}>
+          {!layoutEdit && <ModelControls
             metadata={metadata}
             model={model}
             history={history}
@@ -1080,8 +1160,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             onSwitching={setSwitching}
             hidden={!!panel || !!sketch}
             disabled={modelDisabled}
-          />
-          {!panel && !sketch && <PartControls onImportPart={addParts} project={project} selected={selectedPart}
+          />}
+          {!layoutEdit && !panel && !sketch && <PartControls onImportPart={addParts} project={project} selected={selectedPart}
             select={selectPart} disabled={modelDisabled}
             change={(parts, label) => setHistory(h => recordChanges(h, [{ label, value: { ...project, parts } }]))} />}
           {overview ? <PartsOverview project={project} select={selectPart} disabled={modelDisabled} layout={ready ? mesh?.layout : undefined} /> : panel && ActiveIcon ? (
@@ -1115,6 +1195,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             <FeatureTimeline
               key={mode}
               items={items}
+              footprint={footprint}
               active={active}
               collapsed={collapsed}
               onSelect={toggleItem}
@@ -1167,11 +1248,13 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                       <Counter
                         label="Columns"
                         value={p.cols}
+                        mm={size?.[0]}
                         onChange={(cols) => patch({ cols })}
                       />
                       <Counter
                         label="Rows"
                         value={p.rows}
+                        mm={size?.[1]}
                         onChange={(rows) => patch({ rows })}
                       />
                     </div>
@@ -1188,7 +1271,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
                           max={24}
                           onChange={(units) => patch({ units })}
                         />
-                        <span>1 unit = 7 mm</span>
+                        <span>{size && <strong>{size[2]} mm high</strong>}1 unit = 7 mm</span>
                       </div>
                     )}
                   </div>
@@ -1964,7 +2047,11 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
         </aside>
         <div className="workspace">
           <Viewport
-            tools={!overview && !meshOnly && !sketch&&<ModelTools {...toolProps}/>}
+            layoutContext={layoutEdit?.inPlace ? context : undefined}
+            placements={placement?.items}
+            onMove={moveActive ? moveModule : undefined}
+            finishMove={() => setMoving(false)}
+            tools={!moveActive && !overview && !meshOnly && !sketch&&<ModelTools {...toolProps}/>}
             probes={probes} section={section} measuring={panel==="measure"}
             dimensions={dimensions}
             onDimension={pickingFinish ? (_, n, commit) => {
@@ -1975,12 +2062,12 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             adjusting={!!direct}
             validating={!!direct?.commit}
             mesh={reference.view}
-            thumbnailKey={ready && displayed === doc && !direct && !part && !linked.error
+            thumbnailKey={!layoutEdit && ready && displayed === doc && !direct && !part && !linked.error
               ? metadata.thumbnailKey : undefined}
             onThumbnail={metadata.setImage}
             finishPreview={live.mesh ?? (busy ? appliedPreview : undefined)}
             project={displayed}
-            inspect={overview ? ready && !exporting : canInspect}
+            inspect={overview ? ready && !exporting : !moveActive && canInspect}
             detail={detail}
             detailTitle={panelTitle}
             onShowAll={() => setView(null)}
@@ -1988,8 +2075,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             pointedTitle={overview && pointed !== null ? mesh?.layout?.[Number(pointed)]?.name : pointedItem?.title}
             onPoint={setPointed}
             onFeature={selectGeometry}
-            sketchPreview={sketchPreview}
-            featureId={overview ? pointed : !meshOnly && ready && !pick && !sketch && !pending ? highlightId : null}
+            sketchPreview={moveActive ? null : sketchPreview}
+            featureId={overview ? pointed : !moveActive && !meshOnly && ready && !pick && !sketch && !pending ? highlightId : null}
             pick={ready && exact ? pick : null}
             chain={pickingFinish ? chain : "off"}
             selectedEdges={selectedEdges}
@@ -1999,7 +2086,8 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
             error={error || live.error || ""}
             title={overview ? "All parts" : part?.name || p.baseName || (doc.stock ? stockNames[doc.stock.kind] : titles[mode])}
             subtitle={overview ? (project.parts!.length + 1) + " parts · spaced for viewing" :
-              doc.stock ? stockNames[doc.stock.kind] + " · mm" : `${p.cols} × ${p.rows} cells${mode === "grid" ? "" : "  /  " + p.units + " height units"}`}
+              doc.stock ? stockNames[doc.stock.kind] + " · mm" :
+              `${p.cols} × ${p.rows} cells${mode === "grid" ? "" : " · " + p.units + "U"}${footprint ? " · " + footprint : ""}`}
           />
           {sketch && (
             <Suspense fallback={<div className="sketch-loading" role="status">Opening sketch…</div>}>
@@ -2046,7 +2134,7 @@ function BodyEditor({ model, onOpen, onNavigate, history, setHistory, metadata, 
         {!direct && !sketch && !pending && !rolling && (
           <span className="save-status">
             {saveStatus === "Saved locally" && <Check size={12} />}
-            {saveStatus}
+            {layoutEdit ? "Editing layout copy" : saveStatus}
           </span>
         )}
         <div className="model-stats push">

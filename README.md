@@ -21,7 +21,7 @@ https://img.shields.io/github/stars/alfnielsen/gridfinity-gridform?style=flat&lo
 
 **Export options** — For 3D printing, choose **STL** for a single mesh, **3MF** for multicolor prints or **STEP** if your slicer accepts CAD solids. To take the design further, export a **SolidCraft** (`.sc`) file and edit the sketches, parameters and feature history in SolidCraft.
 
-[Base grids](#base-grid-editor) · [Boxes](#box-editor) · [Cut-outs](#cut-out-editor) · [Sketches](#sketch-editor) · [Image calibration](#image-calibration) · [Library](#library) · [Make your first box](#make-your-first-box) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
+[Base grids](#base-grid-editor) · [Boxes](#box-editor) · [Cut-outs](#cut-out-editor) · [Layout](#layout) · [Sketches](#sketch-editor) · [Image calibration](#image-calibration) · [Library](#library) · [Make your first box](#make-your-first-box) · [Editor reference](#editor-reference) · [Run locally](#run-locally)
 
 ## Base grid editor
 
@@ -40,6 +40,54 @@ https://img.shields.io/github/stars/alfnielsen/gridfinity-gridform?style=flat&lo
 ![Cut-out editor showing a hex bit organizer with 21 hexagonal pockets cut 8 mm deep](docs/images/cut-out-editor.png)
 
 Open **Hex bit organizer** in the [Library](#library) to edit the sketch or change the pocket depth.
+
+## Layout
+
+![Layout editor showing a drawer with four split base grids, a six-compartment box stacked on a scoop bin and a divided box stacked on a deep bin](docs/images/layout-editor.jpg)
+
+Choose **Layout** beside **Cut-out** to check how grids, boxes and inserts fit together before printing. Use **New layout** to try another arrangement. Switch between layouts using the name above the module list. Gridform saves them locally in your browser.
+
+### Set up a drawer
+
+1. Open **Surface** and choose **Drawer**. Click **W**, **D** or **H** to enter the inside width, depth and height in millimeters. Press Enter or click away to save. Press Escape to cancel. Choose **Table** for an open surface or **None** to hide the background.
+2. Choose **Add module** and search by name or tag. You can use a standard module, a [Library](#library) template, a saved design or the current model. Each placement is an independent copy of the main body.
+3. Add a **Base grid**. Expand its row and choose **Edit** to set **Columns** and **Rows**. Choose **Apply to layout**. The module list shows the cell count and the actual footprint, including outer offsets or box clearances. A warning appears if a module extends beyond the drawer.
+4. Switch to **Top view** and drag the grid by a rail or an empty cell. It snaps flush to a nearby drawer edge or corner. **Lock** the grid once it fits.
+
+### Rotate and stack boxes
+
+![Top views of a 4 × 2 box turning 90° across a split grid and sliding onto two 2 × 2 boxes](docs/images/layout-rotation.svg)
+
+To try the arrangement above, start with a **6 × 4** grid (252 × 168 mm) and [split it](#split-a-base-grid) after row **2**. Clear the suggested column cut so you get two **6 × 2** grids.
+
+1. Place two **2 × 2** boxes along the left edge, one behind the other. Give both the same height and a **Stackable** top edge. Add a **4 × 2** box in the open space on the right.
+2. Select the long box and click **↻ 90°** in the bottom toolbar or the rotate icon in its expanded row. It turns clockwise to **2 × 4** and snaps across the grid seam. Its footprint changes from 167.5 × 83.5 mm to 83.5 × 167.5 mm. The original model stays unchanged.
+3. Drag the long box over the two square boxes. Release when the hint reads **On 2 boxes**. Expand the long box’s row to see which modules support it.
+
+Every cell under a box needs an aligned grid socket or a level stackable rim. If you see **Occupied**, release to cancel the move. Check that the supports are visible, their cells line up and their tops are at the same height. A box can span several grids or several rims, but cannot mix the two.
+
+Moving or rotating a support carries the modules above it. If a box bridges two supports, move it off the seam before moving either support separately. **Undo** reverses a move, rotation or split in one step.
+
+### Inspect and edit a module
+
+Click a module name to see its editing, rotation, duplication and removal controls. Four controls stay available when the row is collapsed.
+
+| Control | Effect |
+| --- | --- |
+| **Lock** | Prevents moving or rotating the module, including through a support beneath it. |
+| **Visible** | Shows or hides the module. A hidden module still occupies space. |
+| **Wireframe** | Switches between a solid body and its edges. |
+| **Transparent** | Lets you see through the body to check the fit underneath. |
+
+Choose **Edit** to work on one module alone. Choose **Edit in place** to see the rest of the layout transparently. You can switch between these views without losing changes. The editor uses the model’s original axes, so a rotated 4 × 2 box still has four columns and two rows. Use **Fit model** for a close view or **Fit layout** for the whole arrangement.
+
+In **Edit in place**, choose **Move**, drag the active module and choose **Done** to resume editing. **Apply to layout** saves the design and position together. If a module no longer fits, the editor warns you before moving it to free space. **Cancel** discards the edits. Export includes only the active module. Layout checks the model envelope and stacking profiles, so check custom protrusions and cut-outs before printing.
+
+### Split a base grid
+
+Expand an unlocked grid and choose **Split**. Select cuts after numbered columns or rows. The preview uses the grid’s original orientation, counting columns from the left and rows from the front. Check the sizes and quantities, then choose **Split grid**. Each piece becomes a separately editable module. Boxes can stay seated across the new seams.
+
+Outer offsets and walls stay on the perimeter. Floor openings and hardware follow their cells. Each piece gets its own corner feet if enabled. Linked dimensions become fixed values. Split the grid before adding sketches or solid operations.
 
 ## Sketch editor
 
@@ -134,6 +182,7 @@ Compare how **Pocket cut** and **Extrude** use the same sketch.
 
 ## Features
 
+- **[Plan a layout](#layout).** Size a drawer, split a base grid and try different box arrangements before printing.
 - **Adjust the fit in 3D.** Drag a teal arrow or click a measurement to enter an exact value. Measure gaps and use a section view to check the inside.
 - **Reuse a shape.** Draw one hole or slot, then repeat it in a row, a grid or a circle. Edit the original to update every copy.
 - **Revisit earlier choices.** Change a feature or temporarily turn it off in the timeline. Gridform saves each preset and its history in your browser.

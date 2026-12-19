@@ -7,6 +7,8 @@ import {
   defaultBottomRecess,
   defaultPartition,
   initialProject,
+  footprintLabel,
+  modelSize,
   transparentColor,
   type WallFeature,
 } from "../src/model";
@@ -22,6 +24,18 @@ beforeAll(async () => {
   const api = await init();
   api.setup();
   preview = previewBuilder(api);
+});
+
+test("cell labels use the measured footprint including an outer offset and box clearance", () => {
+  const { grid, box } = initialProject().presets;
+  grid.cols = 8;
+  grid.gridFeatures = [{
+    id: "offset", kind: "offset", fill: "solid", offsets: { ...grid.offsets, left: 6 },
+  }];
+  expect(footprintLabel(modelSize(preview(grid, "grid").bounds))).toBe("342 × 84 mm");
+  grid.gridFeatures[0].suppressed = true;
+  expect(footprintLabel(modelSize(preview(grid, "grid").bounds))).toBe("336 × 84 mm");
+  expect(footprintLabel(modelSize(preview(box, "box").bounds))).toBe("83.5 × 83.5 mm");
 });
 
 test("box preview reuses patterns across height edits and updates changed holes and footprints", () => {
