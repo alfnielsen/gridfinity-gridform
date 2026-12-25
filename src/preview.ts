@@ -156,6 +156,7 @@ export function previewBuilder(api: ManifoldToplevel) {
   const M = api.Manifold;
   const patterns = new Map<string, { key: string; shape: Manifold }>();
   return function preview(p: Params, mode: Mode, font?: Font): ModelMesh {
+    const looseLabel = p.labelStyle === "removable" || p.labelStyle === "clip";
     const temporary = new Set<Manifold>();
     function keep(shape: Manifold) {
       temporary.add(shape);
@@ -309,14 +310,14 @@ export function previewBuilder(api: ManifoldToplevel) {
           regions.unshift({ name: "Colored lettering", shape: keep(body.intersect(tool)), color: letteringColor(label) });
           return body;
         }
-        if (raised && (label.material || p.labelStyle === "removable"))
+        if (raised && (label.material || looseLabel))
           regions.unshift({ name: "Raised lettering", shape: this.cut(tool, body), color: letteringColor(label) });
         return raised ? this.fuse(body, tool) : this.cut(body, tool);
       },
     };
     try {
       let shape = presetSolid(p, mode, kernel);
-      if (mode !== "grid" && p.labelStyle === "removable" && !p.hideLabelInsert) {
+      if (mode !== "grid" && looseLabel && !p.hideLabelInsert) {
         const { insert } = boxInterior(p, mode);
         if (insert) {
           const plates = insert.slots.map(slot => {

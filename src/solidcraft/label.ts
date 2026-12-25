@@ -21,6 +21,26 @@ export function buildLabel(
   } = params;
   const p = project.presets[mode];
   const { wallThickness: t, ledge, cavityFloor, surfaceZ, topEdge, lettering, insert } = boxInterior(p, mode);
+  if (insert?.kind === "clip") {
+    const mm = (value: number) => Number(value.toFixed(8));
+    for (const { name, operation, from, to, path, seatSide } of insert.sections) {
+      const span = seatSide ? "binDepth/2" : "binWidth/2";
+      const at = ({ anchor, offset }: typeof from) =>
+        ["-" + span, "0", span][anchor + 1] + " + (" + mm(offset) + ")";
+      const section = new Profile();
+      const points = path.map(([u, z]) => section.point([u, z], {
+        x: seatSide ? seatSide + " * (binWidth/2 - " + mm(w / 2 - Math.abs(u)) + ")"
+          : "binDepth/2 - " + mm(d / 2 - u),
+        y: top + " - (" + mm(7 * p.units - z) + ")",
+      }));
+      points.forEach((a, i) => section.curve("line", { a, b: points[(i + 1) % points.length] }));
+      const sketch = design.feature("sketch", name + " profile", {
+        plane: { type: "offset", base: plane([0, 0, 0], seatSide ? [0, -1, 0] : [1, 0, 0]), distance: at(from) }, sketch: section,
+      });
+      design.extrude(name, sketch, operation, at(to) + " - (" + at(from) + ")");
+    }
+    return;
+  }
   if (insert) return buildLabelSlot(params, mode, insert, top, wall, surfaceZ);
   const stack = topEdge === "stackable",
     raised = lettering?.style === "raised";

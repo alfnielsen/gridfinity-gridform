@@ -85,6 +85,14 @@ const corners = (
     {guide("M20 22H125V66H20Z")}
   </>
 );
+const upperHolder = (
+  <>
+    {rail}
+    {guide("M17 19H127V69H17Z")}
+    {mark("M10 54V12H52V23L39 36H37Q34 36 34 39V41L21 54Z", mint)}
+    {mark("M10 54V12H52V20H25Q18 20 18 27V54Z", "white")}
+  </>
+);
 const offsetSide = (vertical: boolean) => (
   <Figure>
     {socket}
@@ -288,14 +296,40 @@ export const gridHelp = {
       {arrow(48, 42, 32, -135, true)}
     </Figure>,
   ],
+  stackableWall: [
+    "Stackable wall",
+    "Taper the bottom 4.75 mm of all four walls so the grid sits flush on the print bed. Matching corner holders turn on automatically. Turn them off for the top grid.",
+    <Figure>
+      <path d="M12 6H29V41H12Z M115 6H132V41H115Z" />
+      <path d="M29 41L41 53V64L35 70H60L54 64V53L66 41Z M78 41L90 53V64L84 70H109L103 64V53L115 41Z" />
+      {mark("M12 41H29L41 53V64L35 70H29L24 65V53Z M132 41H115L103 53V64L109 70H115L120 65V53Z", mint)}
+      {guide("M6 71H138")}
+    </Figure>,
+  ],
   holder: [
     "Corner layer holder",
-    "Add a ledge at each corner where two selected walls meet. The next grid rests on these supports.",
-    <Figure>{corners}</Figure>,
+    "Support the next grid where two walls meet. The inner ends of each ledge are cut back diagonally to leave more room for boxes.",
+    <Figure>{upperHolder}</Figure>,
+  ],
+  holderFit: [
+    "Holder fit",
+    "Choose Stackable wall for a tapered outer wall, Stackable bottom for rails under the cells, or Flat base grid for a plain grid with straight edges.",
+    pair(
+      "Stackable bottom",
+      <>
+        <path d="M12 80V29H34L49 44V55H78L34 80Z" />
+        {mark("M43 29V11H132V29H71V52H53V40Z", mint)}
+      </>,
+      "Flat base grid",
+      <>
+        <path d="M12 80V29H34V55H78L34 80Z" />
+        {mark("M40 11H132V52H40Z", mint)}
+      </>,
+    ),
   ],
   holderHeight: [
     "Holder height",
-    "Height above the wall for a flat grid. A stackable bottom sits lower on the inner ledge.",
+    "Measure from the top of the wall to the top of the holder. The inner ledge sits 3.8 mm below the top.",
     <Figure>
       <path d="M28 78V43H48V78Z" />
       {mark("M28 43V8H38V23H60V43Z", mint)}
@@ -307,8 +341,8 @@ export const gridHelp = {
     "Corner reach",
     "Measure along the inside wall from the corner to the end of the support. Link the values to use the same reach on all sides.",
     <Figure>
-      {corners}
-      {arrow(20, 32, 32)}
+      {upperHolder}
+      {arrow(17, 61, 35)}
     </Figure>,
   ],
   magnetPattern: [

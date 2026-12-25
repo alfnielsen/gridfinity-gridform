@@ -181,7 +181,9 @@ export type Params = {
   screwDepth?: number;
   screwPitch?: number;
   label: boolean;
-  labelStyle?: "fixed" | "removable";
+  labelStyle?: "fixed" | "removable" | "clip";
+  labelHooks?: "left" | "right" | "both";
+  labelSupport?: "none" | "center" | "full";
   /** The first insert uses lettering.text. All inserts share its typography. */
   labelSlotWidth?: number;
   additionalLabels?: RemovableLabel[];
@@ -274,7 +276,11 @@ type Floor = {
 };
 export type Wall = {
   kind: "wall";
+  /** Taper all four walls flush with the grid underside. */
+  stackable?: boolean;
   cornerLayerHolder?: boolean;
+  /** Omitted on older walls, which have a tapered stacking socket. */
+  holderFit?: "stackable" | "flat" | "wall";
   /** Height above the outer wall, including the stacking lip. */
   holderHeight?: number;
   /** Distance along each wall from its inner corner, linked or per side. */

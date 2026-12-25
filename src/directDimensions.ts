@@ -974,7 +974,7 @@ export function directDimensions(
       );
   } else if (f.kind === "label") {
     const { insert, lettering: text } = interior;
-    if (insert) {
+    if (insert?.kind === "rail") {
       const { x, y, z, width, height, sin, cos } = insert;
       const offset = width / 2 - 1;
       const anchorAt = (labelAngle: number): Vec => {

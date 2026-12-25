@@ -289,6 +289,43 @@ test("holder reach follows each wall, adapts to resizing and stays independent o
   expect(directDimensions(doc, bottom.id, null)).toEqual([]);
 });
 
+test("the stackable wall trims the grid perimeter without lifting its cells", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const wall = newGridFeature("wall");
+  if (wall.kind !== "wall") throw Error();
+  const bottom = newGridFeature("stackable-bottom");
+  const stacked = { ...wall, stackable: true, holderFit: "wall" as const, cornerLayerHolder: true };
+  p.gridFeatures = setGridFeature([wall, bottom], stacked);
+  expect(p.gridFeatures[1].suppressed).toBe(true);
+  const mesh = preview(p, "grid");
+  expect(mesh.bounds[1][2]).toBeCloseTo(38.45);
+  const pick = createFeaturePicker(doc, mesh);
+  expect(pick([63, 0, 1], 0)).toBe(wall.id);
+  expect(pick([0, 0, 0], 0)).toBe("base");
+  expect(parseModel(JSON.stringify(modelFile("Wall stack", doc))).project.presets.grid).toEqual(p);
+  expect(setGridFeature(p.gridFeatures, bottom)[0]).toMatchObject({ stackable: false, holderFit: "wall" });
+  p.gridFeatures = [{ ...stacked, cornerLayerHolder: false }];
+  expect(preview(p, "grid").bounds[1][2]).toBeCloseTo(28.65);
+  p.gridFeatures = [{ ...stacked, suppressed: true }];
+  expect(preview(p, "grid").bounds[1][2]).toBeCloseTo(4.65);
+});
+
+test("flat grid holders open the tapered lip without changing the outside envelope", () => {
+  const doc = initialProject();
+  const p = doc.presets.grid;
+  const wall = newGridFeature("wall");
+  if (wall.kind !== "wall") throw Error();
+  wall.cornerLayerHolder = true;
+  p.gridFeatures = [wall];
+  const tapered = preview(p, "grid");
+  wall.holderFit = "flat";
+  const flat = preview(p, "grid");
+  expect(flat.bounds).toEqual(tapered.bounds);
+  expect(flat.volume).toBeLessThan(tapered.volume);
+  expect(parseModel(JSON.stringify(modelFile("Flat holders", doc))).project.presets.grid).toEqual(p);
+});
+
 test("corner holders require adjacent walls and follow asymmetric offsets", () => {
   const wall = newGridFeature("wall");
   if (wall.kind !== "wall") throw Error();

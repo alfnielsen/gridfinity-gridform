@@ -21,6 +21,7 @@ type Props = {
   geometryDisabled: boolean;
   multipart?: boolean;
   labelCount?: number;
+  clipLabel?: boolean;
   overview?: boolean;
   stock?: boolean;
   meshOnly?: boolean;
@@ -29,13 +30,14 @@ type Props = {
   onExportJson: () => void;
 };
 
-export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport, onExportJson, multipart, overview, stock, meshOnly, labelCount = 0 }: Props) {
+export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport, onExportJson, multipart, overview, stock, meshOnly, clipLabel, labelCount = 0 }: Props) {
   const [open, setOpen] = useState<"first" | "last" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const disabled = geometryDisabled && jsonDisabled;
   const labelInsert = labelCount > 0;
-  const target = labelInsert ? (labelCount > 1 ? "Box with slots" : "Box with slot") : multipart ? "Selected part" : undefined;
+  const boxTarget = clipLabel ? "Box with hook openings" : labelCount > 1 ? "Box with slots" : "Box with slot";
+  const target = labelInsert ? boxTarget : multipart ? "Selected part" : undefined;
 
   function items() {
     return Array.from(root.current!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:enabled'));
@@ -117,7 +119,7 @@ export function ExportMenu({ exporting, geometryDisabled, jsonDisabled, onExport
               disabled={geometryDisabled} aria-label={"Export label " + formatName(format)}
               onClick={() => { dismiss(); onExport(format, true); }}>
               <strong>{formatName(format)}</strong>
-              <span>{labelCount > 1 ? "All " + labelCount + " inserts" : "Label insert"}</span>
+              <span>{labelCount > 1 ? "All " + labelCount + " inserts" : clipLabel ? "Clip-in label" : "Label insert"}</span>
             </button>
           ))}
         </div>

@@ -3,7 +3,8 @@ import { activeFloor } from "../gridHardware";
 import { planeX, type GridFeature, type Params, type Side, type Vec } from "../model";
 import { horizontal, plane } from "./design";
 import type { Parameters } from "./parameters";
-import { buildHolders } from "./stacking";
+import { hasWallFoot } from "../gridStacking";
+import { buildWallStack } from "./stacking";
 import { handleTools } from "./handles";
 import { rounded } from "./rounded";
 
@@ -22,7 +23,7 @@ export function buildGridAccessories(params: Parameters, pad: Offsets, lift: str
     wall = gridWall(p),
     floor = activeFloor(p);
   const { width, depth, cx, cy } = gridBounds(p);
-  const bottom = floor?.includeOffsets && !floor.chamfer ? base : lift;
+  const bottom = hasWallFoot(wall) || (floor?.includeOffsets && !floor.chamfer) ? base : lift;
   const top = lift + " + binHeight";
   const centerX = `(${pad.right} - ${pad.left})/2`,
     centerY = `(${pad.back} - ${pad.front})/2`;
@@ -65,7 +66,7 @@ export function buildGridAccessories(params: Parameters, pad: Offsets, lift: str
     ends.forEach((a, i) => rim.curve("line", { a, b: innerEnds[i] }));
     const sketch = design.feature("sketch", name + " profile", { plane: horizontal(bottom), sketch: rim });
     design.extrude(name, sketch, "join", top + " + " + wallHeight + " - " + bottom, false, 0, { outline });
-    buildHolders(params, top + " + " + wallHeight, wallThickness, r, w, d, centerX, centerY);
+    buildWallStack(params, base, top + " + " + wallHeight, wallThickness, r, w, d, centerX, centerY);
   }
   for (const f of p.gridFeatures ?? []) {
     if (f.kind === "handle" && !f.suppressed) grip(f);

@@ -212,13 +212,13 @@ export function junctionWindow(
   corners.forEach(({ end }, i) => s.curve("line", { a: end, b: corners[(i + 1) % 4].start }));
 }
 
-export function gridWindows(params: Parameters, pad: Record<Side, string>, z: string) {
+export function gridWindows(params: Parameters, pad: Record<Side, string>, z: string, margin: number) {
   const { design, project } = params;
   const { offsets } = gridOffset(project.presets.grid);
   for (const side of ["left", "right", "front", "back"] as const) {
-    if (offsets[side] <= 2.45) continue;
+    if (offsets[side] <= margin + 0.05) continue;
     const alongX = side === "front" || side === "back";
-    const gap = pad[side] + " - 2.4";
+    const gap = pad[side] + " - " + margin;
     const x = side === "left" ? "-binWidth/2 - (" + gap + ")" : "binWidth/2";
     const y = side === "front" ? "-binDepth/2 - (" + gap + ")" : "binDepth/2";
     design.feature("box", side + " edge opening", {

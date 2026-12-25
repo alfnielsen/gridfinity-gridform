@@ -1,12 +1,12 @@
 import { boxFeatureList, boxId, isSuppressed } from "../boxFeatures";
 import {
-  gridBounds, gridCorner, gridOffset, gridRise, minimalFilament, railProfile,
+  gridBounds, gridCorner, gridOffset, gridRise, gridWall, minimalFilament, railProfile,
   socketHeight, gridSocket, gridJunctions,
 } from "../gridFeatures";
 import { activeFloor } from "../gridHardware";
 import { buildRails } from "./stacking";
 import { buildHardware, gridWindows, junctionWindow, pocketCoordinate } from "./hardware";
-import { footProfile, stackableBottom } from "../gridStacking";
+import { footProfile, hasWallFoot, stackableBottom, stackingBorder } from "../gridStacking";
 import { defaultRailThickness, gridPitch, stackingLipHeight, type Pt } from "../model";
 import { boxInterior, checkMountingClearance, seatInset, shoulderZ, wallProfile } from "../wallFeatures";
 import { horizontal, Profile } from "./design";
@@ -122,7 +122,8 @@ export function nativePreset(params: Parameters) {
       feet?.kind === "feet" && feet.style === "printed"
         ? add("FootHeight", params.field(feet.id, "Height", feet.height))
         : "0";
-    const base = stackableBottom(p)
+    const stacked = hasWallFoot(gridWall(p));
+    const base = stackableBottom(p) && !stacked
       ? feetHeight === "0"
         ? String(shoulderZ)
         : `max(${shoulderZ},${feetHeight})`
@@ -170,7 +171,18 @@ export function nativePreset(params: Parameters) {
         target: "Base grid", operation: "intersect", tools: ["Perimeter"], keep_tools: false,
       });
     }
-    const sockets = cellStack([...gridSocket].reverse(), "cut", lift);
+    function reinforce(z: string, height: string) {
+      const border = outline();
+      const loops = border.curves.map(c => String(c.id));
+      const span = 2 * stackingBorder, r = gridCorner - stackingBorder;
+      rounded(extent.width - span, extent.depth - span, r,
+        `binWidth + ${left} + ${right} - ${span}`, `binDepth + ${front} + ${back} - ${span}`, String(r),
+        [extent.cx, extent.cy], `(${right} - ${left})/2`, `(${back} - ${front})/2`, border);
+      const sketch = design.feature("sketch", "Stacking border profile", { sketch: border, plane: horizontal(z) });
+      design.extrude("Stacking border", sketch, "join", height, false, 0, { outline: loops });
+    }
+    const cutSockets = () => cellStack([...gridSocket].reverse(), "cut", lift);
+    const sockets = stacked && rail ? [] : cutSockets();
     if (rail) {
       const size = pitch + " - 2*" + wall;
       const relief = rounded(rail.reliefWidth, rail.reliefWidth, rail.reliefRadius, size, size,
@@ -178,7 +190,11 @@ export function nativePreset(params: Parameters) {
       sockets.push(layer("Slim rails", relief, lift, "binHeight", "cut"));
     }
     pattern(sockets);
-    if (pad.fill === "edge") gridWindows(params, { left, right, front, back }, lift);
+    if (stacked && rail) {
+      reinforce(lift, "binHeight");
+      pattern(cutSockets());
+    }
+    if (pad.fill === "edge") gridWindows(params, { left, right, front, back }, lift, stacked ? stackingBorder : 2.4);
     if (floor) {
       const slab = () =>
         floor.includeOffsets
@@ -193,6 +209,7 @@ export function nativePreset(params: Parameters) {
       if (floor.chamfer > 0) layer("Floor bevel", slab(), base + " + " + bevel, bevel, "join", -45, true);
       if (junctions.length) diamonds(true);
       buildHardware(params, lift, base, thickness, cols, rows, feetHeight);
+      if (stacked && (floor.chamfer || !floor.includeOffsets)) reinforce(base, thickness);
     }
     buildRails(params, cols, rows, base);
     buildGridAccessories(params, { left, right, front, back }, lift, base);

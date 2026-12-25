@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { recordChanges, restoreRevision, startHistory } from "../src/history";
 import { previewPlacement, recordMove } from "../src/layoutEditHistory";
 import { initialProject, type Mode } from "../src/model";
-import { dragPlacement, editPlacement, envelope, layoutBounds, layoutCells, outside, overlaps, placeNew, removeInstance, rotatePlacement, type Instance, type Surface } from "../src/layoutPlacement";
+import { dragPlacement, editPlacement, envelope, flushWallLayout, layoutBounds, layoutCells, outside, overlaps, placeNew, removeInstance, rotatePlacement, type Instance, type Surface } from "../src/layoutPlacement";
 
 const table: Surface = { kind: "table", width: 300, depth: 220, height: 75 };
 const drawer: Surface = { ...table, kind: "drawer" };
@@ -92,6 +92,78 @@ test("corner holders distinguish a flat upper grid from tapered rails", () => {
   expect(placeNew([lower], upper, table)).toMatchObject({ support: "lower", z: 38.45 });
   upper.project.presets.grid.gridFeatures = [{ kind: "stackable-bottom", id: "rails", style: "box-fitting" }];
   expect(placeNew([lower], upper, table)).toMatchObject({ support: "lower", z: 34.65 });
+});
+
+test("stackable walls nest on matching outer corners and can form three layers", () => {
+  const lower = module("lower", "grid", 2, 1), middle = module("middle", "grid", 1, 2);
+  middle.rotation = 90;
+  const wall = {
+    id: "wall", kind: "wall" as const, height: 24, thickness: 2.4, radius: 5,
+    cornerLayerHolder: true, holderFit: "wall" as const,
+    sides: ["front", "right", "back", "left"] as const,
+  };
+  const lowerWall = { ...wall, sides: [...wall.sides] };
+  lower.project.presets.grid.gridFeatures = [lowerWall];
+  const q = middle.project.presets.grid;
+  const upperWall = { ...lowerWall, stackable: true };
+  const place = () => placeNew([lower], middle, table);
+  expect(place().support).toBeUndefined();
+  q.gridFeatures = [{ ...upperWall, thickness: 2 }];
+  expect(place().support).toBeUndefined();
+  q.gridFeatures = [{ ...upperWall, radius: 4 }];
+  expect(place().support).toBeUndefined();
+  q.gridFeatures = [upperWall];
+  const seated = place();
+  expect(seated).toMatchObject({ x: 0, y: 0, z: 34.65, support: "lower" });
+  seated.bounds[1][2] = 38.45;
+  expect(placeNew([seated], module("bin", "box"), table)).toMatchObject({ support: "middle", z: 34.65 });
+  const top = module("top", "grid", 2, 1);
+  top.project.presets.grid.gridFeatures = [{ ...upperWall, cornerLayerHolder: false }];
+  expect(placeNew([lower, seated], top, table)).toMatchObject({ z: 69.3, support: "middle" });
+  lower.project.presets.grid.gridFeatures = [{ ...lowerWall, holderFit: "stackable" }];
+  expect(place().support).toBeUndefined();
+});
+
+test("saved stacks lose the old wall foot once per grid without moving the footprint", () => {
+  const lower = module("lower", "grid"), upper = module("upper", "grid");
+  for (const grid of [lower, upper]) {
+    grid.project.presets.grid.gridFeatures = [{
+      id: "wall", kind: "wall", height: 24, thickness: 2, radius: 5, stackable: true,
+      cornerLayerHolder: true, holderFit: "wall", sides: ["front", "right", "back", "left"],
+    }];
+    grid.bounds[1][2] = 43.2;
+  }
+  upper.support = lower.id;
+  upper.z = 39.4;
+  const box = { ...module("bin", "box"), z: 44.15, support: upper.id };
+  const saved = { id: "a", name: "A", surface: table, items: [box, lower, upper] };
+  const bounds: Instance["bounds"] = [[-23, -23, 0], [23, 23, 38.45]];
+  const meshes = new Map([[upper.project, { bounds }], [lower.project, { bounds }]]);
+  const layout = flushWallLayout(saved, meshes);
+  expect(layout.items.map(item => item.z)).toEqual([34.65, 0, 34.65]);
+  expect(layout.items[2]).toMatchObject({ bounds, support: "lower", x: 0, y: 0 });
+  expect(flushWallLayout(layout, meshes)).toBe(layout);
+  expect(saved.items.map(item => item.z)).toEqual([44.15, 0, 39.4]);
+});
+
+test("flat grid holders align rotated outer edges and reject incompatible bottoms", () => {
+  const lower = module("lower", "grid", 2, 1), upper = module("upper", "grid", 1, 2);
+  lower.rotation = 90;
+  const p = lower.project.presets.grid, q = upper.project.presets.grid;
+  p.gridFeatures = [{
+    id: "wall", kind: "wall", height: 24, thickness: 2, radius: 5, cornerLayerHolder: true,
+    holderFit: "flat", sides: ["front", "right", "back", "left"],
+  }];
+  const place = () => placeNew([lower], upper, table);
+  expect(place()).toMatchObject({ support: "lower", x: 0, y: 0, z: 34.65 });
+  p.offsets = { left: 6, right: 0, front: 0, back: 4 };
+  expect(place().support).toBeUndefined();
+  q.offsets = { left: 4, right: 0, front: 6, back: 0 };
+  expect(place()).toMatchObject({ support: "lower", x: 4, y: 6, z: 34.65 });
+  q.gridFeatures = [{ kind: "stackable-bottom", id: "rails", style: "corners-only" }];
+  expect(place().support).toBeUndefined();
+  q.gridFeatures = p.gridFeatures;
+  expect(place().support).toBeUndefined();
 });
 
 test("occupied cells block a drop onto a flat insert and require a full footprint", () => {

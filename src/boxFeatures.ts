@@ -245,6 +245,8 @@ function defaults(kind: BoxKind, mode: BoxMode): Partial<Params> {
       return {
         label: false,
         labelStyle: undefined,
+        labelHooks: undefined,
+        labelSupport: undefined,
         labelSlotWidth: undefined,
         additionalLabels: undefined,
         labelAngle: undefined,

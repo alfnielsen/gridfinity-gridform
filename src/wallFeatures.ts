@@ -1,6 +1,7 @@
 import {
   boxMagnetPocket, boxScrewHoles, boxSettings, defaultBottomRecess, defaultLettering, gridPitch, type Partition, patternSizes, rad, round, stackingLipHeight, type Params, type Pt, type Side, type WallFeature,
 } from "./model";
+import { clipFit, clipLabelIssue, clipWallMargin } from "./clipLabel";
 import { hasLabelText, insertFit, removableLabelIssue } from "./removableLabel";
 import type { PresetKernel, SideArc } from "./presetSolid";
 
@@ -89,7 +90,8 @@ export function dividerHeight(
 // Keep the saved scoop and tab settings while their supporting wall is open.
 function wallAttachments(p: Params, surfaceOffset: number) {
   const radius = p.scoop && p.walls?.front?.kind !== "open" ? scoopRadius(surfaceOffset) : 0;
-  const labelIssue = p.labelStyle === "removable" ? removableLabelIssue(p)
+  const labelIssue = p.labelStyle === "clip" ? clipLabelIssue(p)
+    : p.labelStyle === "removable" ? removableLabelIssue(p)
     : p.walls?.back?.kind === "open" ? "The label tab is hidden while the back is open." : undefined;
   return { scoop: radius > 0.1 ? radius : 0, hasLabel: p.label && !labelIssue, labelIssue };
 }
@@ -107,7 +109,9 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
   const minLength = horizontal ? round(wallThickness + 2) : 1;
   const { surfaceOffset, surfaceZ, topEdge } = settings;
   const { scoop, hasLabel, labelIssue } = wallAttachments(p, surfaceOffset);
-  const insert = hasLabel && p.labelStyle === "removable" ? insertFit(p, seatInset, wallThickness) : undefined;
+  const insert = !hasLabel ? undefined
+    : p.labelStyle === "clip" ? clipFit(p, wallThickness, surfaceZ, activePartitions(p).length > 0)
+    : p.labelStyle === "removable" ? insertFit(p, seatInset, wallThickness) : undefined;
   const scoopEnd = scoop > 0 ? -(gridPitch - 0.5) / 2 + wallThickness + scoop : undefined;
   const top = 7 * p.units;
   const lettering = hasLabel && hasLabelText(p) ? p.lettering ?? defaultLettering : undefined;
@@ -121,7 +125,7 @@ export function boxInterior(p: Params, mode: "box" | "custom") {
     ? Math.min(surfaceZ, Math.max(shelfDrop ? baseZ : 6.8, top - 2 - shelfDrop))
     : surfaceZ;
   const textBottom = insert?.reliefBottom ?? ledge - (lettering && lettering.style !== "raised" ? lettering.height : 0);
-  const underside = insert?.reliefBottom ?? ledge - (p.centerRib ? wallThickness : shelfTipThickness);
+  const underside = insert?.kind === "clip" ? insert.underside : insert?.reliefBottom ?? ledge - (p.centerRib ? wallThickness : shelfTipThickness);
   const tabUnderside = hasLabel ? underside : undefined;
   const partitionHeight = dividerHeight(p.partition, surfaceOffset, surfaceZ, tabUnderside);
 
@@ -198,7 +202,8 @@ export function wallArea(p: Params, mode: "box" | "custom", side: Side) {
   const margin = (neighbor: Side) => {
     if (p.walls?.[neighbor]?.kind === "open") return endMargin + openEndFit(p, mode, neighbor).radius;
     if (neighbor === "front") return Math.max(endMargin, scoop + wallThickness + 1);
-    if (neighbor === "back" && hasLabel) return labelReach + wallThickness + 1;
+    if (neighbor === "back" && hasLabel)
+      return p.labelStyle === "clip" ? clipWallMargin : labelReach + wallThickness + 1;
     return endMargin;
   };
   const [start, end] = neighbors[side];

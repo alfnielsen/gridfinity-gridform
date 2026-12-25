@@ -1,12 +1,12 @@
 import {
-  addGridFeatures, gridCorner, gridOffset, gridPitch as pitch, gridSocket, junctionTool, minimalFilament,
+  addGridFeatures, gridCorner, gridOffset, gridWall, gridPitch as pitch, gridSocket, junctionTool, minimalFilament,
   railProfile, socketHeight, socketBase,
 } from "./gridFeatures";
 import {
   activePartitions, dividerHeight, partitionSpan, applyWallFeature, boxInterior, fittedPaneWidth, labelReach, paneFit, seatInset,
   checkMountingClearance, cutoutPath, shelfTipThickness, shoulderZ, wallArea,
 } from "./wallFeatures";
-import { footProfile, socketProfile } from "./gridStacking";
+import { footProfile, hasWallFoot, socketProfile, stackingBorder } from "./gridStacking";
 import type { Font } from "opentype.js";
 import type { HookProfile } from "./handleHook";
 import {
@@ -84,26 +84,40 @@ function baseGrid<S>(p: Params, k: PresetKernel<S>) {
   );
   const slim = minimalFilament(p);
   const rail = slim && railProfile(slim);
+  const stacked = hasWallFoot(gridWall(p));
+  const socketTool = () => k.profile([
+    [...socketBase, -0.1],
+    ...gridSocket,
+    [41.9, 41.9, 3.95, 5],
+  ]);
   const sockets = k.repeat(p, slim ? "slim-sockets" : "sockets", () => {
-    const socket = k.profile([
-      [...socketBase, -0.1],
-      ...gridSocket,
-      [41.9, 41.9, 3.95, 5],
-    ]);
+    const socket = socketTool();
     // Combine the two profiles once, before copying across the entire plate.
     return rail
       ? k.fuse(socket, k.prism(rail.reliefWidth, rail.reliefWidth, rail.reliefRadius, -0.2, socketHeight + 0.4))
       : socket;
   });
   const junctions = rail && junctionTool(p, k, rail);
-  shape = k.cut(shape, junctions ? k.group([sockets, junctions]) : sockets);
+  let openings = junctions ? k.group([sockets, junctions]) : sockets;
+  if (stacked && rail) {
+    // Limit slim reliefs at the perimeter but keep the full socket taper.
+    const inset = stackingBorder;
+    const inside = k.translate(
+      k.prism(x1 - x0 - 2 * inset, y1 - y0 - 2 * inset, gridCorner - inset, -1, socketHeight + 2),
+      (x0 + x1) / 2, (y0 + y1) / 2, 0,
+    );
+    openings = k.intersect(openings, inside);
+    shape = k.cut(shape, k.repeat(p, "sockets", socketTool));
+  }
+  shape = k.cut(shape, openings);
   if (fill === "edge") {
+    const margin = stacked ? stackingBorder : 2.4;
     // Four bounded windows leave a connected perimeter and corner bridges.
     const windows = [
-      [x0 + 2.4, -w / 2, y0 + 4, y1 - 4],
-      [w / 2, x1 - 2.4, y0 + 4, y1 - 4],
-      [-w / 2 + 3, w / 2 - 3, y0 + 2.4, -h / 2],
-      [-w / 2 + 3, w / 2 - 3, h / 2, y1 - 2.4],
+      [x0 + margin, -w / 2, y0 + 4, y1 - 4],
+      [w / 2, x1 - margin, y0 + 4, y1 - 4],
+      [-w / 2 + 3, w / 2 - 3, y0 + margin, -h / 2],
+      [-w / 2 + 3, w / 2 - 3, h / 2, y1 - margin],
     ];
     for (const [a, b, c, d] of windows)
       if (b - a > 0.05 && d - c > 0.05)
@@ -334,7 +348,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     }
     voidShape = k.cut(voidShape, scoop);
   }
-  if (insert) {
+  if (insert?.kind === "rail") {
     const { left, right, reliefFront, reliefBottom, holder, slots, slotFront, slotBack, slotFloor } = insert;
     // Open a path through tall dividers and flush inserts before adding
     // the rail. Limit the ramp to the cavity so it cannot enter the feet.
@@ -344,7 +358,7 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     const openings = slots.map(({ slotLeft, slotRight }) =>
       k.block([slotLeft, slotFront, slotFloor], [slotRight, slotBack, top + 1]));
     voidShape = k.cut(voidShape, k.cut(rail, openings.length === 1 ? openings[0] : k.group(openings)));
-  } else if (hasLabel) {
+  } else if (hasLabel && !insert) {
     if (cavityFloor < floor) {
       // Restrict the relief on shallow inserts to the selected side of the shelf.
       const beneathSurface = k.cut(
@@ -409,6 +423,16 @@ export function presetSolid<S>(p: Params, mode: Mode, k: PresetKernel<S>): S {
     voidShape = k.cut(voidShape, tab);
   }
   body = k.cut(body, voidShape);
+  if (insert?.kind === "clip") {
+    for (const { from, to, path, operation, seatSide } of insert.sections) {
+      const span = seatSide ? insert.rear : insert.half;
+      const start = from.anchor * span + from.offset;
+      const end = to.anchor * span + to.offset;
+      const prism = k.sidePrism(path, start, end - start);
+      const tool = seatSide ? k.rotateZ(prism, -90) : prism;
+      body = operation === "join" ? k.fuse(body, tool) : k.cut(body, tool);
+    }
+  }
   if (lettering && !insert)
     body = k.letter(
       body,

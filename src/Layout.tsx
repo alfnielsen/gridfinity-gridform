@@ -16,7 +16,7 @@ import { savedCard, templates, type Card } from "./modelCatalog";
 import { ModelThumbnail } from "./ModelThumbnail";
 import { libraryModels, newModel, readLayouts, writeLayouts, type Model } from "./projectStorage";
 import {
-  layoutBounds, layoutCells, moveBlocker, outside, placeNew, removeInstance, rotatePlacement, supportIds,
+  flushWallLayout, layoutBounds, layoutCells, moveBlocker, outside, placeNew, removeInstance, rotatePlacement, supportIds,
   type Instance, type Surface, type Layout, type LayoutWorkspace as Workspace,
 } from "./layoutPlacement";
 import { layoutMeshes } from "./layoutMeshes";
@@ -279,7 +279,9 @@ function LayoutEditor({ current, onOpen, onNavigate, initial, failed }: Props & 
   const [history, setHistory] = useState<ChangeHistory<Workspace>>(() => startHistory("Open layout", initial));
   const workspace = history.entries[history.index].value;
   const { active, layouts } = workspace;
-  const layout = layouts.find(l => l.id === active)!;
+  const [meshes, setMeshes] = useState(() => new Map<Project, ModelMesh>());
+  const saved = layouts.find(l => l.id === active)!;
+  const layout = useMemo(() => flushWallLayout(saved, meshes), [saved, meshes]);
   const { items, surface } = layout;
   const [selected, select] = useState<string>();
   const [picker, setPicker] = useState(!items.length);
@@ -287,7 +289,6 @@ function LayoutEditor({ current, onOpen, onNavigate, initial, failed }: Props & 
   const [error, setError] = useState("");
   const [status, setStatus] = useState(failed ? "Session only" : "Saved locally");
   const [builder] = useState(layoutMeshes);
-  const [meshes, setMeshes] = useState(() => new Map<Project, ModelMesh>());
   const [editing, setEditing] = useState<{ item: Instance; model: Model; inPlace: boolean }>();
   const [splitting, setSplitting] = useState<Instance>();
   const context = useMemo(() => editing && { layout, item: editing.item, meshes }, [layout, editing, meshes]);
@@ -297,14 +298,14 @@ function LayoutEditor({ current, onOpen, onNavigate, initial, failed }: Props & 
   useEffect(() => () => builder.dispose(), [builder]);
   useEffect(() => {
     let canceled = false;
-    for (const item of items) {
+    for (const item of saved.items) {
       if (meshes.has(item.project)) continue;
       builder.load(item.project).then(mesh => {
         if (!canceled) setMeshes(prev => new Map(prev).set(item.project, mesh));
       }).catch(e => { if (!canceled) setError(item.name + " · " + e.message); });
     }
     return () => { canceled = true; };
-  }, [builder, items]);
+  }, [builder, saved.items]);
   useEffect(() => {
     if (failed) return;
     let active = true;
@@ -331,7 +332,7 @@ function LayoutEditor({ current, onOpen, onNavigate, initial, failed }: Props & 
     setHistory(h => recordChanges(h, [{ label, value }]));
   }
   function change(patch: Partial<Layout>, label: string) {
-    commit({ active, layouts: layouts.map(l => l.id === active ? { ...l, ...patch } : l) }, label);
+    commit({ active, layouts: layouts.map(l => l.id === active ? { ...layout, ...patch } : l) }, label);
   }
   function switchLayout(next: Layout, all: Layout[], label: string) {
     select(undefined);

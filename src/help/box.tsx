@@ -237,7 +237,7 @@ export const boxHelp = {
   ],
   labelStyle: [
     "Label style",
-    "Print the fixed shelf with the box, or slide a separate angled label into the rear slot. Turn off Show insert to inspect the slot. Export ZIP for both STLs or choose a separate label export.",
+    "Print the shelf with the box, slide an angled insert into a rear slot, or clip a full-width label into the side walls from above. Turn off Show insert to inspect the openings. Export ZIP for both STLs.",
     pair(
       "Fixed shelf",
       <><path d="M108 8H122V80H108Z" />{mark("M108 16H43V24L98 79H108Z", mint)}</>,
@@ -246,6 +246,26 @@ export const boxHelp = {
         <path d="M108 8H122V80H100L78 58V44L86 36V57H108Z" />
         {mark("M96 8L52 52L59 59L91 27V53H101V13Z", mint)}
       </>,
+    ),
+  ],
+  labelHooks: [
+    "Hook sides",
+    "Choose one hook for an L shape or two for a U shape. Each hook snaps into a matching side opening. Press the hooks inward through the openings to release the label.",
+    pair(
+      "Left only",
+      <>{bin}{mark("M18 42H30V16H115V24H38V51H18Z", mint)}</>,
+      "Both sides",
+      <>{bin}{mark("M18 42H30V16H114V42H126V51H106V24H38V51H18Z", mint)}</>,
+    ),
+  ],
+  labelSupport: [
+    "Clip-in tab support",
+    "Two end rests hold the label level. Leave the space between them open, add a center rib or support the entire span with a full tab. The hooks stay clear at both ends.",
+    pair(
+      "No center",
+      <>{rib}{mark("M25 28H35V58H25Z M109 28H119V58H109Z", mint)}</>,
+      "Center rib",
+      <>{rib}{mark("M25 28H35V58H25Z M109 28H119V58H109Z M67 28H77V58H67Z", mint)}</>,
     ),
   ],
   labelSlots: [
@@ -281,7 +301,7 @@ export const boxHelp = {
   ],
   labelClearance: [
     "Clearance per side",
-    "The slot leaves this much space on each side of the 1.2 mm tongue. Start at 0.2 mm. Increase the gap if the fit is tight, or reduce it if the insert rocks.",
+    "Space around the removable tongue or clip-in hooks and their openings. Start at 0.2 mm. Increase the gap if the fit is tight, or reduce it if the insert rocks.",
     <Figure>
       <path d="M32 17H50V58H94V17H112V76H32Z" />
       {mark("M62 7H82V54H62Z", mint)}

@@ -1,3 +1,4 @@
+import type { ClipFit } from "./clipLabel";
 import { defaultLettering, gridPitch, maxSurfaceOffset, rad, transparentColor, type Params, type Pt, type RemovableLabel } from "./model";
 import type { PresetKernel } from "./presetSolid";
 
@@ -119,19 +120,14 @@ export function insertFit(p: Params, seat: number, wall: number) {
   const reliefFront = Math.min(rear - 12, y - height * cos - 1);
   const reliefBottom = Math.min(top - 7, z - height * sin - insertThickness * cos - 0.25);
   return {
-    x, y, z, width, left, right, reliefFront, reliefBottom, slots, limited, slotFront, slotBack, slotFloor, holder,
+    kind: "rail" as const, x, y, z, width, left, right, reliefFront, reliefBottom, slots, limited, slotFront, slotBack, slotFloor, holder,
     angle, height, maxHeight, sin, cos, shift, drop, pivotY, pivotZ,
   };
 }
 
 export type InsertFit = ReturnType<typeof insertFit>;
 
-// A single constant cross-section forms both the face and its vertical
-// tongue. Chamfer both lower edges so the tongue finds the slot easily.
-export function labelInsert<S>(
-  p: Params, fit: InsertFit, slot: InsertFit["slots"][number], k: Pick<PresetKernel<S>, "sidePrism" | "letter">,
-) {
-  const { width } = slot;
+function railProfile(fit: InsertFit) {
   const { height, cos, sin, shift, drop, pivotY, pivotZ } = fit;
   const b = insertThickness / Math.SQRT2;
   const f = b - insertThickness;
@@ -150,7 +146,19 @@ export function labelInsert<S>(
     flat(b, -5.95 + drop), flat(b, -b),
   );
   if (shift) profile.push(flat(0, 0));
-  const plate = k.sidePrism(profile, -width / 2, width);
+  return profile;
+}
+
+export function labelInsert<S>(
+  p: Params, fit: InsertFit | ClipFit, slot: { width: number; text: string; suffix: string },
+  k: Pick<PresetKernel<S>, "sidePrism" | "rotateZ" | "letter">,
+) {
+  const { width } = slot;
+  const { height } = fit;
+  // Rotate a front profile around Z so the clip legs run down the sides.
+  const plate = fit.kind === "clip"
+    ? k.rotateZ(k.sidePrism(fit.profile, 0, height), -90)
+    : k.sidePrism(railProfile(fit), -width / 2, width);
   if (!slot.text.trim()) return plate;
   const label = { ...(p.lettering ?? defaultLettering), text: slot.text };
   if (label.style !== "raised" && label.height >= insertThickness)

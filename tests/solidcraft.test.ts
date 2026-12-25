@@ -82,6 +82,62 @@ async function carryCaddy(): Promise<Project> {
   return sample.project;
 }
 
+test("stackable walls export a flush taper and matching receiving lips", async () => {
+  const project = initialProject();
+  const wall = newGridFeature("wall");
+  if (wall.kind !== "wall") throw Error();
+  const p = project.presets.grid;
+  p.offsets = { left: 3, right: 0, front: 0, back: 5 };
+  p.gridFeatures = [{ ...wall, stackable: true, cornerLayerHolder: true, holderFit: "wall" }];
+  const { doc, warnings, file } = await unpack(project);
+  expect(warnings).toEqual([]);
+  expect(doc.features.some((f) => f.name === "Stacking rail")).toBe(false);
+  expect(doc.features.some((f) => f.name === "Wall taper")).toBe(true);
+  expect(doc.features.some((f) => f.name === "Holder chamfers")).toBe(true);
+  expect(doc.features.some((f) => f.name === "Receiving lip")).toBe(true);
+  if (!cli) return;
+  const reference = measureVolume(buildModel(project));
+  expect(Math.abs(evaluate(file).volume_mm3 - reference) / reference).toBeLessThan(0.000005);
+  Object.assign(p.gridFeatures[0], { thickness: 3, radius: 5.5, holderReach: 10 });
+  const changed = measureVolume(buildModel(project));
+  expect(Math.abs(evaluate(file, "WallThickness=3", "WallRadius=5.5", "CornerReach=10").volume_mm3 - changed) / changed).toBeLessThan(0.000005);
+}, 90000);
+
+test("native flush wall keeps a border around slim sockets and a chamfered floor", async () => {
+  const project = initialProject();
+  const wall = newGridFeature("wall");
+  if (wall.kind !== "wall") throw Error();
+  const p = project.presets.grid;
+  p.cols = 2;
+  p.rows = 1;
+  p.offsets = { left: 6, right: 0, front: 0, back: 0 };
+  p.gridFeatures = [
+    { ...wall, stackable: true },
+    newGridFeature("minimal-filament"),
+    { id: "f", kind: "floor", thickness: 1.6, includeOffsets: false, chamfer: 0.6 },
+  ];
+  const { doc, warnings, file } = await unpack(project);
+  expect(warnings).toEqual([]);
+  expect(doc.features.some((f) => f.name === "Stacking border")).toBe(true);
+  if (!cli) return;
+  const reference = measureVolume(buildModel(project));
+  expect(Math.abs(evaluate(file).volume_mm3 - reference) / reference).toBeLessThan(0.000005);
+}, 90000);
+
+test("flat grid holders export an editable straight recess above the ledge", async () => {
+  const project = initialProject();
+  const wall = newGridFeature("wall");
+  if (wall.kind !== "wall") throw Error();
+  project.presets.grid.gridFeatures = [{ ...wall, cornerLayerHolder: true, holderFit: "flat" }];
+  const { doc, warnings, file } = await unpack(project);
+  expect(warnings).toEqual([]);
+  expect(doc.features.some((f) => f.name === "Flat grid seat")).toBe(true);
+  expect(doc.features.some((f) => f.name === "Receiving lip")).toBe(false);
+  if (!cli) return;
+  const reference = measureVolume(buildModel(project));
+  expect(Math.abs(evaluate(file).volume_mm3 - reference) / reference).toBeLessThan(0.000005);
+}, 30000);
+
 test("minimal filament exports editable socket and junction arrays", async () => {
   const project = initialProject();
   const p = project.presets.grid;
@@ -610,4 +666,15 @@ test("native label holder keeps separate fixed and automatic slot widths", async
     additionalLabels: [{ text: "" }, { text: "", slotWidth: 23 }] });
   const doc = await verifyCustom(p, "Columns=3");
   expect(doc.features.filter(f => f.name.startsWith("Label slot"))).toHaveLength(3);
+}, 30000);
+
+test("clip-in label exports editable hook openings and supports without the loose part", async () => {
+  for (const mode of ["box", "custom"] as const) {
+    const p = initialProject();
+    p.mode = mode;
+    Object.assign(p.presets[mode], { cols: 1, rows: 1, units: 4, label: true, labelStyle: "clip",
+      labelHooks: "both", labelSupport: mode === "box" ? "center" : "full" });
+    const doc = await verifyCustom(p, "Columns=2");
+    expect(doc.features.filter(f => f.name.endsWith("hook opening"))).toHaveLength(2);
+  }
 }, 30000);

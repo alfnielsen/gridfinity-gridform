@@ -877,3 +877,22 @@ test("secondary labels preview even if the first is blank and identify oversized
   box.additionalLabels = [{ text: "M4x20", slotWidth: 6 }];
   expect(() => preview(box, "box", font)).toThrow("Label 2");
 });
+
+test("clip-in preview shows the selected supports, loose plate and lettering independently", async () => {
+  const file = new URL(import.meta.resolve("@fontsource/barlow/files/barlow-latin-400-normal.woff"));
+  const font = parse(await Bun.file(file).arrayBuffer());
+  const p = initialProject().presets.box;
+  Object.assign(p, { label: true, labelStyle: "clip", cols: 1, rows: 1,
+    lettering: { ...defaultLettering, text: "M4", style: "colored" } });
+  const fitted = preview(p, "box", font);
+  expect(fitted.coloredParts!.map(part => part.name)).toEqual(["Colored lettering", "Label insert"]);
+  p.hideLabelInsert = true;
+  const empty = preview(p, "box");
+  expect(empty.coloredParts).toHaveLength(0);
+  expect(empty.volume).toBeLessThan(fitted.volume);
+  const center = preview({ ...p, labelSupport: "center" }, "box");
+  expect(center.volume).toBeGreaterThan(empty.volume);
+  expect(preview({ ...p, labelSupport: "full" }, "box").volume).toBeGreaterThan(center.volume);
+  expect(preview({ ...p, labelHooks: "left" }, "box").volume).toBeGreaterThan(empty.volume);
+  expect(preview({ ...p, hideLabelInsert: false, walls: { left: { kind: "open" } } }, "box").coloredParts).toHaveLength(0);
+});

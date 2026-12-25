@@ -10,10 +10,11 @@ export type ExportFormat = "sc" | "step" | "stl" | "3mf";
 // Print a flat face against the bed. Raised letters need the constant
 // cross-section at the end of the insert as their build surface instead.
 export function insertOnBed(solid: Shape3D, project: Project) {
-  const { lettering: text, labelAngle = defaultInsertAngle } = project.presets[project.mode];
+  const { lettering: text, labelAngle = defaultInsertAngle, labelStyle } = project.presets[project.mode];
   const upright = text?.style === "raised" && hasLabelText(project.presets[project.mode]);
-  const axis: Vec = upright ? [0, 1, 0] : [1, 0, 0];
-  const degrees = upright ? 90 : 180 - labelAngle;
+  const clip = labelStyle === "clip";
+  const axis: Vec = upright && !clip ? [0, 1, 0] : [1, 0, 0];
+  const degrees = upright ? 90 : clip ? 180 : 180 - labelAngle;
   const [lo, hi] = solid.clone().rotate(degrees, [0, 0, 0], axis).boundingBox.bounds;
   const shift: Vec = [-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]];
   return (shape: Shape3D) => shape.clone().rotate(degrees, [0, 0, 0], axis).translate(shift);

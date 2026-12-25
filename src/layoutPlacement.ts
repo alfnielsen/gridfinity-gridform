@@ -1,7 +1,8 @@
 import { gridBounds, gridRise, gridWall, socketHeight } from "./gridFeatures";
 import { activeFloor } from "./gridHardware";
-import { holderFit, stackableBottom } from "./gridStacking";
+import { hasWallFoot, holderFit, stackableBottom, wallStackProfile } from "./gridStacking";
 import { boxSettings, gridPitch, round, type ModelMesh, type Project, type Pt } from "./model";
+import { shoulderZ } from "./wallFeatures";
 
 export type Surface = {
   kind: "drawer" | "table" | "none";
@@ -84,21 +85,40 @@ function* gridSeats(base: Instance, item: Instance): Generator<Position> {
   const p = lower.presets[lower.mode], q = upper.presets[upper.mode];
   const bottom = layoutCells(base), top = layoutCells(item);
   const cols = bottom.cols - top.cols, rows = bottom.rows - top.rows;
-  if (cols < 0 || rows < 0) return;
   if (lower.mode === "grid") {
     const wall = gridWall(p);
-    if (!wall?.cornerLayerHolder || wall.sides.length !== 4 || cols || rows) return;
+    if (!wall?.cornerLayerHolder || wall.sides.length !== 4) return;
     const { width, depth, cx, cy } = gridBounds(p);
     const fit = holderFit(width, depth, wall);
+    const [dx, dy] = rotateXY(cx, cy, base.rotation);
+    const wallTop = gridSeatHeight(base) + socketHeight + wall.height;
+    const upperWall = gridWall(q);
+    if (wall.holderFit === "flat" || wall.holderFit === "wall") {
+      const wallFit = wall.holderFit === "wall";
+      if (wallFit && (!hasWallFoot(upperWall) || gridRise(q) !== 0)) return;
+      if (!wallFit && (gridRise(q) || upperWall)) return;
+      // The pocket locates the outside perimeter, even with asymmetric offsets.
+      const target = gridBounds(q);
+      const pocket = wallFit ? wallStackProfile(width, depth, wall) : { width, depth, radius: 0 };
+      const foot = upperWall ? wallStackProfile(target.width, target.depth, upperWall) : { ...target, radius: 0 };
+      if (foot.radius !== pocket.radius) return;
+      const [w, d] = rotateXY(pocket.width, pocket.depth, base.rotation);
+      const [tw, td] = rotateXY(foot.width, foot.depth, item.rotation);
+      if (round(Math.abs(w) - Math.abs(tw)) || round(Math.abs(d) - Math.abs(td))) return;
+      const [tx, ty] = rotateXY(target.cx, target.cy, item.rotation);
+      yield { x: base.x + dx - tx, y: base.y + dy - ty, z: round(wallTop + fit.seat), support: base.id };
+      return;
+    }
+    if (cols || rows || hasWallFoot(upperWall)) return;
     const nested = stackableBottom(q);
     if (nested && (width !== p.cols * gridPitch || depth !== p.rows * gridPitch)) return;
-    const z = gridSeatHeight(base) + socketHeight + wall.height + (nested ? fit.seat : fit.height);
-    const [dx, dy] = rotateXY(cx, cy, base.rotation);
+    const z = wallTop + (nested ? fit.seat : fit.height);
     yield { x: base.x + dx, y: base.y + dy, z: round(z), support: base.id };
     return;
   }
+  if (cols < 0 || rows < 0) return;
   if (boxSettings(p, lower.mode).topEdge !== "stackable") return;
-  if (!stackableBottom(q)) return;
+  if (!stackableBottom(q) || hasWallFoot(gridWall(q))) return;
   for (let row = 0; row <= rows; row++)
     for (let col = 0; col <= cols; col++)
       yield {
@@ -163,6 +183,30 @@ export function stack(items: Instance[], root: Instance) {
   for (const id of group)
     for (const child of items) if (supportIds(child).includes(id)) group.add(child.id);
   return group;
+}
+
+// Earlier layouts included a separate foot below each stackable wall.
+// Only correct a confirmed height change, preserving XY and support links.
+export function flushWallLayout(layout: Layout, meshes: ReadonlyMap<Project, Pick<ModelMesh, "bounds">>) {
+  const rebuilt = new Map<string, Instance["bounds"]>();
+  for (const { id, project, bounds } of layout.items) {
+    if (project.mode !== "grid" || project.stock || !hasWallFoot(gridWall(project.presets.grid))) continue;
+    const next = meshes.get(project)?.bounds;
+    const drop = Math.max(0, shoulderZ - gridRise(project.presets.grid));
+    if (next && drop && Math.abs(bounds[1][2] - next[1][2] - drop) < 0.01) rebuilt.set(id, next);
+  }
+  if (!rebuilt.size) return layout;
+  const drops = new Map<string, number>();
+  const updated = new Map<string, Instance>();
+  for (const item of [...layout.items].sort((a, b) => a.z - b.z)) {
+    // A box spanning two grids moves down only once.
+    const shift = Math.max(0, ...supportIds(item).map(id => drops.get(id) ?? 0));
+    const bounds = rebuilt.get(item.id) ?? item.bounds;
+    if (!shift && bounds === item.bounds) continue;
+    drops.set(item.id, round(shift + item.bounds[1][2] - bounds[1][2]));
+    updated.set(item.id, { ...item, bounds, z: round(item.z - shift) });
+  }
+  return { ...layout, items: layout.items.map(item => updated.get(item.id) ?? item) };
 }
 
 export function moveBlocker(items: Instance[], root: Instance, group = stack(items, root)) {

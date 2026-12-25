@@ -206,7 +206,7 @@ export function buildInserts(doc: Project, materials = false, preview = false) {
       .translate([slot.x, insert.y, insert.z]);
     const ops: BodyOperation[] = [];
     const plate = labelInsert(p, insert, slot, {
-      sidePrism: cad.sidePrism,
+      sidePrism: cad.sidePrism, rotateZ: cad.rotateZ,
       letter: (...args) => letterTab(materials ? ops : undefined, ...args, true),
     }).simplify();
     const parts: InsertPart[] = [];

@@ -11,7 +11,7 @@ import {
   hardwareDefaults,
 } from "./gridHardware";
 import { defaultRailThickness, gridPitch, round, uid, type Params, type Side } from "./model";
-import { addHolders, bottomRails, stackableBottom } from "./gridStacking";
+import { addHolders, bottomRails, hasWallFoot, stackableBottom, stackingBorder, trimWallBase } from "./gridStacking";
 import { shoulderZ } from "./wallFeatures";
 import type { PresetKernel, Section } from "./presetSolid";
 import { hookProfile, pullProfile } from "./handleHook";
@@ -123,13 +123,16 @@ export function sameSlot(a: GridFeature, b: GridFeature) {
   );
 }
 export function setGridFeature(features: GridFeature[], next: GridFeature) {
-  const result = features.map((f) =>
-    f.id === next.id
-      ? next
-      : !next.suppressed && sameSlot(f, next)
-        ? { ...f, suppressed: true }
-        : f,
-  );
+  const result = features.map((f) => {
+    if (f.id === next.id) return next;
+    if (next.suppressed) return f;
+    // The two footprints occupy the same vertical band. Keep one active.
+    if (next.kind === "stackable-bottom" && f.kind === "wall" && !f.suppressed && f.stackable)
+      return { ...f, stackable: false };
+    if (sameSlot(f, next) || (next.kind === "wall" && hasWallFoot(next) && f.kind === "stackable-bottom"))
+      return { ...f, suppressed: true };
+    return f;
+  });
   if (!features.some((f) => f.id === next.id)) result.push(next);
   return result;
 }
@@ -202,13 +205,14 @@ export function railProfile({ thickness = defaultRailThickness }: MinimalFilamen
 
 export function gridJunctions(p: Params) {
   const { offsets } = gridOffset(p);
+  const keepBorder = hasWallFoot(gridWall(p));
   const points: [number, number][] = [];
   for (let col = 0; col <= p.cols; col++)
     for (let row = 0; row <= p.rows; row++) {
       const xEdge = col === 0 || col === p.cols;
       const yEdge = row === 0 || row === p.rows;
       // Leave the four outside corners and offset attachments intact.
-      if (xEdge && yEdge) continue;
+      if ((xEdge && yEdge) || (keepBorder && (xEdge || yEdge))) continue;
       if (xEdge && offsets[col ? "right" : "left"]) continue;
       if (yEdge && offsets[row ? "back" : "front"]) continue;
       points.push([col, row]);
@@ -240,9 +244,9 @@ export function junctionTool<S>(p: Params, k: PresetKernel<S>, profile: ReturnTy
   return cuts.length === 1 ? cuts[0] : k.group(cuts);
 }
 
-// Both printed pads and stacking rails start at the floor underside.
+// Only separate rails and printed pads project below the grid or its floor.
 export function gridRise(p: Params, plans = hardwareLayout(p)) {
-  return Math.max(printedFeetRise(plans), stackableBottom(p) ? shoulderZ : 0);
+  return Math.max(printedFeetRise(plans), stackableBottom(p) && !hasWallFoot(gridWall(p)) ? shoulderZ : 0);
 }
 export function gridBounds(p: Params) {
   const o = gridOffset(p).offsets;
@@ -531,7 +535,7 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
     shape = k.fuse(k.translate(shape, 0, 0, lift), panel);
   }
   const top = lift + socketHeight;
-  const bottom = floor?.includeOffsets && !floor.chamfer ? 0 : lift;
+  const bottom = hasWallFoot(wall) || (floor?.includeOffsets && !floor.chamfer) ? 0 : lift;
   if (wall) {
     const t = wall.thickness,
       height = top + wall.height - bottom;
@@ -564,8 +568,18 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
         ),
       );
     }
+    // Bridge a chamfer or an offset excluded from the floor. Otherwise a
+    // slim wall could have no material left at the bottom of the taper.
+    if (hasWallFoot(wall) && floor && (floor.chamfer || !floor.includeOffsets)) {
+      const border = k.cut(
+        k.prism(w, d, gridCorner, 0, lift),
+        k.prism(w - 2 * stackingBorder, d - 2 * stackingBorder, gridCorner - stackingBorder, -0.1, lift + 0.2),
+      );
+      rim = k.fuse(rim, border);
+    }
     rim = addHolders(k, rim, w, d, gridCorner, wall, top + wall.height);
     shape = k.fuse(shape, k.translate(rim, cx, cy, 0));
+    if (hasWallFoot(wall)) shape = trimWallBase(k, shape, w, d, wall, cx, cy);
   }
   for (const handle of features) {
     if (handle.kind !== "handle") continue;
@@ -703,7 +717,7 @@ export function addGridFeatures<S>(base: S, p: Params, k: PresetKernel<S>): S {
   }
   if (rise) shape = k.translate(shape, 0, 0, rise);
   const stack = stackableBottom(p);
-  if (stack)
+  if (stack && !hasWallFoot(wall))
     shape = k.fuse(shape, k.translate(bottomRails(k, p, stack), 0, 0, rise - shoulderZ));
   return shape;
 }

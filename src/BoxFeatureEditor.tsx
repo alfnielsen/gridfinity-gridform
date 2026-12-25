@@ -150,6 +150,8 @@ function detail(p: Params, mode: BoxMode, f: BoxFeature) {
         (partition?.direction === "front-back" ? "From left" : "From front")
       );
     case "label":
+      if (p.labelStyle === "clip")
+        return "Clip-in · " + ({ left: "left hook", right: "right hook", both: "both hooks" })[p.labelHooks ?? "both"];
       if (p.labelStyle === "removable") return p.additionalLabels?.length
         ? (p.additionalLabels.length + 1) + " removable labels"
         : "Removable · " + (p.tabWidth ?? "full");

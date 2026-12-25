@@ -2108,6 +2108,77 @@ describe("grid features", () => {
       expect(overlap(seat - 0.05)).toBeGreaterThan(1);
     }, 30000);
   }
+  test("two stackable walls mate at their outer corners without closing the grid", () => {
+    const doc = fixture("grid");
+    const p = doc.presets.grid;
+    p.offsets = { left: 3, right: 0, front: 0, back: 5 };
+    p.gridFeatures = [{
+      id: "w", kind: "wall", sides: ["left", "right", "front", "back"],
+      height: 24, thickness: 2.4, radius: 5, stackable: true, cornerLayerHolder: true, holderFit: "wall",
+    }];
+    const tray = buildModel(doc);
+    expect(solidCount(tray)).toBe(1);
+    expect(checkSTL(binarySTL(tray.mesh(meshOptions)))[2]).toBeCloseTo(38.45, 4);
+    // A box seats at Z=0 and the outside bevel starts in that same plane.
+    const bin = buildModel(fixture("box"));
+    expect(measureVolume(tray.intersect(bin))).toBeCloseTo(0, 5);
+    expect(measureVolume(tray.intersect(bin.clone().translateZ(-0.5)))).toBeGreaterThan(0.1);
+    expect(measureLength(tray.intersect(makeLine([19, 0, -1], [19, 0, 0.5])))).toBeCloseTo(0.5, 5);
+    // Both ends of the front-right shelf taper at 45 degrees. The
+    // uncut shelf would fill both probes for their entire 4 mm length.
+    for (const distance of [10, 11]) {
+      const x = 21 - distance;
+      const end = 12 + 1.25 - distance;
+      expect(measureLength(tray.intersect(makeLine([x, -20, 34.5], [x, -16, 34.5])))).toBeCloseTo(end - 1, 5);
+      expect(measureLength(tray.intersect(makeLine([20, -x, 34.5], [16, -x, 34.5])))).toBeCloseTo(end - 1, 5);
+    }
+    const overlap = (x: number, z: number) => measureVolume(tray.intersect(tray.clone().translate([x, 0, z])));
+    expect(overlap(0, 34.65)).toBeCloseTo(0, 5);
+    expect(overlap(0, 34.6)).toBeGreaterThan(1);
+    expect(overlap(0.5, 34.65)).toBeGreaterThan(0.1);
+    expect(measureLength(tray.intersect(makeLine([0, 0, -1], [0, 0, 10])))).toBe(0);
+  }, 60000);
+  test("a flush stackable wall keeps a solid toe beside slim sockets and edge-only offsets", () => {
+    const doc = fixture("grid");
+    const p = doc.presets.grid;
+    p.cols = 2;
+    p.offsets = { left: 6, right: 0, front: 0, back: 0 };
+    p.gridFeatures = [
+      { id: "slim", kind: "minimal-filament", thickness: 0.4 },
+      { id: "w", kind: "wall", sides: ["left", "right", "front", "back"],
+        height: 24, thickness: 0.8, radius: 4.6, stackable: true },
+    ];
+    const grid = buildModel(doc);
+    expect(solidCount(grid)).toBe(1);
+    expect(checkSTL(binarySTL(grid.mesh(meshOptions)))[2]).toBeCloseTo(28.65, 4);
+    // The thin tip is 0.4 mm wide at Z=0 and grows at 45 degrees.
+    for (const [x, sign] of [[-48, 1], [42, -1]]) {
+      const probe = makeLine([x, 0, 0.1], [x + 3 * sign, 0, 0.1]);
+      expect(measureLength(grid.intersect(probe))).toBeCloseTo(0.5, 4);
+    }
+    const web = makeLine([-2, 0, 0.1], [2, 0, 0.1]);
+    expect(measureLength(grid.intersect(web))).toBeCloseTo(0.8, 4);
+  }, 60000);
+  test("flat grid holders support the perimeter and locate it with 0.25 mm of play", () => {
+    const doc = fixture("grid");
+    const upper = buildModel(doc);
+    doc.presets.grid.gridFeatures = [{
+      id: "w", kind: "wall", sides: ["left", "right", "front", "back"],
+      height: 24, thickness: 2.4, radius: 5, cornerLayerHolder: true, holderFit: "flat",
+    }];
+    const tray = buildModel(doc);
+    expect(solidCount(tray)).toBe(1);
+    expect(checkSTL(binarySTL(tray.mesh(meshOptions)))[2]).toBeCloseTo(38.45, 4);
+    const overlap = (x: number, y: number, z = 34.65) =>
+      measureVolume(tray.intersect(upper.clone().translate([x, y, z])));
+    expect(overlap(0, 0)).toBeCloseTo(0, 5);
+    expect(overlap(0, 0, 34.6)).toBeGreaterThan(1);
+    expect(overlap(0.24, 0)).toBeCloseTo(0, 5);
+    expect(overlap(0.26, 0)).toBeGreaterThan(0.1);
+    // The corner arc has the same radial allowance as a straight edge.
+    expect(overlap(0.17, 0.17)).toBeCloseTo(0, 5);
+    expect(overlap(0.2, 0.2)).toBeGreaterThan(0.01);
+  }, 30000);
   test("box-fitting rails clear adjacent box lips while full edges span a single box", () => {
     const doc = fixture("grid");
     doc.presets.grid.cols = 2;
@@ -2698,3 +2769,56 @@ test("multiple insert exports retain distinct text and lay raised labels on the 
   expect(raised[2]).toBeCloseTo(labelLayout(p).slots[1].width, 4);
   expect(raised[0]).toBeGreaterThan(15);
 }, 60000);
+
+test("clip-in labels put a hook through each selected wall and leave the plate removable", () => {
+  for (const mode of ["box", "custom"] as const) {
+    const doc = fixture(mode);
+    const p = doc.presets[mode];
+    Object.assign(p, { label: true, labelStyle: "clip", tabWidth: "right", labelAngle: 60,
+      units: mode === "box" ? 3 : 2, partition: { ...defaultPartition, enabled: true } });
+    for (const [labelHooks, labelSupport, wallThickness] of [
+      ["left", "none", 0.65], ["right", "center", 1.25], ["both", "full", 2.6],
+    ] as const) {
+      Object.assign(p, { labelHooks, labelSupport, wallThickness });
+      const fit = boxInterior(p, mode).insert!;
+      const box = buildModel(doc);
+      const plate = buildInsert(doc)!;
+      expect(solidCount(box)).toBe(1);
+      expect(solidCount(plate)).toBe(1);
+      expect(measureVolume(box.intersect(plate))).toBeCloseTo(0, 5);
+      const z = fit.reliefBottom + 0.95;
+      for (const sign of [-1, 1]) {
+        const hook = labelHooks === "both" || labelHooks === (sign === -1 ? "left" : "right");
+        const probe = (x: number) => makeBox([x - 0.05, fit.y - 5, z], [x + 0.05, fit.y - 3, z + 0.1]);
+        expect(measureVolume(box.intersect(probe(sign * 20.45))) < 1e-6).toBe(hook);
+        expect(measureVolume(plate.intersect(probe(sign * 17.9))) > 1e-6).toBe(hook);
+      }
+      checkSTL(binarySTL(box.mesh(meshOptions)));
+      const size = checkSTL(exportModel(doc, "stl", true));
+      expect(size[1]).toBeCloseTo(8);
+      expect(size[2]).toBeCloseTo(fit.z - fit.reliefBottom - 0.2);
+    }
+  }
+}, 30000);
+
+test("clip-in replacements fit the same box across lettering styles and export separately", () => {
+  const doc = fixture("box");
+  const p = doc.presets.box;
+  Object.assign(p, { label: true, labelStyle: "clip", labelSupport: "full", hideLabelInsert: true,
+    labelClearance: 0.5, labelAngle: 42, additionalLabels: [{ text: "unused" }] });
+  const box = buildModel(doc);
+  for (const style of ["colored", "raised", "engraved"] as const) {
+    p.lettering = { ...defaultLettering, text: "M4", style };
+    const plate = buildInsert(doc)!;
+    expect(measureVolume(box.intersect(plate))).toBeCloseTo(0, 5);
+    expect(plate.boundingBox.bounds[1][2]).toBeLessThan(21);
+    const files = unzipSync(new Uint8Array(exportParts(doc)));
+    expect(Object.keys(files)).toEqual(["1-Main body.stl", "1-Main body-label.stl"]);
+    const dims = checkSTL(files["1-Main body-label.stl"].buffer);
+    expect(dims[2]).toBeCloseTo(style === "raised" ? 8 : 10);
+    if (style === "colored") {
+      const file = unzipSync(new Uint8Array(exportModel(doc, "3mf", true)));
+      expect(strFromU8(file["3D/3dmodel.model"])).toContain('name="Colored lettering"');
+    }
+  }
+}, 45000);

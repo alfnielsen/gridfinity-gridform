@@ -66,6 +66,7 @@ import {
   clearanceRange, defaultInsertAngle, defaultInsertColor, defaultInsertHeight,
   insertAngleRange, insertClearance, insertHeightRange,
 } from "./removableLabel";
+import { LabelStyleFields } from "./LabelStyleFields";
 import { LabelSlots } from "./LabelSlots";
 import { FontField } from "./FontField";
 import { moduleCenterInSketch } from "./sketchParameters";
@@ -233,6 +234,8 @@ const settingNames: Record<keyof Params, string> = {
   screwPitch: "Screw hole pitch",
   label: "Label tab",
   labelStyle: "Label style",
+  labelHooks: "Hook sides",
+  labelSupport: "Tab support",
   labelSlotWidth: "Slot width",
   additionalLabels: "Additional labels",
   labelAngle: "Face angle",
@@ -463,7 +466,8 @@ function BodyEditor({ model, onOpen, onNavigate, onLayout, layoutEdit, history, 
   };
   const boxTop = mode === "grid" ? null : boxInterior(p, mode);
   const lettering = p.lettering ?? defaultLettering;
-  const removable = p.labelStyle === "removable";
+  const clip = p.labelStyle === "clip";
+  const removable = clip || p.labelStyle === "removable";
   const colorTab = p.colorTab ?? removable;
   const partition = p.partition ?? defaultPartition;
   const overlap = boxFeature?.partition && partitionOverlap(preset, partition);
@@ -1118,6 +1122,7 @@ function BodyEditor({ model, onOpen, onNavigate, onLayout, layoutEdit, history, 
             <ExportMenu
               exporting={exporting}
               multipart={!!project.parts?.length}
+              clipLabel={preset.labelStyle === "clip"}
               labelCount={!overview && !doc.stock && mode !== "grid" ? boxInterior(preset, mode).insert?.slots.length : undefined}
               overview={overview}
               stock={!!doc.stock}
@@ -1399,40 +1404,31 @@ function BodyEditor({ model, onOpen, onNavigate, onLayout, layoutEdit, history, 
                     {panelKind === "label" && boxTop && (
                       <>
                         <div className="label-lettering">
-                          <h4>Label style <Help topic="labelStyle" /></h4>
-                          <div className="segmented" role="group" aria-label="Label style">
-                            {(["fixed", "removable"] as const).map(style => (
-                              <button key={style} aria-pressed={(p.labelStyle ?? "fixed") === style}
-                                className={(p.labelStyle ?? "fixed") === style ? "selected" : ""}
-                                onClick={() => patch({ labelStyle: style }, "Label style · " + style)}>
-                                {style === "fixed" ? "Fixed shelf" : "Removable"}
-                              </button>
-                            ))}
-                          </div>
-                          <Field topic="tabWidth" label={removable ? "Holder width" : "Tab width"}>
-                            <select value={p.tabWidth ?? "full"}
-                              onChange={(e) => patch({ tabWidth: e.target.value as Params["tabWidth"] },
-                                "Tab width · " + e.target.selectedOptions[0].text)}>
-                              <option value="full">Full width</option>
-                              <option value="left">Left half</option>
-                              <option value="right">Right half</option>
-                            </select>
-                          </Field>
+                          <LabelStyleFields params={p} change={patch} />
                           {removable ? (
                             <>
-                              <LabelSlots params={p} change={patch} />
-                              <Field topic="labelStyle" label={p.additionalLabels?.length ? "Show inserts" : "Show insert"} className="toggle-row">
+                              {!clip && <LabelSlots params={p} change={patch} />}
+                              <Field topic="labelStyle" label={!clip && p.additionalLabels?.length ? "Show inserts" : "Show insert"} className="toggle-row">
                                 <input type="checkbox" checked={!p.hideLabelInsert}
                                   onChange={e => patch({ hideLabelInsert: !e.target.checked })} />
                               </Field>
-                              {numberField("labelAngle", "Face angle (°)", p.labelAngle ?? defaultInsertAngle,
-                                n => patch({ labelAngle: round(n) }, "Face angle · " + round(n) + "°"), ...insertAngleRange)}
-                              {numberField("labelHeight", "Face height (mm)", p.labelHeight ?? defaultInsertHeight,
-                                n => patch({ labelHeight: round(n) }, "Face height · " + round(n) + " mm"), ...insertHeightRange)}
+                              {!clip && (
+                                <>
+                                  {numberField("labelAngle", "Face angle (°)", p.labelAngle ?? defaultInsertAngle,
+                                    n => patch({ labelAngle: round(n) }, "Face angle · " + round(n) + "°"), ...insertAngleRange)}
+                                  {numberField("labelHeight", "Face height (mm)", p.labelHeight ?? defaultInsertHeight,
+                                    n => patch({ labelHeight: round(n) }, "Face height · " + round(n) + " mm"), ...insertHeightRange)}
+                                </>
+                              )}
                               {numberField("labelClearance", "Clearance per side (mm)", p.labelClearance ?? insertClearance,
                                 n => patch({ labelClearance: round(n) }), ...clearanceRange)}
                               <p className="field-note">
-                                {boxTop.insert
+                                {boxTop.insert?.kind === "clip" ? (
+                                  <>
+                                    Full width · {round(boxTop.insert.width)} × {boxTop.insert.height} mm.{" "}
+                                    Press the label in from above. Export ZIP for both STLs.
+                                  </>
+                                ) : boxTop.insert
                                   ? <>
                                       {boxTop.insert.slots.length > 1
                                         ? <>{boxTop.insert.slots.length} inserts · {round(boxTop.insert.height)} mm tall</>
@@ -1535,7 +1531,7 @@ function BodyEditor({ model, onOpen, onNavigate, onLayout, layoutEdit, history, 
                               )}
                             </>
                           )}
-                          {!removable && (
+                          {p.labelStyle !== "removable" && (
                             <Field topic="labelText" label="Label text (optional)" className="number-field label-copy">
                               <input
                                 type="text"

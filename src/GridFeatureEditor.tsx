@@ -40,8 +40,8 @@ import {
 } from "./gridFeatures";
 
 import {
-  holderFit, holderHeightRange, joinedSectionLength, minHolderReach, sectionLength, sectionLengthRange,
-  type StackableBottom,
+  flatGridClearance, hasWallFoot, holderFit, holderHeightRange, joinedSectionLength, minHolderReach, sectionLength, sectionLengthRange,
+  wallStackProfile, type StackableBottom,
 } from "./gridStacking";
 import { shoulderZ } from "./wallFeatures";
 import { CellPicker, GridHardwareFields } from "./GridHardwareFields";
@@ -162,7 +162,8 @@ function detail(p: Params, f: GridFeature) {
         : f.sides.length === 1
           ? title(f.sides[0])
           : f.sides.length + " sides") +
-      (f.cornerLayerHolder ? " · Corner holders" : "")
+      (hasWallFoot(f) ? " · Stackable wall" : "") +
+      (f.cornerLayerHolder ? (f.holderFit === "flat" ? " · Flat grid holders" : " · Corner holders") : "")
     );
   return (
     title(f.side) +
@@ -442,6 +443,7 @@ function Fields({
   if (f.kind === "wall") {
     const { width, depth } = gridBounds(params);
     const holder = holderFit(width, depth, f);
+    const outer = wallStackProfile(width, depth, f);
     return (
       <>
         <h4>Wall sides <Help topic="sides" /></h4>
@@ -500,6 +502,26 @@ function Fields({
           Height starts at the socket rim. Each selected side adds {f.thickness}{" "}
           mm to the outside.
         </p>
+        <Field topic="stackableWall" label="Stackable wall" className="grid-check">
+          <input
+            type="checkbox"
+            checked={!!f.stackable}
+            disabled={f.sides.length !== 4 && !f.stackable}
+            onChange={(e) => edit(e.target.checked
+              ? { ...f, stackable: true, cornerLayerHolder: true, holderFit: "wall" }
+              : { ...f, stackable: false })}
+          />
+        </Field>
+        {f.sides.length !== 4 ? (
+          <p className="field-note">Select all four sides to taper the wall base.</p>
+        ) : hasWallFoot(f) ? (
+          <p className="field-note">
+            The {shoulderZ} mm box profile starts flush with the grid underside and adds no height.
+            {printedFeetRise(hardwareLayout(params)) > 0 && " Printed feet project below the grid. Remove them to nest in corner holders."}
+          </p>
+        ) : params.gridFeatures?.some(g => g.kind === "stackable-bottom" && !g.suppressed) && (
+          <p className="field-note">Enabling this profile suppresses the separate Stackable bottom.</p>
+        )}
         <Field topic="holder" label="Corner layer holder" className="grid-check">
           <input
             type="checkbox"
@@ -509,14 +531,27 @@ function Fields({
         </Field>
         {f.cornerLayerHolder && (
           <>
+            <Field topic="holderFit" label="Holder fit">
+              <select
+                value={f.holderFit ?? "stackable"}
+                onChange={(e) => edit({ ...f, holderFit: e.target.value as typeof f.holderFit })}
+              >
+                <option value="stackable">Stackable bottom</option>
+                <option value="flat">Flat base grid</option>
+                <option value="wall">Stackable wall</option>
+              </select>
+            </Field>
             {numberField(
               "holderHeight",
               "Holder height (mm)", holder.height,
               (n) => edit({ ...f, holderHeight: round(n) }), ...holderHeightRange,
             )}
             <p className="field-note">
-              A flat grid rests {holder.height} mm above the wall. A stackable bottom
-              rests on the ledge {holder.seat} mm above the wall.
+              {f.holderFit === "wall"
+                ? <>A stackable wall measuring {round(outer.width)} × {round(outer.depth)} mm outside sits {holder.seat} mm above the wall. Match the corner radius on both grids.</>
+                : f.holderFit === "flat"
+                ? <>A {round(width)} × {round(depth)} mm flat grid sits {holder.seat} mm above the wall with {flatGridClearance} mm clearance per side.</>
+                : <>A flat grid rests {holder.height} mm above the wall. A stackable bottom sits {holder.seat} mm above the wall.</>}
               {holder.overhang && " Check supports under the ledge in your slicer."}
             </p>
             <div className="section-title">
@@ -542,14 +577,14 @@ function Fields({
               )
             )}
             <p className="field-note">
-              Measured from the inside corner along each wall. Reach stops short of the wall midpoint.
+              Measured along each wall from the inside corner. The ledge tapers at both ends to leave room for boxes.
             </p>
             {f.sides.length < 4 && (
               <p className="field-note grid-warning" role="status">
                 Holders form where two walls meet. Select all sides for four supports.
               </p>
             )}
-            {Object.values(gridOffset(params).offsets).some(Boolean) && (
+            {(f.holderFit ?? "stackable") === "stackable" && Object.values(gridOffset(params).offsets).some(Boolean) && (
               <p className="field-note grid-warning" role="status">
                 Holders follow the outer offsets. Use zero offsets here to fit a stackable bottom of the same cell count.
               </p>

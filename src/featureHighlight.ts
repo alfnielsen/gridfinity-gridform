@@ -1,4 +1,4 @@
-import { bottomRegions, holderRegions } from "./gridStacking";
+import { bottomRegions, hasWallFoot, holderRegions, stackingBorder } from "./gridStacking";
 import { stepsFor } from "./model";
 import { boxFeatureList, boxId, isSuppressed, isWallSide } from "./boxFeatures";
 import {
@@ -203,6 +203,11 @@ function gridMask(p: Params, id: string): Region[] | Test {
         top + f.height,
       ),
     );
+    if (hasWallFoot(f)) {
+      for (const side of f.sides)
+        sides.push(sideRegion(side, cx, cy, w, h, 0, Math.max(w, h) + 2 * f.thickness,
+          -stackingBorder, 0, rise, rise + shoulderZ));
+    }
     for (const [lo, hi] of holderRegions(w, h, f, top + f.height))
       sides.push([[lo[0] + cx, lo[1] + cy, lo[2]], [hi[0] + cx, hi[1] + cy, hi[2]]]);
     return sides;
@@ -376,7 +381,10 @@ function boxMask(
     );
   }
   if (f.kind === "label" && !hasLabel) return [];
-  if (f.kind === "label" && insert)
+  if (f.kind === "label" && insert?.kind === "clip")
+    return [[[-w / 2, insert.reliefFront, Math.min(...insert.sections.flatMap(s => s.path.map(pt => pt[1])))],
+      [w / 2, h / 2 - t, top]]];
+  if (f.kind === "label" && insert?.kind === "rail")
     return [[
       [insert.left, insert.reliefFront, Math.min(insert.reliefBottom, Math.max(z, insert.holder.at(-1)![1]))],
       [insert.right, h / 2 - t, top],

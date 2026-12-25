@@ -470,3 +470,18 @@ test("numbered templates match their catalogs, filters and previews", async () =
   expect(names.size).toBe(300);
   expect(designs.size).toBe(300);
 });
+
+test("clip-in options survive suppression and JSON, then reset on deletion", () => {
+  const project = initialProject();
+  const box = project.presets.box;
+  const clip = { label: true, labelStyle: "clip", labelHooks: "right", labelSupport: "center", labelClearance: 0.3 };
+  Object.assign(box, clip);
+  Object.assign(box, boxFeatureChange(box, "box", "label", "toggle"));
+  expect(box.labelHooks).toBeUndefined();
+  const saved = parseModel(JSON.stringify(modelFile("Clips", project))).project.presets.box;
+  Object.assign(saved, boxFeatureChange(saved, "box", "label", "toggle"));
+  expect(saved).toMatchObject(clip);
+  Object.assign(saved, boxFeatureChange(saved, "box", "label", "delete"));
+  expect(saved.labelSupport).toBeUndefined();
+  expect(saved.labelHooks).toBeUndefined();
+});
